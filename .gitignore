@@ -20,3 +20,5 @@ __pycache__/
 # Ledger local de auto-loop/plan-mode (fuera del repo publicable)
 .autopilot/
 mockup/reg.html
+.render1176.png
+mockup/compare.html

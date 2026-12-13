@@ -406,7 +406,10 @@ const MINR=[-43.8,-33.9,-24.0,-13.1,0,13.1,24.0,33.9,43.8];
    la marca del -2); 100 alineado con el 0 VU (+19.1) */
 /* GR80 en la cupula del arco pero NO calcado con el -2 (que va a angulo 0
    exacto): -2.5deg, ligeramente a la izquierda, como en la foto */
-const GRA=[-52.4,-48.6,-37.9,-22.4,-2.5,19.1];
+/* espaciado de puntos medido en la foto (0:-54.5,20:-46,40:-36.4,60:-23.4),
+   adaptado: 0 al extremo del arco, 80 en la cupula (-2.5), 100 bajo el 0
+   (+19.1). Con -48.6 los numeros "0|20" se calcaban */
+const GRA=[-52.4,-46.0,-36.4,-23.4,-2.5,19.1];
 const GRT=["0","20","40","60","80","100"];
 (function(){
   /* arco: polilinea simetrica */
@@ -416,9 +419,11 @@ const GRT=["0","20","40","60","80","100"];
   let h=`<path d="${d}" stroke="#5a1f10" stroke-width="1.1" fill="none"/>`;
   /* banda roja: 0 (19.1) a +3 (48.7) sobre el arco */
   d="M";
-  for(let i=0;i<=24;i++){const a=19.1+(48.7-19.1)*i/24;const[x,y]=pt(PVX,PVY,rArc()+3.5,a);
+  /* banda: como la foto — gruesa (~11px vidrio), desde casi la linea del arco
+     hacia fuera (centro r+5.5, cubre las 6..11), ticks impresos ENCIMA */
+  for(let i=0;i<=24;i++){const a=19.1+(48.7-19.1)*i/24;const[x,y]=pt(PVX,PVY,rArc(a)+5.5,a);
     d+=` ${x.toFixed(1)} ${y.toFixed(1)}`;}
-  h+=`<path d="${d}" stroke="#b3281c" stroke-width="6" fill="none" stroke-linejoin="round"/>`;
+  h+=`<path d="${d}" stroke="#b3281c" stroke-width="11" fill="none" stroke-linejoin="round"/>`;
   /* ticks mayores radiales, del arco hacia las cifras (oscuros sobre la banda) */
   for(const[a,t,red]of MAJ){
     const[x0,y0]=pt(PVX,PVY,rArc(a)-0.8,a),[x1,y1]=pt(PVX,PVY,rArc(a)+9.5,a);
@@ -426,7 +431,7 @@ const GRT=["0","20","40","60","80","100"];
   for(const a of MINR){const[x0,y0]=pt(PVX,PVY,rArc(a)-0.8,a),[x1,y1]=pt(PVX,PVY,rArc(a)+6,a);
     h+=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#5a1f10" stroke-width="0.9"/>`;}
   /* puntos GR ligeramente FUERA del arco = por encima de la linea (r+1.6) */
-  for(const a of GRA){const[x,y]=pt(PVX,PVY,rArc()+1.6,a);
+  for(const a of GRA){const[x,y]=pt(PVX,PVY,rArc(a)+0.6,a);
     h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.5" fill="#5a1f10"/>`;}
   document.getElementById("mvs").innerHTML=h;
   let g="";

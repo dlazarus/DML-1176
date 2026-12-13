@@ -31,13 +31,16 @@
       README.md y este PLAN.md iniciales.
 - [x] 3. Medición sobre las dos fotos (guion /tmp/measure1176.py y
       measure2.py; hallazgos en docs/GEOMETRY.md).
-- [ ] 4. `mockup/index.html` con todos los controles: INPUT/OUTPUT (perillas
+- [x] 4. `mockup/index.html` con todos los controles: INPUT/OUTPUT (perillas
       con puntos y cifras 0…48/∞), ATTACK/RELEASE (pequeñas + OFF), RATIO (4
       basculantes independientes), medidor VU ámbar con aguja (doble escala,
       arco rojo, logo) y METER (GR/+8/+4/OFF), serigrafías y tornillos.
-- [ ] 5. Widgets vivos: knobs arrastrables, rockers ratio, slider de prueba
-      que anime la aguja (GR y VU). Decidir el extra de plugin (bypass: LED +
-      botón discreto estilo 206xqp o pulsar el logo).
+- [x] 5. Widgets vivos: knobs arrastrables, rockers ratio independientes
+      (all-in funciona), METER excluyente, aguja animada (rig con senal/GR y
+      checkbox «animar»). **Pendiente de decidir por el usuario**: bypass =
+      clic en el logo (atenúa el logo) + LED de proceso arriba-derecha.
+      Nota fiel: las perillas grandes suben ANTIHORIO (0 a las 5 h -> ∞ a las
+      7 h), como el aparato.
 - [ ] 6. Iterar en el navegador hasta el **OK explícito → CONGELADA** como
       especificación (commits `mockup:`). Sin OK no se toca el plugin.
 

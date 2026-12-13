@@ -11,8 +11,8 @@ for c in chromium chromium-browser google-chrome; do
 done
 FLAT=""
 if [ -z "$CH" ] && command -v flatpak >/dev/null 2>&1 && \
-   flatpak list 2>/dev/null | grep -q '^org.chromium.Chromium'; then
-  FLAT="flatpak run --command=chromium org.chromium.Chromium"
+   flatpak info org.chromium.Chromium >/dev/null 2>&1; then
+  FLAT=1
 fi
 if [ -z "$CH" ] && [ -z "$FLAT" ]; then
   echo "aviso: chromium no encontrado; se conserva src/assets/plate.png existente"
@@ -21,11 +21,14 @@ fi
 
 OUT=src/assets/plate.png
 mkdir -p src/assets
-TMP=$(mktemp /tmp/plateXXXX.png)
+# El Chromium flatpak escribe en su propio /tmp: se exporta a $HOME y se mueve.
+TMP="$HOME/.plate-export-tmp.png"
+URL="file://$(pwd)/mockup/index.html?plate&noscale"
 ARGS=(--headless=new --no-sandbox --disable-gpu --hide-scrollbars
       --force-device-scale-factor=2 --window-size=880,220
-      --screenshot="$TMP"
-      "file://$(pwd)/mockup/index.html?plate&noscale")
-if [ -n "$CH" ]; then "$CH" "${ARGS[@]}"; else $FLAT "${ARGS[@]}"; fi
+      --screenshot="$TMP" "$URL")
+if [ -n "$CH" ]; then "$CH" "${ARGS[@]}"; else
+  flatpak run --command=chromium org.chromium.Chromium "${ARGS[@]}"
+fi
 mv "$TMP" "$OUT"
 echo "placa exportada: $OUT"

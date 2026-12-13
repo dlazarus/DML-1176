@@ -1,0 +1,440 @@
+<!doctype html>
+<!-- DML 1176 — maqueta de interfaz (especificacion viva).
+     Geometría MEDIDA sobre las fotos (docs/GEOMETRY.md). El panel CSS es
+     880x220 px de diseno (4:1; el aparato real es 5.4:1).
+     Abrir en el navegador: se autoescala para caber (?noscale = 1:1).
+     ?plate oculta los dinamicos para exportar la placa (docs/GUI-METHOD.md).
+     Estado reproducible: ?lvl=-6&gr=3&mode=0&a=0&byp=0&in=6.5&out=5.5&at=3&re=4&r=4
+       lvl = senal dB | gr = GR dB | mode = METER (0 GR,1 +8,2 +4,3 OFF) | a = animar
+       in/out = indice 0..10 (10=inf, sube ANTIHORIO) | at/re = 0..7 (re 0=OFF)
+       r = ratio bitmask (1=4,2=8,4=12? NO: 4->4, 8->8, 16->12, 32->20; 60=all in)
+     Tokens de color en :root. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>DML 1176 — mockup</title>
+<style>
+:root{
+  /* ---------- panel ---------- */
+  --panel-w: 880px;
+  --panel-h: 220px;
+  --panel-bg: #141416;
+  --panel-edge: #040406;
+  /* ---------- serigrafia ---------- */
+  --scr: #d9d7cf;
+  --scr-dim: #8f8d86;
+  --font: "Helvetica Neue", "Arial", sans-serif;
+  /* ---------- mecanica metal ---------- */
+  --cap-hi: #d8d9de;      /* copa metal satinado */
+  --cap-mid: #9b9da3;
+  --cap-lo: #4c4e54;
+  --skirt-hi: #2b2c31;    /* falda calada, oscura */
+  --skirt-lo: #0d0e11;
+  --pointer: #f2f0e8;
+  --tick: #c9c7bf;
+  --screw: #8f8779;
+  --screw-slot: #453f36;
+  /* ---------- basculantes ---------- */
+  --rock-slot-hi: #232428;
+  --rock-slot-lo: #07080a;
+  --rock-hi: #5d5e64;      /* suelto = mas claro */
+  --rock-face: #34353b;
+  --rock-lo: #14151a;
+  /* ---------- medidor ---------- */
+  --frame: #0b0c0e;
+  --glass-hi: #eabf68;
+  --glass-mid: #dda84e;
+  --glass-lo: #c08c38;
+  --ink: #5a1f10;
+  --red: #b3281c;
+  /* ---------- LED ---------- */
+  --led-on: #ff2417;
+}
+*{box-sizing:border-box;margin:0}
+html{background:#33353a;padding:20px}
+body{font-family:var(--font)}
+#stagewrap{display:flex;gap:26px;align-items:flex-start}
+#stage{transform-origin:0 0}
+
+.panel{
+  position:relative;flex:none;width:var(--panel-w);height:var(--panel-h);
+  border-radius:2px;overflow:hidden;
+  background:
+    repeating-linear-gradient(90deg,
+      rgba(255,255,255,.016) 0 1px, rgba(0,0,0,.05) 1px 2px,
+      rgba(255,255,255,.008) 2px 4px, rgba(0,0,0,.02) 4px 6px),
+    linear-gradient(180deg,#1b1c1f 0%,var(--panel-bg) 18%,#171718 55%,
+      var(--panel-bg) 82%,#0c0d0f 100%);
+  box-shadow:0 3px 14px rgba(0,0,0,.85), inset 0 0 0 1px var(--panel-edge);
+}
+.s{position:absolute;color:var(--scr);font-weight:700;white-space:nowrap;
+   text-shadow:0 1px 1px rgba(0,0,0,.6)}
+.c{transform:translate(-50%,-50%)}
+
+/* ---- agujeros de rack y tornillos ---- */
+.ohole{position:absolute;width:15px;height:27px;border-radius:8px;
+  background:radial-gradient(ellipse at 50% 34%,#3d3a34 0%,#161512 70%,#060605 100%);
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.95),0 1px 1px rgba(255,255,255,.06)}
+.screw{position:absolute;width:16px;height:16px;border-radius:50%;
+  background:radial-gradient(circle at 36% 30%,#cfc4ae 0 16%,var(--screw) 46%,
+    #6d665a 74%,#26221d 100%);
+  box-shadow:0 2px 5px rgba(0,0,0,.85),inset 0 -2px 3px rgba(0,0,0,.55)}
+.screw::after{content:"";position:absolute;inset:0;border-radius:50%;
+  background:linear-gradient(97deg,transparent 40%,var(--screw-slot) 43% 57%,transparent 60%),
+  linear-gradient(7deg,transparent 40%,var(--screw-slot) 43% 57%,transparent 60%)}
+
+/* ---- perillas ---- */
+.skirt{position:absolute;border-radius:50%;
+  background:
+    repeating-conic-gradient(#2e2f34 0deg 1.6deg, #101114 1.6deg 4.4deg),
+    radial-gradient(circle at 42% 28%,var(--skirt-hi),var(--skirt-lo) 80%);
+  box-shadow:0 4px 9px rgba(0,0,0,.9),inset 0 1px 2px rgba(255,255,255,.10),
+    inset 0 0 0 2px #0a0b0d}
+.cap{position:absolute;border-radius:50%;
+  background:radial-gradient(circle at 40% 26%,var(--cap-hi) 0 16%,var(--cap-mid) 52%,
+    var(--cap-lo) 98%);
+  box-shadow:inset 0 -4px 7px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.7),
+    inset 0 1px 2px rgba(255,255,255,.35)}
+.cap::after{content:"";position:absolute;inset:22%;border-radius:50%;
+  background:radial-gradient(circle at 45% 32%,#e9eaee 0%,#b7b9bf 60%,#7c7e84 100%);
+  box-shadow:inset 0 -2px 4px rgba(0,0,0,.35)}
+.ptr{position:absolute;left:50%;top:50%;width:3px;border-radius:2px;
+  background:var(--pointer);transform-origin:50% 100%;
+  box-shadow:0 0 2px rgba(0,0,0,.9)}
+.knob{position:absolute;border-radius:50%;cursor:ns-resize;z-index:6}
+.marks i{position:absolute;width:3px;height:3px;border-radius:50%;background:var(--tick);
+  transform:translate(-50%,-50%)}
+.marks b{position:absolute;font-size:11px;font-weight:700;color:var(--scr);
+  transform:translate(-50%,-50%);text-shadow:0 1px 1px rgba(0,0,0,.6)}
+.marks.sm b{font-size:10px}
+
+/* ---- basculantes RATIO / METER ---- */
+.slot{position:absolute;border-radius:3px;
+  background:linear-gradient(90deg,var(--rock-slot-lo),var(--rock-slot-hi) 40%,var(--rock-slot-lo));
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.9)}
+.rock{position:absolute;border-radius:4px;cursor:pointer;z-index:6;
+  background:linear-gradient(90deg,var(--rock-lo),var(--rock-hi) 40%,var(--rock-face) 72%,var(--rock-lo));
+  box-shadow:0 3px 5px rgba(0,0,0,.85),inset 0 1px 1px rgba(255,255,255,.22);
+  transition:all .12s ease}
+.rock.down{background:linear-gradient(90deg,#101114,#2b2c31 55%,#17181c);
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.9),0 0 0 1px #000;transform:translateY(2px)}
+
+/* ---- medidor ---- */
+.frame{position:absolute;border-radius:4px;
+  background:linear-gradient(180deg,#15161a,var(--frame) 55%,#050506);
+  box-shadow:0 3px 8px rgba(0,0,0,.9),inset 0 1px 2px rgba(255,255,255,.08),
+  inset 0 0 0 1px #000}
+.glass{position:absolute;border-radius:2px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 26%,var(--glass-hi) 0%,var(--glass-mid) 55%,var(--glass-lo) 100%);
+  box-shadow:inset 0 2px 7px rgba(60,20,0,.6)}
+.glass svg{position:absolute;inset:0}
+.glass .gtext{position:absolute;color:var(--ink);font-weight:700;font-size:8.5px;
+  transform:translate(-50%,-50%);white-space:nowrap}
+.glass .gtext.red{color:var(--red)}
+.needle{position:absolute;left:50%;bottom:6px;width:2px;height:62px;
+  background:#1d1208;transform-origin:50% 100%;transform:translateX(-50%) rotate(0deg);
+  transition:transform .18s ease;border-radius:1px;
+  box-shadow:0 0 3px rgba(40,15,0,.5)}
+.pivothub{position:absolute;left:50%;bottom:1px;width:11px;height:11px;border-radius:50%;
+  transform:translateX(-50%);background:radial-gradient(circle at 40% 35%,#5a4a35,#1a120a 80%)}
+.frame .fs{position:absolute;width:9px;height:9px;border-radius:50%;
+  background:radial-gradient(circle at 36% 30%,#8a8478 0 20%,#3c382f 70%,#151310 100%)}
+.frame .fs.l{left:5px;top:-8px}.frame .fs.r{right:5px;top:-8px}
+.frame .fs.b1{left:5px;bottom:-8px}.frame .fs.b2{right:5px;bottom:-8px}
+
+/* ---- logo UA (clic = bypass: extra de plugin propuesto) ---- */
+#ualogo{position:absolute;left:618px;top:8px;z-index:6;cursor:pointer}
+#ualogo .lbl{position:absolute;left:44px;top:5px;font-size:11px;font-weight:700;
+  color:var(--scr);letter-spacing:.5px;text-shadow:0 1px 1px rgba(0,0,0,.6)}
+#ualogo.byp svg path{stroke:var(--scr-dim)}
+#ualogo.byp .lbl{color:var(--scr-dim)}
+#bypled{position:absolute;left:851px;top:10px;width:8px;height:8px;border-radius:50%;
+  z-index:6;cursor:pointer;
+  background:radial-gradient(circle at 38% 32%,#6d6e73 0 25%,#26272b 70%,#101114 100%);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.15),inset 0 -1px 2px rgba(0,0,0,.6)}
+#bypled.on{background:radial-gradient(circle at 36% 30%,#ffb3a4 0 18%,var(--led-on) 52%,#9c1006 100%);
+  box-shadow:0 0 8px 2px rgba(255,45,25,.45)}
+
+/* ---- rig de prueba (fuera del panel) ---- */
+#rig{display:flex;flex-direction:column;gap:8px;font-size:13px;color:#ddd;min-width:250px}
+#rig label{display:flex;justify-content:space-between;gap:10px}
+#rig .note{color:#aab;font-size:12px;max-width:320px;line-height:1.4}
+body.plate .knob,body.plate #ualogo,body.plate #bypled{pointer-events:none}
+body.plate .ptr,body.plate .needle,body.plate .rock,body.plate #bypled{display:none}
+body.plate #rig{display:none}
+</style>
+</head>
+<body>
+<div id="stagewrap">
+<div id="stage"><div class="panel" id="panel">
+
+  <!-- agujeros de rack -->
+  <div class="ohole" style="left:9px;top:8px"></div>
+  <div class="ohole" style="left:9px;top:185px"></div>
+  <div class="ohole" style="left:856px;top:8px"></div>
+  <div class="ohole" style="left:856px;top:185px"></div>
+
+  <!-- tornillos Phillips de placa -->
+  <div class="screw" style="left:36px;top:49px"></div>
+  <div class="screw" style="left:36px;top:176px"></div>
+  <div class="screw" style="left:842px;top:38px"></div>
+  <div class="screw" style="left:842px;top:186px"></div>
+
+  <!-- INPUT -->
+  <div class="marks" id="mkIn"></div>
+  <div class="skirt" id="skIn"></div><div class="cap" id="cpIn"></div>
+  <div class="knob" id="knobIn" data-k="in"></div>
+  <div class="ptr" id="ptrIn"></div>
+  <div class="s c" style="left:118px;top:205px;font-size:10px;letter-spacing:.8px">INPUT</div>
+
+  <!-- OUTPUT -->
+  <div class="marks" id="mkOut"></div>
+  <div class="skirt" id="skOut"></div><div class="cap" id="cpOut"></div>
+  <div class="knob" id="knobOut" data-k="out"></div>
+  <div class="ptr" id="ptrOut"></div>
+  <div class="s c" style="left:297px;top:205px;font-size:10px;letter-spacing:.8px">OUTPUT</div>
+
+  <!-- ATTACK / RELEASE -->
+  <div class="s c" style="left:438px;top:11px;font-size:10px;letter-spacing:.8px">ATTACK</div>
+  <div class="marks sm" id="mkAt"></div>
+  <div class="skirt" id="skAt"></div><div class="cap" id="cpAt"></div>
+  <div class="knob" id="knobAt" data-k="at"></div>
+  <div class="ptr" id="ptrAt"></div>
+  <div class="s c" style="left:426px;top:112px;font-size:9.5px">OFF</div>
+  <div class="marks sm" id="mkRe"></div>
+  <div class="skirt" id="skRe"></div><div class="cap" id="cpRe"></div>
+  <div class="knob" id="knobRe" data-k="re"></div>
+  <div class="ptr" id="ptrRe"></div>
+  <div class="s c" style="left:438px;top:205px;font-size:10px;letter-spacing:.8px">RELEASE</div>
+
+  <!-- RATIO -->
+  <div class="s c" style="left:479px;top:27px;font-size:10px;letter-spacing:.8px">RATIO</div>
+  <div class="s c" style="left:486px;top:56px;font-size:11px">20</div>
+  <div class="s c" style="left:486px;top:93px;font-size:11px">12</div>
+  <div class="s c" style="left:486px;top:130px;font-size:11px">8</div>
+  <div class="s c" style="left:486px;top:167px;font-size:11px">4</div>
+  <div class="slot" style="left:500px;top:41px;width:32px;height:142px"></div>
+  <div class="rock" data-r="32" style="left:503px;top:43px;width:26px;height:29px"></div>
+  <div class="rock" data-r="16" style="left:503px;top:80px;width:26px;height:29px"></div>
+  <div class="rock" data-r="8"  style="left:503px;top:117px;width:26px;height:29px"></div>
+  <div class="rock" data-r="4"  style="left:503px;top:154px;width:26px;height:29px"></div>
+
+  <!-- MEDIDOR -->
+  <div class="frame" style="left:588px;top:29px;width:196px;height:112px">
+    <div class="fs l"></div><div class="fs r"></div>
+    <div class="fs b1"></div><div class="fs b2"></div>
+    <div class="glass" id="glass" style="left:8px;top:14px;width:180px;height:88px">
+      <svg id="mvs" viewBox="0 0 180 88"></svg>
+      <div class="needle" id="needle"></div>
+      <div class="pivothub"></div>
+    </div>
+  </div>
+  <div id="ualogo" title="clic = bypass (extra de plugin propuesto)">
+    <svg width="44" height="22" viewBox="0 0 44 22">
+      <path d="M16 1 L30 11 L16 21 L2 11 Z" fill="none" stroke="#d9d7cf" stroke-width="1.6"/>
+      <path d="M16 4.6 L25.6 11 L16 17.4 L6.4 11 Z" fill="none" stroke="#d9d7cf" stroke-width="0.9"/>
+      <path d="M12.6 8.2 L12.6 13 Q12.6 15.2 16.4 15.2" fill="none" stroke="#d9d7cf" stroke-width="1.3"/>
+      <path d="M19.6 15.2 L17.4 8.6 L22 8.6" fill="none" stroke="#d9d7cf" stroke-width="1.3"/>
+    </svg>
+    <span class="lbl">CLASSICS</span>
+  </div>
+  <div class="s c" style="left:686px;top:150px;font-size:9.5px;letter-spacing:1.3px">1176LN LIMITING AMPLIFIER</div>
+  <div class="s c" style="left:686px;top:170px;font-size:14px;letter-spacing:2.4px;font-weight:800">UNIVERSAL AUDIO</div>
+  <div class="s" style="left:830px;top:210px;font-size:8px;color:var(--scr-dim)">v0.1.0</div>
+
+  <!-- METER switch -->
+  <div class="s c" style="left:806px;top:20px;font-size:10px;letter-spacing:.8px">METER</div>
+  <div class="slot" style="left:800px;top:39px;width:14px;height:134px"></div>
+  <div class="rock" data-m="0" style="left:802px;top:41px;width:10px;height:30px"></div>
+  <div class="rock" data-m="1" style="left:802px;top:75px;width:10px;height:30px"></div>
+  <div class="rock" data-m="2" style="left:802px;top:109px;width:10px;height:30px"></div>
+  <div class="rock" data-m="3" style="left:802px;top:143px;width:10px;height:30px"></div>
+  <div class="s" style="left:819px;top:44px;font-size:11px">GR</div>
+  <div class="s" style="left:817px;top:78px;font-size:11px">+8</div>
+  <div class="s" style="left:817px;top:112px;font-size:11px">+4</div>
+  <div class="s" style="left:815px;top:146px;font-size:11px">OFF</div>
+
+  <div id="bypled" title="LED de proceso (extra)"></div>
+</div></div>
+
+<div id="rig">
+  <div class="note"><b>Rig de prueba</b> (no forma parte del frontal): animar
+    la aguja y los estados. <code>?plate</code> oculta los dinamicos para
+    exportar la placa.</div>
+  <label>senial <input id="sLvl" type="range" min="-40" max="16" step="0.5" value="-6"></label>
+  <label>GR (dB) <input id="sGr" type="range" min="0" max="12" step="0.1" value="3"></label>
+  <label>mode <select id="sMode"><option value="0">GR</option><option value="1">+8</option>
+    <option value="2">+4</option><option value="3">OFF</option></select></label>
+  <label>animar <input id="sAni" type="checkbox"></label>
+  <label>in <input id="sIn" type="range" min="0" max="10" step="0.1" value="6.5"></label>
+  <label>out <input id="sOut" type="range" min="0" max="10" step="0.1" value="5.5"></label>
+  <label>attack <input id="sAt" type="range" min="0" max="7" step="1" value="3"></label>
+  <label>release <input id="sRe" type="range" min="0" max="7" step="1" value="4"></label>
+  <div class="note" id="st"></div>
+</div>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const Q=new URLSearchParams(location.search);
+const PLATE=Q.has("plate");
+if(PLATE){document.body.classList.add("plate");
+  document.documentElement.style.padding="0";}
+
+/* ---------- autoescala ---------- */
+if(!Q.has("noscale")){
+  const s=Math.min((innerWidth-56-300)/880,(innerHeight-56)/220,2);
+  $("#stage").style.transform=`scale(${Math.max(s,0.5)})`;
+}
+
+/* ---------- geometria de perillas ---------- */
+const K={
+  in :{cx:118,cy:116,rS:46,rC:23,sk:"skIn",cp:"cpIn",kn:"knobIn",ptr:"ptrIn",
+       big:true, v:Q.has("in")?+Q.get("in"):6.5, max:10},
+  out:{cx:297,cy:116,rS:46,rC:23,sk:"skOut",cp:"cpOut",kn:"knobOut",ptr:"ptrOut",
+       big:true, v:Q.has("out")?+Q.get("out"):5.5, max:10},
+  at :{cx:438,cy:68 ,rS:19,rC:10,sk:"skAt",cp:"cpAt",kn:"knobAt",ptr:"ptrAt",
+       big:false,v:Q.has("at")?+Q.get("at"):3, max:7},
+  re :{cx:437,cy:166,rS:19,rC:10,sk:"skRe",cp:"cpRe",kn:"knobRe",ptr:"ptrRe",
+       big:false,v:Q.has("re")?+Q.get("re"):4, max:7},
+};
+const D2R=Math.PI/180;
+const pt=(cx,cy,r,deg)=>[cx+r*Math.sin(deg*D2R), cy-r*Math.cos(deg*D2R)];
+function box(id,x,y,w){const e=document.getElementById(id);
+  e.style.left=(x-w/2)+"px";e.style.top=(y-w/2)+"px";
+  e.style.width=w+"px";e.style.height=w+"px";}
+for(const k in K){const g=K[k];box(g.sk,g.cx,g.cy,2*g.rS);box(g.cp,g.cx,g.cy,2*g.rC);
+  box(g.kn,g.cx,g.cy,2*g.rS);}
+function dial(id,cx,cy,rT,rN,big){
+  const el=document.getElementById(id);let h="";
+  if(big){
+    for(let a=-150;a<=150;a+=25){const[x,y]=pt(cx,cy,rT,a);
+      h+=`<i style="left:${x}px;top:${y}px"></i>`;}
+    for(const[t,a]of[["24",0],["18",37.5],["12",75],["6",112.5],["0",150],
+        ["\u221e",-150],["48",-112.5],["36",-75],["30",-37.5]]){
+      const[x,y]=pt(cx,cy,rN,a);h+=`<b style="left:${x}px;top:${y}px">${t}</b>`;}
+  }else{
+    for(let a=-150;a<=150;a+=30){const[x,y]=pt(cx,cy,rT,a);
+      h+=`<i style="left:${x}px;top:${y}px"></i>`;}
+    for(const[t,a]of[["1",-135],["3",-75],["5",45],["7",135]]){
+      const[x,y]=pt(cx,cy,rN,a);h+=`<b style="left:${x}px;top:${y}px">${t}</b>`;}
+  }
+  el.innerHTML=h;
+}
+dial("mkIn",118,116,65,81,true); dial("mkOut",297,116,65,81,true);
+dial("mkAt",438,68,26,33,false); dial("mkRe",437,166,26,33,false);
+
+/* ---------- angulos: sube ANTIHORIO (0/pos bajo a las 5h -> inf/7h) ---------- */
+function ang(k){const g=K[k];
+  if(k==="re"){                      /* release: OFF (-45) .. 7 (+150) */
+    return -45+(150+45)*(g.v/7);}
+  return 150-300*(g.v/g.max);}       /* grandes y attack: CCW = sube    */
+function setPtr(k){const g=K[k];const e=document.getElementById(g.ptr);
+  const len=g.rS-3;
+  e.style.height=len+"px";
+  e.style.left=(g.cx-1.5)+"px"; e.style.top=(g.cy-len)+"px";
+  e.style.transform=`rotate(${ang(k)}deg)`;}
+for(const k in K) setPtr(k);
+
+/* ---------- arrastre ---------- */
+function dragify(key){
+  const el=document.getElementById(K[key].kn);
+  let y0=0,v0=0;
+  el.addEventListener("pointerdown",e=>{y0=e.clientY;v0=K[key].v;
+    el.setPointerCapture(e.pointerId);});
+  el.addEventListener("pointermove",e=>{if(!el.hasPointerCapture(e.pointerId))return;
+    let v=v0+(y0-e.clientY)*K[key].max/220;
+    if(K[key].max===7) v=Math.round(v);
+    K[key].v=Math.max(0,Math.min(K[key].max,v));
+    setPtr(key);sync();});
+}
+["in","out","at","re"].forEach(dragify);
+
+/* ---------- basculantes ---------- */
+let ratio=Q.has("r")?+Q.get("r"):4;      // bits: 4,8,16(=12),32(=20); 0 = ninguno
+let mode=Q.has("mode")?+Q.get("mode"):0;
+function paintRocks(){
+  document.querySelectorAll(".rock[data-r]").forEach(b=>
+    b.classList.toggle("down",!!(ratio&+b.dataset.r)));
+  document.querySelectorAll(".rock[data-m]").forEach(b=>
+    b.classList.toggle("down",+b.dataset.m===mode));
+}
+document.querySelectorAll(".rock[data-r]").forEach(b=>
+  b.onclick=()=>{ratio^=+b.dataset.r;paintRocks();sync();});
+document.querySelectorAll(".rock[data-m]").forEach(b=>
+  b.onclick=()=>{mode=+b.dataset.m;paintRocks();sync();});
+paintRocks();
+
+/* ---------- bypass (extra propuesto): logo o LED ---------- */
+let bypass=Q.get("byp")==="1";
+document.getElementById("ualogo").onclick=()=>{bypass=!bypass;sync();};
+document.getElementById("bypled").onclick=()=>{bypass=!bypass;sync();};
+
+/* ---------- medidor ---------- */
+const A0=-52,A1=52, PIV=[90,84];
+function arcD(r,a0,a1){const[x0,y0]=pt(PIV[0],PIV[1],r,a0),[x1,y1]=pt(PIV[0],PIV[1],r,a1);
+  return `M ${x0} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y1}`;}
+(function(){
+  // Medidor fiel al cristal real (zoom de la foto): fila VU sobre el arco
+  // (-20 -10 -7 -5 -3 -1 0 +1 +2 +3, rojo de +1 a +3) y fila GR "0 20 40 60
+  // 80 100" bajo el arco; rombo UA abajo-centro. Pivot abajo-centro.
+  const VU=[[-20,-50],["-10",-33],["-7",-24],["-5",-17],["-3",-11],["-1",-6],
+            ["0",0],["+1",15],["+2",26],["+3",36]];
+  const GA=[-37,-22.4,-7.8,6.8,21.2,36.6,40];      // GR 0..100 (+40 tope aguja)
+  let h=`<path d="${arcD(62,-50,40)}" stroke="#5a1f10" stroke-width="0.8" fill="none"/>`;
+  h+=`<path d="${arcD(67,13,38)}" stroke="#b3281c" stroke-width="5" fill="none" opacity=".9"/>`;
+  for(const[,a]of VU){const[x0,y0]=pt(PIV[0],PIV[1],63,a),[x1,y1]=pt(PIV[0],PIV[1],56,a);
+    h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#5a1f10" stroke-width="1.2"/>`;}
+  for(let i=0;i<=10;i++){const a=-37+77*i/10;
+    const[x0,y0]=pt(PIV[0],PIV[1],48,a),[x1,y1]=pt(PIV[0],PIV[1],i%2?44:45,a);
+    h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#5a1f10" stroke-width="${i%2?0.6:1}"/>`;}
+  /* rombo UA dentro del cristal, abajo-centro */
+  h+=`<path d="M90 58 L97 65 L90 72 L83 65 Z M90 61 L94 65 L90 69 L86 65 Z" fill="none" stroke="#5a1f10" stroke-width="0.7"/>`;
+  document.getElementById("mvs").innerHTML=h;
+  let g="";
+  const T=(x,y,t,c,f)=>`<div class="gtext${c?" "+c:""}" style="left:${x}px;top:${y}px${f?";font-size:"+f:""}">${t}</div>`;
+  g+=T(26,10,"VU","",""); g+=T(154,10,"VU","red","");
+  for(const[v,a]of VU){const[x,y]=pt(PIV[0],PIV[1],52,a);
+    g+=T(x,y-3,""+v,v[0]==="+"?"red":"","7px");}
+  const GRT=["0","20","40","60","80","100"];
+  for(let i=0;i<6;i++){const[x,y]=pt(PIV[0],PIV[1],37,GA[i]);
+    g+=T(x,y+3,GRT[i],"","7px");}
+  document.getElementById("glass").insertAdjacentHTML("beforeend",g);
+})();
+
+/* ---------- aguja ---------- */
+let lvl=Q.has("lvl")?+Q.get("lvl"):-6, gr=Q.has("gr")?+Q.get("gr"):3;
+function needleAng(){
+  if(mode===3) return -50;                        // OFF: reposo a la izquierda
+  if(mode===0) return -37+(40+37)*Math.min(gr,10)/10;  // GR: 0..100 -> -37..+40
+  const ref = mode===1?-8:-4, v=lvl-ref;          // VU: no-lineal aproximado
+  return v<=0 ? Math.max(-50,-50*(v/-20)) : Math.min(40,12*v); // -20->-50, 0->0, +3->+36
+}
+function sync(){
+  document.getElementById("needle").style.transform=
+    `translateX(-50%) rotate(${needleAng()}deg)`;
+  document.getElementById("ualogo").classList.toggle("byp",bypass);
+  document.getElementById("bypled").classList.toggle("on",!bypass);
+  const r=[4,8,12,20].filter((v,i)=>ratio&(4<<i)).join("+")||"OFF";
+  document.getElementById("st").textContent=
+    `in ${K.in.v.toFixed(1)} · out ${K.out.v.toFixed(1)} · at ${K.at.v} · re ${K.re.v} · ratio ${r} · meter ${["GR","+8","+4","OFF"][mode]} · ${bypass?"BYPASS":"procesando"}`;
+}
+sync();
+
+/* ---------- rig ---------- */
+const bind=(id,fn)=>{document.getElementById(id).addEventListener("input",e=>{fn(+e.target.value);sync();});};
+bind("sLvl",v=>lvl=v); bind("sGr",v=>gr=v);
+bind("sMode",v=>{mode=v;paintRocks();});
+bind("sIn",v=>{K.in.v=v;setPtr("in");}); bind("sOut",v=>{K.out.v=v;setPtr("out");});
+bind("sAt",v=>{K.at.v=v;setPtr("at");}); bind("sRe",v=>{K.re.v=v;setPtr("re");});
+if(Q.get("a")==="1")document.getElementById("sAni").checked=true;
+setInterval(()=>{if(!document.getElementById("sAni").checked)return;
+  const t=performance.now()/1000;
+  lvl=-14+8*Math.abs(Math.sin(t*1.7))+4*Math.sin(t*7.3);
+  gr=Math.max(0,6+4*Math.sin(t*0.9)-3*Math.abs(Math.sin(t*3.1)));
+  document.getElementById("sLvl").value=lvl.toFixed(1);
+  document.getElementById("sGr").value=gr.toFixed(1); sync();},60);
+</script>
+</body>
+</html>

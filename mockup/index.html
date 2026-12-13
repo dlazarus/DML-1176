@@ -154,7 +154,14 @@ body{font-family:var(--font)}
   transition:transform .18s ease;
   clip-path:polygon(47% 0,53% 0,100% 100%,0 100%);
   box-shadow:0 0 3px rgba(40,15,0,.5)}
-.pivothub{position:absolute;left:50%;bottom:22px;width:14px;height:14px;border-radius:50%;  /* centro en el eje (89,103) */
+.blackmask{position:absolute;left:0;right:0;top:56.5%;bottom:0;   /* la ventana solo deja ver la
+   aguja en la cara amarilla: el mecanismo negro tapa la base y el eje, como
+   en el aparato real (y en vumeter2.jpg, donde la aguja desaparece tras la
+   banda). Va en el DOM despues de la aguja y antes del tornillo */
+  background:linear-gradient(180deg,#14100c 0%,#100c09 55%,#0a0806 100%);
+  box-shadow:inset 0 1px 0 rgba(60,40,10,.35)}
+.pivothub{position:absolute;left:50%;bottom:41px;width:14px;height:14px;border-radius:50%;  /* TORNILLO de cierre del protector, no
+   es el eje: donde la foto (89,84). El eje de la aguja (89,103) va OCULTO */
   transform:translateX(-50%);background:radial-gradient(circle at 40% 35%,#5a4a35,#1a120a 80%)}
 
 /* ---- rig de prueba (fuera del panel) ---- */
@@ -227,6 +234,7 @@ body.plate #rig{display:none}
       <div class="face"></div>
       <svg id="mvs" width="178" height="132" viewBox="0 0 178 132"></svg>
       <div class="needle" id="needle" style="height:86px"></div>
+      <div class="blackmask"></div>
       <div class="pivothub"></div>
     </div>
   </div>

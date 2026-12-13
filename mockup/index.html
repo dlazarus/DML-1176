@@ -404,7 +404,7 @@ const MAJ=[[-48.7,"\u221220",0],[-38.9,"\u221210",0],[-28.9,"\u22127",0],
 /* radios de cifra calibrados al arco aplanado: hueco cifra/punta-de-tick
    ~7.5px en TODA la fila (el arco aplanado se aleja del pivote hacia los
    extremos: rArc 51..74; con radios fijos el centro quedaba separado) */
-const RLAB={48.7:87.0,38.9:79.0,28.9:74.5,19.1:71.0,7.1:68.5};
+const RLAB={48.7:87.0,38.9:77.5,28.9:72.8,19.1:69.0,7.1:66.5};
 /* menores en los puntos medios entre mayores; el -2 EXACTAMENTE centrado
    entre -1 y -3 => angulo 0 (spec v33) */
 const MINR=[-43.8,-33.9,-24.0,-13.1,0,13.1,24.0,33.9,43.8];
@@ -429,7 +429,7 @@ const GRT=["0","20","40","60","80","100"];
      izquierdo con el del 0). Con stroke el borde era tangencial. */
   let po="",pi="";
   for(let i=0;i<=24;i++){const a=19.1+(48.7-19.1)*i/24;
-    const[x,y]=pt(PVX,PVY,rArc(a)+11,a);po+=(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1);}
+    const[x,y]=pt(PVX,PVY,rArc(a)+9.5,a);po+=(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1);}
   for(let i=24;i>=0;i--){const a=19.1+(48.7-19.1)*i/24;
     const[x,y]=pt(PVX,PVY,rArc(a),a);pi+="L"+x.toFixed(1)+" "+y.toFixed(1);}
   h+=`<path d="${po}${pi}Z" fill="#b3281c"/>`;

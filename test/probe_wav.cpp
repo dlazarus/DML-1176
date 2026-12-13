@@ -7,10 +7,21 @@
 #include <cstdio>
 #include <cstring>
 #include <cstdint>
+#include <cstdlib>
 #include <vector>
+#include <string>
 #include <functional>
 #include "params.h"
 #include "dsp.h"
+
+// Modo bateria (paso 15): con la variable de entorno DML_WAV_OUT definida,
+// este binario renderiza UNA variante a partir de:
+//   DML_WAV_RAW   fichero f32le estereo interleaved (ffmpeg -f f32le -ac 2);
+//                 si no esta, usa la pista sintetica interna (4 s)
+//   DML_WAV_SR    sample rate del raw (def 44100)
+//   BAT_IN BAT_OUT BAT_AT BAT_RE BAT_R4 BAT_R8 BAT_R12 BAT_R20 BAT_BYP
+// Escribe DML_WAV_OUT (.wav) e imprime una linea de metricas para INDEX.txt:
+//   "RMS <dBFS> pico <lin> GRmedia <dB>".  Sin DML_WAV_OUT = conducta clasica.
 
 static const double FS = 44100.0;
 
@@ -72,17 +83,19 @@ static void makeTrack(std::vector<double> &L, std::vector<double> &R, double sec
   for (size_t i = 0; i < n; ++i) { L[i] = mix[i] * g * (1 - pan); R[i] = mix[i] * g * (1 + pan); }
 }
 
-static void writeWav(const char *path, const std::vector<double> &L,
-                     const std::vector<double> &R) {
+static int verifyWav(const char *path);
+static int writeWav(const char *path, const std::vector<double> &L,
+                    const std::vector<double> &R, double sr = FS) {
   FILE *f = fopen(path, "wb");
-  if (!f) { printf("  FALLO: no puedo escribir %s\n", path); return; }
+  if (!f) { printf("  FALLO: no puedo escribir %s\n", path); return 0; }
   uint32_t n = (uint32_t)L.size();
   uint32_t dtsz = n * 4;
   uint32_t sz = 36 + dtsz;
   uint16_t fmt = 1, ch = 2, bits = 16, blk = 4;
-  uint32_t rate = (uint32_t)FS, byt = (uint32_t)(FS * 4);
+  uint32_t rate = (uint32_t)sr, byt = (uint32_t)(sr * 4);
+  uint32_t cksz = 16;   // tamaño del chunk fmt: sin él, ffprobe/mpv lo rechazan
   fwrite("RIFF", 1, 4, f); fwrite(&sz, 4, 1, f); fwrite("WAVE", 1, 4, f);
-  fwrite("fmt ", 1, 4, f); fwrite(&fmt, 2, 1, f); fwrite(&ch, 2, 1, f);
+  fwrite("fmt ", 1, 4, f); fwrite(&cksz, 4, 1, f); fwrite(&fmt, 2, 1, f); fwrite(&ch, 2, 1, f);
   fwrite(&rate, 4, 1, f); fwrite(&byt, 4, 1, f); fwrite(&blk, 2, 1, f);
   fwrite(&bits, 2, 1, f);
   fwrite("data", 1, 4, f); fwrite(&dtsz, 4, 1, f);
@@ -93,6 +106,23 @@ static void writeWav(const char *path, const std::vector<double> &L,
   }
   fwrite(buf.data(), 2, buf.size(), f);
   fclose(f);
+  return verifyWav(path);
+}
+
+// cabecera auto-validada: RIFF/WAVE + fmt(16) + data (el bug del chunk-size
+// sin escribir coló todos los wav de la sesión 14 sin que nadie los abriera)
+static int verifyWav(const char *path) {
+  FILE *f = fopen(path, "rb"); if (!f) return 0;
+  char riff[4], wave[4], fmtc[4], datac[4]; unsigned cksz = 0, dtsz = 0;
+  int ok = fread(riff,1,4,f)==4 && !memcmp(riff,"RIFF",4)
+        && fread(&cksz,1,4,f)==4
+        && fread(wave,1,4,f)==4 && !memcmp(wave,"WAVE",4)
+        && fread(fmtc,1,4,f)==4 && !memcmp(fmtc,"fmt ",4)
+        && fread(&cksz,1,4,f)==4 && cksz==16
+        && fseek(f,16,SEEK_CUR)==0          // cuerpo del fmt (rate..bits)
+        && fread(datac,1,4,f)==4 && !memcmp(datac,"data",4)
+        && fread(&dtsz,1,4,f)==4 && dtsz>0;
+  fclose(f); return ok;
 }
 
 struct Met { double rms, peak; };
@@ -102,7 +132,68 @@ static Met meter(const std::vector<double> &L) {
   return {10 * std::log10(s / L.size() + 1e-18), pk};
 }
 
-int main() {
+// ---- modo bateria ----------------------------------------------------------
+static double envd(const char *k, double def) {
+  const char *v = getenv(k); return v && *v ? atof(v) : def;
+}
+
+static int battery_main() {
+  double sr = envd("DML_WAV_SR", 44100.0);
+  std::vector<double> L, R;
+  const char *raw = getenv("DML_WAV_RAW");
+  if (raw && *raw) {
+    FILE *f = fopen(raw, "rb");
+    if (!f) { printf("FALLO: no puedo abrir %s\n", raw); return 1; }
+    fseek(f, 0, SEEK_END); long sz = ftell(f); fseek(f, 0, SEEK_SET);
+    size_t nf = (size_t)(sz / 4);
+    std::vector<float> buf(nf);
+    if (fread(buf.data(), 4, nf, f) != nf) { fclose(f); printf("FALLO lectura raw\n"); return 1; }
+    fclose(f);
+    size_t n = nf / 2;
+    L.resize(n); R.resize(n);
+    for (size_t i = 0; i < n; ++i) { L[i] = buf[2*i]; R[i] = buf[2*i+1]; }
+  } else {
+    makeTrack(L, R, 4.0);
+  }
+  dml::Dsp d; d.init(sr);
+  double p[P_N];
+  for (int i = 0; i < P_N; ++i) p[i] = dml_default(i);
+  p[P_INPUT]  = envd("BAT_IN",  p[P_INPUT]);
+  p[P_OUTPUT] = envd("BAT_OUT", p[P_OUTPUT]);
+  p[P_ATTACK] = envd("BAT_AT",  p[P_ATTACK]);
+  p[P_RELEASE]= envd("BAT_RE",  p[P_RELEASE]);
+  p[P_RATIO4] = envd("BAT_R4",  p[P_RATIO4]);
+  p[P_RATIO8] = envd("BAT_R8",  p[P_RATIO8]);
+  p[P_RATIO12]= envd("BAT_R12", p[P_RATIO12]);
+  p[P_RATIO20]= envd("BAT_R20", p[P_RATIO20]);
+  p[P_BYPASS] = envd("BAT_BYP", 0);
+  std::vector<double> oL(L.size()), oR(L.size());
+  const unsigned N = 256;
+  double grSum = 0; size_t grN = 0;
+  for (size_t off = 0; off + N <= oL.size(); off += N) {
+    const double *ib[2] = {L.data() + off, R.data() + off};
+    double *ob[2] = {oL.data() + off, oR.data() + off};
+    d.process(ib, ob, N, 2, p);
+    grSum += d.grDb(); ++grN;
+  }
+  Met m = meter(oL);
+  if (!writeWav(getenv("DML_WAV_OUT"), oL, oR, sr)) {
+    printf("FALLO: cabecera wav invalida\n"); return 1;
+  }
+  printf("RMS %.1f dBFS pico %.3f GRmedia %.1f\n", m.rms, m.peak,
+         grN ? grSum / (double)grN : 0.0);
+  return 0;
+}
+
+int main(int argc, char **argv) {
+  if (getenv("DML_WAV_OUT")) return battery_main();
+  // Dir de salida = el del propio binario (dirname argv[0]): funciona igual
+  // desde la raiz del repo, desde build/ (build.sh) o desde cualquier lado.
+  std::string dir = ".";
+  if (argc > 0) {
+    const char *s = strrchr(argv[0], '/');
+    if (s) dir = std::string(argv[0], (size_t)(s - argv[0]));
+  }
   printf("== probe_wav (sr=%.0f, pista 4 s sintetica) ==\n", FS);
   std::vector<double> L, R;
   makeTrack(L, R, 4.0);
@@ -110,10 +201,10 @@ int main() {
 
   struct Var { const char *name; double in, at, re, r4, r8, r12, r20, out; };
   Var vars[] = {
-    {"build/wav_dry.wav",    5, 3, 5, 1, 0, 0, 0, 5},   // procesando pero flojo
-    {"build/wav_wet.wav",    7, 3, 5, 1, 0, 0, 0, 5},   // A3 R5 ratio4 clasico
-    {"build/wav_allin.wav",  7, 7, 7, 1, 1, 1, 1, 5},   // grit all-in
-    {"build/wav_bass.wav",   6, 7, 7, 1, 0, 0, 0, 5},   // graves agresivos
+    {"wav_dry.wav",    5, 3, 5, 1, 0, 0, 0, 5},   // procesando pero flojo
+    {"wav_wet.wav",    7, 3, 5, 1, 0, 0, 0, 5},   // A3 R5 ratio4 clasico
+    {"wav_allin.wav",  7, 7, 7, 1, 1, 1, 1, 5},   // grit all-in
+    {"wav_bass.wav",   6, 7, 7, 1, 0, 0, 0, 5},   // graves agresivos
   };
   Met dryM{0, 0};
   for (int v = 0; v < 4; ++v) {
@@ -132,11 +223,14 @@ int main() {
       d.process(ib, ob, N, 2, p);
     }
     Met m = meter(oL);
+    std::string path = dir + "/" + vars[v].name;
     printf("  %-22s RMS %6.1f dBFS  pico %.3f  GRmedia %.1f\n",
-           vars[v].name, m.rms, m.peak, d.grDb());
+           path.c_str(), m.rms, m.peak, d.grDb());
     if (!(m.peak < 1.6)) { printf("  FALLO: pico fuera de control\n"); ++fails; }
     if (v == 0) dryM = m;
-    writeWav(vars[v].name, oL, oR);
+    if (!writeWav(path.c_str(), oL, oR)) {
+      printf("  FALLO: cabecera wav invalida en %s\n", path.c_str()); ++fails;
+    }
   }
   // invariantes de sentido comun: wet (compresion+makeup implicito) no debe
   // quedar MUCHO mas flojo que dry; all-in distorsiona mas => energia HF no

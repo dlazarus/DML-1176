@@ -174,6 +174,31 @@
   release 3–4 h [ARP §3].
 - Drums/rooms: all-buttons o GR 3–5 dB con mono room mic (Newland) [ARP §3].
 
+## 6. Curva de transferencia — UREI 1989 (digitalizable)
+
+`docs/ref/urei_transfer_characteristics_1989.jpg` (Fig. 1 del paper ARP,
+cortesía del manual Urei 1989; también `UREI_compression_ratios_manual.jpg` y
+`1176_compression_ratios_mason.gif` con la versión del manual y la medida del
+clon DIY, casi idénticas). Lectura cualitativa de la figura (ejes: dB input
+−35…−10, dB output −10…+14):
+
+- Zona lineal 1:1 desde −35 hasta ≈ −27 dBu de entrada.
+- **Rodilla progresiva y muy suave en todos los ratios**; no hay codo: la
+  curva se separa de la diagonal gradualmente ("compression" rotulado desde
+  ≈ −22 dB con la "THRESHOLD" ≈ −25 dB @ +2 dB de salida).
+- **Ratio más alto = la curva se separa antes (umbral efectivo más alto) y
+  aplasta antes**: a input −10, 4:1 queda ≈ +3.4 de salida, 8:1 ≈ +3.1, 12:1
+  ≈ +2.9 y 20:1 ≈ +2.7 (todas convergiendo a ~+3…+4; el 20:1 se aplana ya
+  desde ≈ −18 de entrada). Cuantitativo basta para el arranque del modelo;
+  **pendiente fase 4: digitalizar la rejilla de la figura** y ajustar la
+  curva del DSP a los puntos (con `DML_*` hooks).
+- Coherente con la prosa: umbral crece con el ratio [MANUAL (5)], rodilla
+  blanda→dura al subir ratio [ARP Fig.1].
+
+También descargada: `1176_block_diagram.png` (diagrama de bloques del
+manual: entrada→atenuador→trafo→ampl. clase A→GR→clase AB→trafo salida,
+feedback al detector).
+
 ## 5. Pendientes (fase 4/5 de DSP)
 
 - Lectura a fondo del esquema [GYRAF]/[AXT]: red RC de attack/release, acoplamiento

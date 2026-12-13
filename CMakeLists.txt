@@ -53,11 +53,14 @@ target_include_directories(dsp_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(dsp_test PRIVATE cxx_std_17)
 target_link_libraries(dsp_test PRIVATE m)
 
-# --- probes (se añaden al llegar el DSP: fases 4/5 del plan) ---------------
-# add_executable(probe_response test/probe_response.cpp) ...
-# add_executable(probe_times    test/probe_times.cpp) ...
-# add_executable(probe_clicks   test/probe_clicks.cpp) ...
-# add_executable(probe_wav      test/probe_wav.cpp) ...
+# --- probes (paso 14): tablas de respuesta/tiempos/clics/WAVs. Son sondas
+# con invariantes: build.sh los ejecuta y su ultima linea es RESULTADO ---
+foreach(probe probe_response probe_times probe_clicks probe_wav)
+  add_executable(${probe} test/${probe}.cpp)
+  target_include_directories(${probe} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+  target_compile_features(${probe} PRIVATE cxx_std_17)
+  target_link_libraries(${probe} PRIVATE m)
+endforeach()
 
 # make install-clap  -> copia a ~/.clap
 add_custom_target(install-clap

@@ -199,6 +199,36 @@ También descargada: `1176_block_diagram.png` (diagrama de bloques del
 manual: entrada→atenuador→trafo→ampl. clase A→GR→clase AB→trafo salida,
 feedback al detector).
 
+## 5-ter. Paso 14 (18-dic): verdades de campo medidas por los probes
+
+- **probe_response** (1 kHz, INPUT 5, CV cruda): GR dB por nivel (dBFS) ×
+  ratio: r4 / r8 / r12 / r20 / all-in ≈
+  -20 → 4.0/4.1/4.0/3.8/3.8; -10 → 10.2/11.1/11.5/12.0/11.5;
+  0 → 16.8/18.4/19.2/20.1/17.6; +5 → 19.9/21.8/22.7/23.8/19.2 (tabla tras
+  THROCT=0.75: r20 ya da MAS GR que r4 a igual nivel, orden correcto en toda
+  la tabla; all-in entre 12 y 20 como dice [PLUGIN]). Pendientes locales
+  (-16..-3 dBFS): 0.331/0.27/0.24/0.19 vs asintóticas 1/eff
+  0.196/0.122/0.087/0.049 — la
+  rodilla deja todo por encima; pendiente absoluta del dial INPUT ≈ 1.2 dB
+  de GR por dial a −10 dBFS (monótona). El hallazgo r20-vs-r4 invirtió
+  DML_THROCT (ver decisions).
+- **probe_times**: t90 ataque dial 7→1 a 1 kHz ≈ 0.8→2.2 ms (el número
+  incluye dinámica del lazo; lo importante: orden correcto y 50 Hz ~3× más
+  lento que 1 kHz desde el fix del estimador). Release al 50%: burst
+  (rápida) 24 ms@d7 … 559 ms@d1; sostenida (lenta) 81 ms@d7 … 1814 ms@d1.
+  La spec [MANUAL] 50 ms/1.1 s es la constante rápida; nuestra métrica de
+  semivida con la rodilla softplus encoje ~2× (ajustable con DML_RELMIN/MAX
+  en el paso 15 a oreja). Ratio 4 vs 20 al mismo dial: sin inversión de
+  ataque (cita "lower ratios fastest" cumplida de forma laxa).
+- **probe_clicks**: 12 cambios en caliente con slew del CV (DML_CVSLEW=0.6):
+  peor salto 0.11 (límite 0.35; natural 0.071). Sin slew: 0.66 (INPUT 10→0).
+- **chirimbolo** (nivel 0 dB, ATTACK=0 → THD solo trafo/salida): 1 kHz 1.65 %
+  (≈ spec 0.5 % a −10.5; la THD escala con nivel²), INPUT 9: 8.3 %, 60 Hz:
+  14.9 %, all-in (4 basculantes): 10.9 % vs r20 solo 1.65 % — "la distorsión
+  sube radicalmente" [PLUGIN] cuantificado. Respuesta (eq con ATTACK=0):
+  plana con offset −0.57 dB (compresión del nivel de test por trafo), fase
+  < 2° en todo el barrido.
+
 ## 5-bis. Paso 13 (18-dic): transformador, THD, all-in y agujas — lo modelado
 
 - **Trafo de entrada** (src/dsp.h `softSat` + HPF): saturación suave

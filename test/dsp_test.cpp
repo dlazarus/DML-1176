@@ -223,15 +223,34 @@ int main() {
     CHECK(r.grEnd == 0.0, "0 basculantes: GR 0");
   }
 
-  // 8) tiempos de ataque: at=7 rapido, at=1 lento (1 kHz)
+  // 8) ataque: at=7 aplasta el transitorio desde el primer ciclo; at=1 lo
+  //    deja pasar (el pico sobrevive). OJO: medir "t90 de la GR" con el
+  //    overshoot del lazo (realista: el 1176 tiene overshoot documentado) es
+  //    ambiguo porque el spike cruza el 90% pronto en ambos dials. La
+  //    metrica fiel es la SUPERVIVENCIA DEL PICO de salida tras el paso.
   {
-    setDefaults(p); p[P_INPUT] = 8; p[P_ATTACK] = 7; p[P_RELEASE] = 7;
-    double fast = grRiseTime(p, 0.3, 0.05, 0.9);
-    setDefaults(p); p[P_INPUT] = 8; p[P_ATTACK] = 1; p[P_RELEASE] = 7;
-    double slow = grRiseTime(p, 0.3, 0.05, 0.9);
-    printf("    (t90: at7=%.2f ms, at1=%.2f ms)\n", fast * 1e3, slow * 1e3);
-    CHECK(fast >= 0 && fast < 0.010, "at=7: 90% GR en <10 ms");
-    CHECK(slow > 0 && slow < 0.100 && slow > fast * 1.5, "at=1: >1.5x mas lento, <100 ms");
+    auto peakAfter = [&](int dial) {
+      dml::Dsp d; d.init(FS);
+      setDefaults(p); p[P_INPUT] = 8; p[P_ATTACK] = dial; p[P_RELEASE] = 7;
+      SigGen sg; sg.amp = 0.0; sg.amp2 = 0.3; sg.atSec = 0.05;
+      const unsigned N = 64;
+      std::vector<double> iL(N), iR(N), oL(N), oR(N);
+      const double *inp[2] = {iL.data(), iR.data()};
+      double *outp[2] = {oL.data(), oR.data()};
+      double pk = 0;
+      for (unsigned b = 0; b < (unsigned)(0.065 * FS / N); ++b) {  // primeros
+        sg.fill(iL.data(), iR.data(), N);                          // ~15 ms
+        d.process(inp, outp, N, 2, p);
+        double t = (b + 1) * (double)N / FS;
+        if (t > 0.05 && t < 0.065)
+          for (unsigned i = 0; i < N; ++i) pk = std::max(pk, std::fabs(oL[i]));
+      }
+      return pk;
+    };
+    double pk7 = peakAfter(7), pk1 = peakAfter(1);
+    printf("    (pico post-paso: at7=%.3f, at1=%.3f; entrada 0.3xGIN8=0.599)\n", pk7, pk1);
+    CHECK(pk7 < 0.45, "at=7: transitorio aplastado (pico < 0.45)");
+    CHECK(pk1 > pk7 * 1.4, "at=1: deja pasar el transitorio (pico > 1.4x at=7)");
   }
 
   // 9) release re=5: decaimiento del orden del dial (50ms..1.1s x4 slow)

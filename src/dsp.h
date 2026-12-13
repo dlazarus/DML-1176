@@ -113,7 +113,14 @@ public:
     inDbPerDial_  = calEnv("DML_INGAIN",  2.0, 0.0, 6.0);   // dB por dial INPUT
     outDbPerDial_ = calEnv("DML_OUTGAIN", 2.0, 0.0, 6.0);
     thr0_         = calEnv("DML_THR",   -20.0, -60.0, 0.0); // umbral @ratio4 (dBFS)
-    thrPerOct_    = calEnv("DML_THROCT",  3.0,  0.0, 12.0); // umbral sube con ratio
+    thrPerOct_    = calEnv("DML_THROCT",  0.75, 0.0, 12.0); // umbral sube con ratio.
+    // OJO (probe_response 18-dic): con 3 dB/oct la GR de r20 quedaba por
+    // DEBAJO de r4 al mismo nivel, al reves que la Fig.1 de UREI 1989 (a
+    // input -10: GR r4 ~11.6 dB, r20 ~12.3 dB [RESEARCH §6]). En el lazo
+    // realimentado GR_deep = k/(1+k)*(X-thr): la diferencia entre ratios es
+    // ~19% (0.8->0.95), asi que un umbral que sube 3 dB/oct INVIERTE el
+    // orden. 0.75 dB/oct mantiene la direccional del MANUAL ("higher ratios
+    // raise the threshold") sin invertir la GR. Calibrar en paso 14/15.
     kneeW_        = calEnv("DML_KNEE",    3.0,  0.5, 30.0); // ancho rodilla (dB) base
     atfExp_       = calEnv("DML_ATTF",    0.5,  0.0, 2.0);  // ataque ~ (f/F0)^-G
     atfF0_        = calEnv("DML_ATTF0",   1000.0, 100.0, 8000.0);
@@ -138,6 +145,9 @@ public:
     vuF0Hz_       = calEnv("DML_VUF0",      3.2,  0.5, 20.0);  // aguja VU (~300 ms al 99%)
     grUpMs_       = calEnv("DML_GRUP",     25.0,  1.0, 500.0); // aguja GR sube
     grDnMs_       = calEnv("DML_GRDN",    150.0,  5.0, 2000.0); // aguja GR vuelve
+    cvslew_       = calEnv("DML_CVSLEW",    0.6,  0.01, 200.0); // slew del bus CV (dB/muestra)
+    dSusOn_       = db2lin(calEnv("DML_SUSIN", -14.0, -50.0, 0.0)); // entrada "alta" p/ release lenta
+    kDr_          = 1.0 - std::exp(-1.0 / (calEnv("DML_SUSDR", 20.0, 2.0, 500.0) * 1e-3 * fs));
     // constantes derivadas
     const double dtC = 1.0 / fs;
     hpA_    = hpHz_ > 0 ? 1.0 / (1.0 + 2.0 * M_PI * hpHz_ * dtC) : 1.0;
@@ -152,7 +162,8 @@ public:
     dL_ = dR_ = 0.0; gL_ = gR_ = 0.0;
     fEst_ = atfF0_; lastSignPos_ = false; crossTauSet_ = false;
     timeSinceCross_ = 0.0;
-    aboveMs_ = 0.0; bypassMix_ = 1.0;   // arranca procesando (rampa 5 ms si hay bypass)
+    aboveMs_ = 0.0; dDrive_ = 0.0;
+    bypassMix_ = 1.0;   // arranca procesando (rampa 5 ms si hay bypass)
     ginSm_ = 0.0; goutSm_ = 0.0;
     vuSm_ = 0.0; vuPos_ = 0.0; vuVel_ = 0.0; grMeter_ = 0.0; gmax_ = 0.0;
     hpY1L_ = hpX1L_ = hpY1R_ = hpX1R_ = 0.0;
@@ -302,12 +313,47 @@ public:
       if (atkOff || mask == 0) gtl = gtr = 0.0;
       if (gtl < 0.0) gtl = 0.0; if (gtl > 40.0) gtl = 40.0;
       if (gtr < 0.0) gtr = 0.0; if (gtr > 40.0) gtr = 40.0;
-      gL_ = gtl; gR_ = gtr;
+      // INERCIA DE LA CV (paso 14): el lazo de arriba es algebraico, pero el
+      // bus CV del aparato (condensador) no puede saltar. Sin esta pantalla,
+      // girar INPUT/RATIO/ATTACK en caliente da salto de ganancia de golpe
+      // (probe_clicks lo mide: INPUT 10->0 saltaba 0.66 vs natural 0.07).
+      // SLEW-LIMITER, no LPF: un LPF meteria retardo en el lazo y con k alto
+      // el lazo SOBREPASARIA (dsp_test at1 se puso al nivel de at7 con el
+      // LPF). El cap no toca ataques legitimos (at7 sube ~0.37 dB/muestra),
+      // pero recorta los pasos de param (9 dB en 1 muestra -> 15 muestras).
+      // DML_CVSLEW dB/muestra; >=100 lo apaga.
+      double dl = gtl - gL_, dr = gtr - gR_;
+      if (dl >  cvslew_) dl =  cvslew_; if (dl < -cvslew_) dl = -cvslew_;
+      if (dr >  cvslew_) dr =  cvslew_; if (dr < -cvslew_) dr = -cvslew_;
+      gL_ += dl; gR_ += dr;   // |dl|<=cap => caida EXACTA en el target (GR 0)
 
-      // transicion sustain: cronometro de "esta comprimido" (para la release
-      // lenta). Se reinicia al salir de compresion.
+      // transicion sustain: cronometro de "SENAL DE ENTRADA sostenida por
+      // encima del umbral" (para la release lenta) [PLUGIN: la lenta se
+      // activa tras "senal sostenida de alto RMS"; rapida tras transitorios].
+      // Medido sobre la envolvente de ENTRADA (post-trafo/pre-GR): al cortar
+      // la senal cae a cero AL INSTANTE (la release se queda rapida aunque la
+      // GR aun esté alta). Variantes probadas y descartadas (probe_times
+      // 18-dic): GR>0.5 (la propia release cronometraba: burst d1 no soltaba;
+      // dsp_test check 10 al reves), envolvente del lazo>umbral (acumulaba
+      // ~0.5 ms/s: la envolvente apenas sube en regimen), y "rising" (igual
+      // inutil). El nivel de entrada con el que se sostenia comprimido es el
+      // criterio literal del manual. Hook DML_SUSIN (dBFS de la ENTRADA).
       double gmax = gL_ > gR_ ? gL_ : gR_;
-      if (gmax > 0.5) aboveMs_ += dtMs; else aboveMs_ = 0.0;
+      // OJO: usar el valor INSTANTANEO de la entrada reseteaba el cronometro
+      // dos veces por periodo (los cruces por cero; medido: ~2 ms/s de
+      // acumulacion). Se sigue la ENVOLVENTE del drive: ataca al instante,
+      // decae con ~20 ms (DML_SUSDR). Con la senal cortada, la envolvente
+      // cae bajo el umbral en ~20-30 ms y la release se queda rapida.
+      double driveNow = std::fabs(xl) > std::fabs(xr) ? std::fabs(xl) : std::fabs(xr);
+      dDrive_ += (driveNow > dDrive_ ? 1.0 : kDr_) * (driveNow - dDrive_);
+      // Congelar durante la release: la velocidad de release la decide CUANTO
+      // LLEVA la senal comprimida al cortar (cita: lenta tras "senal
+      // sostenida", rapida tras transitorios). Si el cronometro se resetease
+      // al faltar la senal, toda release seria rapida (verificado: la
+      // sostenida caia identica al burst). Se rearma solo cuando la GR ha
+      // caido a 0 y no hay senal (el aparato "se olvida" tras soltar).
+      if (dDrive_ > dSusOn_) aboveMs_ += dtMs;
+      if (gmax < 0.05 && dDrive_ <= dSusOn_) aboveMs_ = 0.0;
       gmax_ = gmax;
 
       // --- salida final (make-up tras el detector, como el OUTPUT real) ----
@@ -349,15 +395,17 @@ public:
   // pierde en ~50 ms — dsp_test check 12 lo pillo con 6.75e-06 de diff)
   struct State { double dL, dR, gL, gR, fEst, aboveMs, bypassMix, ginSm, goutSm,
                        vuSm, vuPos, vuVel, grMeter, hpY1L, hpX1L, hpY1R, hpX1R,
-                       crossT, lastPos, crossSet; };
+                       crossT, lastPos, crossSet, dDrive; };
   State save() const { return {dL_, dR_, gL_, gR_, fEst_, aboveMs_, bypassMix_, ginSm_, goutSm_,
                                vuSm_, vuPos_, vuVel_, grMeter_, hpY1L_, hpX1L_, hpY1R_, hpX1R_,
-                               timeSinceCross_, lastSignPos_ ? 1.0 : 0.0, crossTauSet_ ? 1.0 : 0.0}; }
+                               timeSinceCross_, lastSignPos_ ? 1.0 : 0.0, crossTauSet_ ? 1.0 : 0.0,
+                               dDrive_}; }
   void load(const State &s) { dL_=s.dL; dR_=s.dR; gL_=s.gL; gR_=s.gR; fEst_=s.fEst;
     aboveMs_=s.aboveMs; bypassMix_=s.bypassMix; ginSm_=s.ginSm; goutSm_=s.goutSm;
     vuSm_=s.vuSm; vuPos_=s.vuPos; vuVel_=s.vuVel; grMeter_=s.grMeter;
     hpY1L_=s.hpY1L; hpX1L_=s.hpX1L; hpY1R_=s.hpY1R; hpX1R_=s.hpX1R;
-    timeSinceCross_=s.crossT; lastSignPos_=s.lastPos>0.5; crossTauSet_=s.crossSet>0.5; }
+    timeSinceCross_=s.crossT; lastSignPos_=s.lastPos>0.5; crossTauSet_=s.crossSet>0.5;
+    dDrive_=s.dDrive; }
 
 private:
   double fs_ = 44100.0;
@@ -383,6 +431,10 @@ private:
   double thdX_ = 1.0, satXs_ = 3.0, satFExp_ = 0.5, outSatXs_ = 6.0, hpHz_ = 25.0;
   double allinAtkX_ = 2.5, allinThdX_ = 3.0, allinThr_ = 0.0, allinMeter_ = 8.0;
   double vuPreMs_ = 25.0, vuF0Hz_ = 3.2, grUpMs_ = 25.0, grDnMs_ = 150.0;
+  double cvslew_ = 0.6;   // slew del CV dB/muestra (DML_CVSLEW)
+  double dSusOn_ = 0.2;   // umbral lineal de entrada p/ la sustain (DML_SUSIN)
+  double kDr_ = 0.107;    // decaimiento 20 ms de la envolvente de drive
+  double dDrive_ = 0.0;   // envolvente |entrada| (post-ganancia INPUT)
   // constantes derivadas de los hooks (init)
   double hpA_ = 0.99646, kVuPre_ = 0.00902, vuW_ = 20.1, kGrUp_ = 0.00377, kGrDn_ = 0.00063;
   double gmax_ = 0.0;

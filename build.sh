@@ -30,7 +30,7 @@ make -j"$(nproc)"
 #    última línea es la del mini-host, que tiene que acabar en
 #    "RESULTADO: TODO OK")
 [ -x "./dsp_test" ] && ./dsp_test | tail -1
-for p in probe_response probe_times probe_clicks; do
+for p in probe_response probe_times probe_clicks probe_wav; do
   [ -x "./$p" ] && ./"$p" | tail -1
 done
 ./clap_host_test dml1176.clap | tail -1

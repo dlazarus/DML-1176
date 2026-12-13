@@ -167,7 +167,7 @@ int main(int argc, char **argv) {
                            // paso 13 (trafo/THD, all-in, agujas)
                            "DML_THD","DML_SATXS","DML_SATF","DML_OUTSAT","DML_HP",
                            "DML_ALLINATK","DML_ALLINTHD","DML_ALLINTHR","DML_ALLINMTR",
-                           "DML_VUPRE","DML_VUF0","DML_GRUP","DML_GRDN"};
+                           "DML_VUPRE","DML_VUF0","DML_GRUP","DML_GRDN","DML_CVSLEW","DML_SUSIN","DML_SUSDR"};
     for (auto h : hooks) if (getenv(h)) g_calhook = 1;
   }
   if (g_calhook)

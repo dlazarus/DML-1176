@@ -47,6 +47,12 @@ target_include_directories(clap_host_test PRIVATE
 target_compile_features(clap_host_test PRIVATE cxx_std_17)
 target_link_libraries(clap_host_test PRIVATE dl m pthread)
 
+# Bateria del modelo DSP (sin CLAP): src/dsp.h puro
+add_executable(dsp_test test/dsp_test.cpp)
+target_include_directories(dsp_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(dsp_test PRIVATE cxx_std_17)
+target_link_libraries(dsp_test PRIVATE m)
+
 # --- probes (se añaden al llegar el DSP: fases 4/5 del plan) ---------------
 # add_executable(probe_response test/probe_response.cpp) ...
 # add_executable(probe_times    test/probe_times.cpp) ...

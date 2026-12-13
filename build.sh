@@ -26,8 +26,10 @@ cd build
 cmake -DCMAKE_BUILD_TYPE=Release .. >/dev/null
 make -j"$(nproc)"
 
-# 4) Prueba rápida sin DAW: probes (si existen) + mini-host (la última línea
-#    es la del mini-host, que tiene que acabar en "RESULTADO: TODO OK")
+# 4) Prueba rápida sin DAW: bateria DSP + probes (si existen) + mini-host (la
+#    última línea es la del mini-host, que tiene que acabar en
+#    "RESULTADO: TODO OK")
+[ -x "./dsp_test" ] && ./dsp_test | tail -1
 for p in probe_response probe_times probe_clicks; do
   [ -x "./$p" ] && ./"$p" | tail -1
 done

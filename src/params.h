@@ -36,17 +36,38 @@ static inline double dml_default(int id) {
     default:       return 0.0;
   }
 }
-static inline double dml_min(int id) { return id == P_RELEASE ? 1.0 : 0.0; }
+static inline double dml_min(int id) {
+  if (id == P_RELEASE) return 1.0;
+  if (id == P_VU) return -60.0;
+  return 0.0;
+}
 static inline double dml_max(int id) {
   switch (id) {
     case P_INPUT: case P_OUTPUT: return 10.0;
     case P_ATTACK: case P_RELEASE: return 7.0;
     case P_METER: return 3.0;
-    case P_GR: return 20.0;
+    case P_GR: return 20.0;   // el modelo topa en 40, la escala del cristal acaba en 100 (10 dB)
     case P_VU: return 12.0;
     default: return 1.0;         // booleans y bypass
   }
 }
+// Tabla de definiciones para la extension clap.params (orden = indices P_*)
+struct ParamDef { const char *name; double min, max, def; int stepped; int read; };
+static const ParamDef PARAM_DEFS[P_N] = {
+  /*P_INPUT  */ {"INPUT",    0,  10, 5, 0, 0},
+  /*P_OUTPUT */ {"OUTPUT",   0,  10, 5, 0, 0},
+  /*P_ATTACK */ {"ATTACK",   0,   7, 3, 0, 0},
+  /*P_RELEASE*/ {"RELEASE",  1,   7, 5, 0, 0},
+  /*P_RATIO4 */ {"RATIO 4",  0,   1, 1, 1, 0},
+  /*P_RATIO8 */ {"RATIO 8",  0,   1, 0, 1, 0},
+  /*P_RATIO12*/ {"RATIO 12", 0,   1, 0, 1, 0},
+  /*P_RATIO20*/ {"RATIO 20", 0,   1, 0, 1, 0},
+  /*P_METER  */ {"METER",    0,   3, 0, 1, 0},
+  /*P_BYPASS */ {"BYPASS",   0,   1, 0, 1, 0},
+  /*P_GR     */ {"GR",       0,  20, 0, 0, 1},
+  /*P_VU     */ {"VU",     -60,  12, 0, 0, 1},
+};
+
 // bitmask del estado de los 4 roquers (4,8,16,32 = 4,8,12,20; 60 = all-in)
 static inline int dml_ratio_mask(const double p[P_N]) {
   return (p[P_RATIO4] ? 4 : 0) | (p[P_RATIO8] ? 8 : 0) |

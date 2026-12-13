@@ -204,8 +204,12 @@ public:
       dR_ += (ar > dR_ ? kAtk : kRel) * (ar - dR_);
 
       // --- lazo algebraico: g = k * softplus(d_dB - thr) --------------------
-      double gtl = k * softplus(lin2db(dL_) - thr, W);
-      double gtr = k * softplus(lin2db(dR_) - thr, W);
+      // se descuenta el valor del softplus 2W bajo el umbral (0.127W): la
+      // cola exponencial lejana no debe comprimir (a ~14 dB bajo el umbral
+      // el aparato no hace practicamente nada; el host_test lo verifica)
+      double floorW = 0.127 * W;
+      double gtl = k * (softplus(lin2db(dL_) - thr, W) - floorW);
+      double gtr = k * (softplus(lin2db(dR_) - thr, W) - floorW);
       if (atkOff || mask == 0) gtl = gtr = 0.0;
       if (gtl < 0.0) gtl = 0.0; if (gtl > 40.0) gtl = 40.0;
       if (gtr < 0.0) gtr = 0.0; if (gtr > 40.0) gtr = 40.0;

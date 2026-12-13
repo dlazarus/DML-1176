@@ -1,6 +1,6 @@
 # PLAN / ESTADO — DML 1176 (1176LN Limiting Amplifier, CLAP)
 
-> **17-dic-2026: interfaz CONGELADA** — OK del usuario a `mockup/index.html` (v46).
+> **17-dic-2026: interfaz CONGELADA** — OK del usuario a `mockup/index.html` (v47).
 
 > Al reanudar: leer esto primero. Verdad de campo (cuando exista el plugin):
 > `./build.sh` debe acabar en `RESULTADO: TODO OK`. La maqueta vive en

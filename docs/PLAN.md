@@ -1,6 +1,13 @@
 # PLAN / ESTADO — DML 1176 (1176LN Limiting Amplifier, CLAP)
 
 > **17-dic-2026: interfaz CONGELADA** — OK del usuario a `mockup/index.html` (v47).
+>
+> **18-dic-2026: fases 1–4 COMPLETAS** — plugin CLAP funcional con DSP v3
+> medido (trafo+THD, all-in, release program-dependent, agujas balísticas);
+> `./build.sh` = 6x `RESULTADO: TODO OK`. En curso: paso 15 (calibración a
+> oreja en REAPER con el usuario; andamiaje listo: `tools/battery.sh`).
+> La verdad de campo operativa está en README.md; el historial de decisiones
+> finas, en los commits `feat(dsp):`/`docs:`.
 
 > Al reanudar: leer esto primero. Verdad de campo (cuando exista el plugin):
 > `./build.sh` debe acabar en `RESULTADO: TODO OK`. La maqueta vive en
@@ -44,8 +51,8 @@
       clic en el logo (atenúa el logo) + LED de proceso arriba-derecha.
       Nota fiel: las perillas grandes suben ANTIHORIO (0 a las 5 h -> ∞ a las
       7 h), como el aparato.
-- [ ] 6. Iterar en el navegador hasta el **OK explícito → CONGELADA** como
-      especificación (commits `mockup:`). Sin OK no se toca el plugin.
+- [x] 6. Iterar en el navegador hasta el **OK explícito → CONGELADA** como
+      especificación (commits `mockup:`; v47, 17-dic). Sin OK no se toca el plugin.
 
 ## FASE 2 — Investigación (documentada, cita por cifra)
 
@@ -87,49 +94,66 @@ parámetro CLAP expone el índice del dial (fe del frontal), no dB.
 
 ## FASE 3 — Portar la GUI congelada
 
-- [ ] 9. Export placa 2× (`tools/export_plate.sh` → `src/assets/plate.png`,
+- [x] 9. Export placa 2× (`tools/export_plate.sh` → `src/assets/plate.png`,
       embed vía `tools/embed.py`), `src/theme.h` transcrita de los tokens CSS,
       `src/layout.h` en unidades de diseño del mockup, `DML_VERSION` en placa.
-- [ ] 10. `src/gui.cpp` X11/Cairo: knobs con puntero, botones ratio
+- [x] 10. `src/gui.cpp` X11/Cairo: knobs con puntero, botones ratio
       iluminados, aguja VU animada, textos de valor al pasar el ratón.
       Mini‑host renderiza `gui_default.png`/`gui_preview.png`; A/B contra la
-      captura del mockup congelado.
+      captura del mockup congelado (diff medio 1.95).
 
 ## FASE 4 — DSP v0 + glue CLAP
 
-- [ ] 11. `src/dsp.h`: detector sobre la salida (lazo realimentado), curva
+- [x] 11. `src/dsp.h`: detector sobre la salida (lazo realimentado), curva
       con rodilla dependiente de RATIO, ataque program‑dependent, release de
       doble constante con OFF, OUTPUT al final, bypass sin clics (5 ms).
       Hooks `DML_*` por entorno para calibrar sin recompilar.
-- [ ] 12. `src/plugin.cpp` (params, state, audio‑ports, gui) + `test/host.cpp`
+- [x] 12. `src/plugin.cpp` (params, state, audio‑ports, gui) + `test/host.cpp`
       (batería: params, bypass transparente, GR monótona, estado, GUI) →
       `./build.sh` = `RESULTADO: TODO OK`.
 
 ## FASE 5 — Fidelidad y calibración
 
-- [ ] 13. Refinar con las medidas de fase 2: transformador de entrada
+- [x] 13. Refinar con las medidas de fase 2: transformador de entrada
       (saturación + por qué el ataque depende de frecuencia), THD coherente
       con el paper, modo all‑in, balística exacta del medidor.
-- [ ] 14. Probes: `probe_response` (GR vs nivel × ratio), `probe_times`
+- [x] 14. Probes: `probe_response` (GR vs nivel × ratio), `probe_times`
       (ataque/release medidos del plugin vs tablas de las fuentes),
       `probe_clicks`, `probe_wav`. Integración con el chirimbolo
       (`~/mygits/dml-chirimbolo/build/chirimbolo-cli`): carga, params,
       respuesta, THD.
 - [ ] 15. Calibración a oreja en REAPER (baterías a ciegas estilo
       `tools/battery.sh` si hace falta) + verificación objetiva con chirimbolo.
+      **Andamiaje listo (18-dic)**: `tools/battery.sh` (11 recetas clásicas,
+      OUT compensado para empatar RMS, BLIND=1 a ciegas; con pista propia o
+      con la pista sintética; WAVs verificados con ffprobe). La verificación
+      objetiva con los defaults actuales ya está hecha (thd 1.34 % @1 kHz/0 dB,
+      eq plano, rodilla progresiva, dyn sin clics); queda RE‑ejecutarla tras
+      los ajustes que salgan de la oreja, y el smoke de GUI incrustada en
+      REAPER (primera ventana real; el editor sin mapear ya pasó).
 
 ## FASE 6 — Publicación
 
 - [ ] 16. README final (disclaimer de marca estilo 1073; decidir serigrafías/
       logo tras revisar legal), `docs/PLAN.md` al día, `./build.sh install` →
       `~/.clap/dml1176.clap`; bump + tag + release cuando esté presentable.
+      **Avanzado (18-dic)**: README actualizado a v3; decisión de marca =
+      SE MANTIENEN serigrafías/logo con el disclaimer educativo (precedente:
+      dml‑1073 publicado con frontal Neve y el mismo patrón); PLAN al día;
+      install verificado. Queda: bump DML_VERSION + regrabar placa, tag
+      anotado v0.1.0, repo remoto + release — tras la calibración (15).
 
 ## Comandos rápidos
 
 - Maqueta: `file://…/dml-1176/mockup/index.html` (navegador; autoescala).
-- `./build.sh` — por ahora solo clona el SDK CLAP y avisa; compilación real
-  desde la fase 3/4.
+- `./build.sh` — compila y pasa la batería (dsp_test + 4 probes + mini‑host);
+  6x `RESULTADO: TODO OK`. `./build.sh install` → `~/.clap/dml1176.clap`.
+- `./tools/battery.sh [pista.wav] [outdir]` — batería de escucha a ciegas
+  (BLIND=1 baraja; la clave queda en INDEX.txt de /tmp/dml-bateria).
 - `./tools/export_plate.sh` — placa 2× desde el mockup congelado (Chromium).
+- Chirimbolo: `CHIRIMBOLO_MEASURE=thd|eq|transfer|dyn
+  ~/mygits/dml-chirimbolo/build/chirimbolo-cli build/dml1176.clap
+  [--param INDICE=VALOR]`.
 
 ## Avisos duros (heredados de 206xqp)
 

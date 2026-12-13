@@ -50,6 +50,16 @@ Sondas de medición incluidas (tablas CSV a stdout, con invariantes):
 `build/probe_response` (GR vs nivel × ratio), `build/probe_times` (ataques y
 releases reales por dial), `build/probe_clicks` (peor salto en cambios
 calientes), `build/probe_wav` (pistas de prueba a `build/wav_*.wav`).
+
+Batería de escucha a ciegas para calibrar a oreja:
+
+```bash
+./tools/battery.sh                       # pista sintética interna
+./tools/battery.sh mi-toma.wav           # con tu material (respeta su SR)
+BLIND=1 ./tools/battery.sh mi-toma.wav   # baraja: puntúa sin ver la receta;
+                                         # la clave, en INDEX.txt (no abrir
+                                         # hasta terminar)
+```
 Integración objetiva con el [DML Chirimbolo](https://github.com/dlazarus/dml-chirimbolo):
 
 ```bash
@@ -68,9 +78,9 @@ CHIRIMBOLO_MEASURE=thd ../dml-chirimbolo/build/chirimbolo-cli build/dml1176.clap
 - **Medidor** ámbar con aguja: doble escala VU/GR, arco rojo, conmutador
   **METER** (GR / +8 / +4 / OFF) y LED discreto de **bypass** en el canto
   izquierdo (extra del plugin; el aparato no lo tiene).
-- Ventana horizontal (2U fiel, 5.4:1). Las serigrafías del frontal son
-  reproducción de las originales y están **pendientes de revisión legal**
-  antes de la publicación (ver "Licencia y marcas").
+- Ventana horizontal (2U fiel, 5.4:1). Las serigrafías son reproducción de
+  las originales: se mantienen como homenaje educativo, con el mismo criterio
+  que en dml-1073 (ver "Licencia y marcas").
 
 ## Requisitos
 

@@ -449,7 +449,14 @@ const GRT=["0","20","40","60","80","100"];
   let g="";
   const T=(x,y,t,c,f)=>`<div class="gtext${c?" "+c:""}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;font-size:${f}">${t}</div>`;
   for(const[a,t,red,rad]of MAJ)g+=T(PVX+rad*Math.sin(a*D2R),PVY-rad*Math.cos(a*D2R),t,red?"red":"","7.5px");
-  GRA.forEach((a,i)=>{const[x,y]=pt(PVX,PVY,rArc(a)+1.5,a);g+=T(x,y+7,GRT[i],"","6.5px");});
+  /* numeros GR: SOLO los numeros, segun la foto (spec 17-dic v41): cada
+     numero cae casi bajo la marca superior una posicion mas arriba
+     (0 bajo -10, 20 bajo -7, 40 bajo -5, 60 bajo -3, 80 junto a -1,
+     100 bajo el 0). x fijos en px-vidrio; y = arco(x)+8.5 (arco: circulo
+     centro (89,319) R=286). Los PUNTOS siguen en sus angulos GRA. */
+  const GRX=[37,51,64,78,92,107.6];
+  const arcY=x=>319-Math.sqrt(286*286-(x-89)*(x-89));
+  GRT.forEach((t,i)=>g+=T(GRX[i],arcY(GRX[i])+8.5,t,"","6.5px"));
   g+=T(30,14,"VU","","8px"); g+=T(148,14,"VU","red","8px");
   g+=T(89,62,"DML","","9px");
   document.getElementById("glass").insertAdjacentHTML("beforeend",g);

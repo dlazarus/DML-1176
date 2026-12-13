@@ -10,30 +10,69 @@
 **DML 1176** es un plugin de audio en formato **[CLAP](https://clap.audio)**
 para **Linux (x86‑64)**: un compresor/limitador inspirado en el clásico
 **Universal Audio 1176LN** (el negro, *Limiting Amplifier*), escrito en C++17
-con Cairo y sin ningún framework.
+con Cairo y X11 sin ningún framework.
 
-> **Estado: FASE 1 — maqueta de interfaz.** El frontend se diseña primero en
-> `mockup/index.html` (especificación viva); cuando el propietario dé el OK y
-> se congele, se porta al plugin con el método híbrido (`docs/GUI-METHOD.md`)
-> y empieza la implementación del DSP, basada en manuales de servicio,
-> esquemas y papers de medidas (véase `docs/PLAN.md`).
+> **Estado: modelo DSP v3 medido, a falta de calibración final a oreja.** El
+> frontal se diseñó en `mockup/index.html` (especificación congelada, v47) y
+> se portó al plugin con el método híbrido (`docs/GUI-METHOD.md`): placa PNG
+> incrustada para los estáticos + vectorial Cairo para los dinámicos (knobs,
+> botones, aguja del medidor). El DSP se documentó contra manuales de
+> servicio, el esquema UREI y papers de medidas ([MDPI Moore 2020, AES 142,
+> ARP 2011, masonaudio]); las cifras y su cita están en `docs/RESEARCH.md`.
 
-## Frontal previsto (fiel al aparato)
+## Qué hace hoy
+
+- Lazo **realimentado** (el detector va después de la reducción de ganancia,
+  como el aparato), con ratios **medidas** (4→5.1, 8→8.2, 12→11.5, 20→20.5),
+  rodilla suave que se endurece al subir el ratio y umbral que sube con él.
+- **ATTACK** 20–800 µs dependiente del dial **y de la frecuencia** (los
+  graves atacan más lento); **RELEASE** de doble constante
+  (program-dependent): rápida tras transitorios, lenta tras señal sostenida,
+  con *transition time* — como describe el manual del 1176 de UAD.
+- **Transformador de entrada** modelado (saturación con flujo ∝ 1/f + HPF):
+  el "grit" emerge al limitar graves (THD medida con el DML Chirimbolo:
+  ~1.6 % a 1 kHz, ~15 % a 60 Hz en settings agresivos) y el modo
+  **all-buttons-in** sube la distorsión ×3, añade lag al ataque y deja la
+  aguja del medidor cerca de máximo.
+- **Bypass sin clics** y cambios de parámetros sin clics (inercia del CV).
+- Ventana X11 embebible de 864×160 (formato 2U fiel) con aguja de balística
+  VU clásica.
+
+## Verdad de campo
+
+```bash
+./build.sh            # -> 6x "RESULTADO: TODO OK" (bateria DSP + 4 probes
+                      #    + mini-host CLAP)
+./build.sh install    # -> ~/.clap/dml1176.clap
+```
+
+Sondas de medición incluidas (tablas CSV a stdout, con invariantes):
+`build/probe_response` (GR vs nivel × ratio), `build/probe_times` (ataques y
+releases reales por dial), `build/probe_clicks` (peor salto en cambios
+calientes), `build/probe_wav` (pistas de prueba a `build/wav_*.wav`).
+Integración objetiva con el [DML Chirimbolo](https://github.com/dlazarus/dml-chirimbolo):
+
+```bash
+CHIRIMBOLO_MEASURE=thd ../dml-chirimbolo/build/chirimbolo-cli build/dml1176.clap --param 2=0
+```
+
+## Frontal (congelado en `mockup/index.html` v47)
 
 - **INPUT** y **OUTPUT**: perillas grandes con la escala de puntos y cifras
-  0…48/∞ del frontal.
+  0…48/∞ del frontal ( giro antihorario creciente, como en la foto del
+  aparato; los valores del dial no son dB).
 - **ATTACK** y **RELEASE**: perillas pequeñas con sus cifras y la posición
-  OFF del release.
+  OFF del attack.
 - **RATIO**: cuatro botones basculantes 4 / 8 / 12 / 20, pulsables de forma
   independiente (incluido el mítico *«all buttons in»*).
-- **Medidor** ámbar con aguja: escala limpia VU (−20 −10 0 +3, banda roja
-  +1…+3) y lectura de GR como desviación, con conmutador **METER**
-  (GR / +8 / +4 / OFF).
-- Serigrafías «1176LN LIMITING AMPLIFIER · DML-AUDIO · CLASSIC» (marca
-  propia, sin logo Universal Audio) y tornillos negros sobre las orejetas.
-  Ventana horizontal 1080×200 (formato **2U** fiel, 5.4:1 exacto).
+- **Medidor** ámbar con aguja: doble escala VU/GR, arco rojo, conmutador
+  **METER** (GR / +8 / +4 / OFF) y LED discreto de **bypass** en el canto
+  izquierdo (extra del plugin; el aparato no lo tiene).
+- Ventana horizontal (2U fiel, 5.4:1). Las serigrafías del frontal son
+  reproducción de las originales y están **pendientes de revisión legal**
+  antes de la publicación (ver "Licencia y marcas").
 
-## Requisitos (cuando haya plugin)
+## Requisitos
 
 - Linux x86‑64 con `libcairo` y `libX11` (GUI bajo Wayland vía XWayland).
 - Un host CLAP; el host de referencia es **REAPER 7.84+**.

@@ -107,9 +107,9 @@ body{font-family:var(--font)}
 /* puntero de perilla GRANDE: raya blanca SOLO sobre la falda negra.
    El eje de giro es el CENTRO de la copa: el div va del centro al borde
    (height=r1) y la parte interior (bajo r0) se deja transparente. */
-.ptr{position:absolute;width:4px;border-radius:2px;
-  transform-origin:50% 100%;
-  box-shadow:0 0 2px rgba(0,0,0,.9)}
+/* sin box-shadow: la sombra se pintaba sobre la mitad transparente del
+   gradiente y surcaba la copa plateada (la "marca interior" sobrante) */
+.ptr{position:absolute;width:4px;border-radius:2px;transform-origin:50% 100%}
 /* puntero de perilla PEQUENA: circulito dentro de la copa metalica */
 .dot{position:absolute;width:6.5px;height:6.5px;border-radius:50%;
   border:1.6px solid #e8e6de;background:rgba(255,255,255,.15);
@@ -141,33 +141,25 @@ body{font-family:var(--font)}
 .glass{position:absolute;border-radius:3px;overflow:hidden;
   background:#0c0d10;
   box-shadow:inset 0 2px 7px rgba(20,10,0,.7)}
-.face{position:absolute;left:0;top:0;width:100%;height:62%;
+.face{position:absolute;left:0;top:0;width:100%;height:76%;
   background:radial-gradient(ellipse at 50% 30%,var(--glass-hi) 0%,var(--glass-mid) 55%,var(--glass-lo) 100%)}
 .glass svg{position:absolute;inset:0}
 .glass .gtext{position:absolute;color:var(--ink);font-weight:700;
   transform:translate(-50%,-50%);white-space:nowrap}
 .glass .gtext.red{color:var(--red)}
-.needle{position:absolute;left:50%;bottom:14px;width:2.2px;   /* pivote a y=80 */
+.needle{position:absolute;left:50%;bottom:16px;width:2.2px;   /* pivote a y=100 */
   background:#1d1208;transform-origin:50% 100%;transform:translateX(-50%) rotate(0deg);
   transition:transform .18s ease;border-radius:1px;
   box-shadow:0 0 3px rgba(40,15,0,.5)}
-.pivothub{position:absolute;left:50%;bottom:10px;width:13px;height:13px;border-radius:50%;
+.pivothub{position:absolute;left:50%;bottom:9px;width:14px;height:14px;border-radius:50%;
   transform:translateX(-50%);background:radial-gradient(circle at 40% 35%,#5a4a35,#1a120a 80%)}
-
-/* ---- LED de proceso (extra de plugin: clic = bypass) ---- */
-#bypled{position:absolute;left:1044px;top:14px;width:11px;height:11px;border-radius:50%;
-  z-index:6;cursor:pointer;
-  background:radial-gradient(circle at 38% 32%,#6d6e73 0 25%,#26272b 70%,#101114 100%);
-  box-shadow:inset 0 1px 2px rgba(255,255,255,.15),inset 0 -1px 2px rgba(0,0,0,.6)}
-#bypled.on{background:radial-gradient(circle at 36% 30%,#ffb3a4 0 18%,var(--led-on) 52%,#9c1006 100%);
-  box-shadow:0 0 9px 3px rgba(255,45,25,.45)}
 
 /* ---- rig de prueba (fuera del panel) ---- */
 #rig{display:flex;flex-direction:column;gap:8px;font-size:13px;color:#ddd;min-width:250px}
 #rig label{display:flex;justify-content:space-between;gap:10px}
 #rig .note{color:#aab;font-size:12px;max-width:340px;line-height:1.4}
-body.plate .knob,body.plate #bypled{pointer-events:none}
-body.plate .ptr,body.plate .dot,body.plate .needle,body.plate .rock,body.plate #bypled{display:none}
+body.plate .knob{pointer-events:none}
+body.plate .ptr,body.plate .dot,body.plate .needle,body.plate .rock{display:none}
 body.plate #rig{display:none}
 </style>
 </head>
@@ -232,12 +224,12 @@ body.plate #rig{display:none}
     <div class="glass" id="glass" style="left:8px;top:8px;width:230px;height:94px">
       <div class="face"></div>
       <svg id="mvs" viewBox="0 0 230 94"></svg>
-      <div class="needle" id="needle" style="height:52px"></div>
+      <div class="needle" id="needle" style="height:70px"></div>
       <div class="pivothub"></div>
     </div>
   </div>
-  <div class="s c" style="left:837px;top:146px;font-size:11px;letter-spacing:2.5px">1176LN LIMITING AMPLIFIER</div>
-  <div class="s c" style="left:837px;top:170px;font-size:17px;letter-spacing:3.5px;font-weight:800">DML-AUDIO</div>
+  <div class="s c" style="left:837px;top:171px;font-size:10px;letter-spacing:2.2px">1176LN LIMITING AMPLIFIER</div>
+  <div class="s c" style="left:837px;top:187px;font-size:14px;letter-spacing:3px;font-weight:800">DML-AUDIO</div>
   <div class="s" style="left:1022px;top:188px;font-size:9px;color:var(--scr-dim)">v0.1.0</div>
 
   <!-- METER switch -->
@@ -251,8 +243,6 @@ body.plate #rig{display:none}
   <div class="s" style="left:1013px;top:75px;font-size:11.5px">+8</div>
   <div class="s" style="left:1013px;top:111px;font-size:11.5px">+4</div>
   <div class="s" style="left:1010px;top:146px;font-size:11.5px">OFF</div>
-
-  <div id="bypled" title="LED de proceso; clic = bypass (extra de plugin)"></div>
 </div></div>
 
 <div id="rig">
@@ -333,7 +323,7 @@ function ang(k){const g=K[k];
 function setPtr(k){const g=K[k];const a=ang(k);
   if(g.big){           /* raya en la falda, gira sobre el CENTRO de la copa */
     const e=document.getElementById(g.ptr);
-    const r0=g.rC+2,r1=g.rS-3, f=(r1-r0)/r1*100;
+    const r0=g.rC+3,r1=g.rS-3, f=(r1-r0)/r1*100;
     e.style.height=r1+"px";
     e.style.left=(g.cx-2)+"px"; e.style.top=(g.cy-r1)+"px";
     e.style.background=`linear-gradient(180deg,var(--pointer) 0 ${f}%,transparent ${f}% 100%)`;
@@ -384,7 +374,6 @@ paintRocks();
 
 /* ---------- bypass (extra propuesto): LED ---------- */
 let bypass=Q.get("byp")==="1";
-document.getElementById("bypled").onclick=()=>{bypass=!bypass;sync();};
 
 /* ---------- medidor: fiel a docs/ref/vumeter.jpg + vumeter2.jpg ----------
 // Caratula ambar arriba (62% de la ventana), tapa negra del mecanismo abajo
@@ -398,44 +387,57 @@ document.getElementById("bypled").onclick=()=>{bypass=!bypass;sync();};
 // el 0, aguja larga que cruza la fila GR, tapa negra abajo con el pivote.
 // En 230px de cristal las 10 cifras VU reales se apelmazarían: se ponen
 // como cifras -20 -10 -5 0 +3 y el resto (-7 -3 -1 +1 +2) como marcas.
-const PIV=[115,80];
+const PIV=[105,100];
 function arcD(r,a0,a1){const[x0,y0]=pt(PIV[0],PIV[1],r,a0),[x1,y1]=pt(PIV[0],PIV[1],r,a1);
   return `M ${x0} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y1}`;}
 (function(){
-  const MAJ=[["\u221220",-50],["\u221210",-33],["\u22125",-17.5],["0",0],["+3",19]];
-  const MKB=[-41,-24,-11,-5,7,13];            // (sin cifra, trazos negros)
-  let h=`<path d="${arcD(64,-51,3)}" stroke="#5a1f10" stroke-width="1.2" fill="none"/>`;
-  h+=`<path d="${arcD(60,7,21)}" stroke="#b3281c" stroke-width="6.5" fill="none"/>`;
-  for(const[,a]of MAJ){const[x0,y0]=pt(PIV[0],PIV[1],64,a),[x1,y1]=pt(PIV[0],PIV[1],52,a);
-    h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${a>10?'#b3281c':'#5a1f10'}" stroke-width="1.5"/>`;}
-  for(const a of MKB){const[x0,y0]=pt(PIV[0],PIV[1],64,a),[x1,y1]=pt(PIV[0],PIV[1],56,a);
-    h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${a>10?'#b3281c':'#5a1f10'}" stroke-width="1.2"/>`;}
-  for(let i=0;i<6;i++){const a=-48+(64/5)*i;const[x,y]=pt(PIV[0],PIV[1],62,a);
-    h+=`<circle cx="${x}" cy="${y}" r="1.7" fill="#5a1f10"/>`;}
+  /* Angulos medidos sobre la foto frontal de la unidad (pivot en el centro
+     de la ventana, banda negra abajo): el 0 VU no cae al centro sino a +6
+     deg; el abanico va de -48 (-20) a +25.5 (+3). Fila GR con puntos sobre
+     el arco (de -44 a +6) y cifras debajo. Banda roja en cuna de +8 a +27. */
+  const MAJ=[["\u221220",-48],["\u221210",-33.5],["\u22127",-26],["\u22125",-18],
+             ["\u22123",-10],["\u22121",-2.5],["0",6]];
+  const ROJ=[["+1",13.5],["+2",19.5],["+3",25.5]];
+  const MIN=[-41,-30,-21,-14,-6,1,9.5,16.5,22.5];
+  let h=`<path d="${arcD(80,-49,8)}" stroke="#5a1f10" stroke-width="1.2" fill="none"/>`;
+  h+=`<path d="${arcD(75,8,27)}" stroke="#b3281c" stroke-width="6.5" fill="none"/>`;
+  for(const[,a]of MAJ){const[x0,y0]=pt(PIV[0],PIV[1],80,a),[x1,y1]=pt(PIV[0],PIV[1],66,a);
+    h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#5a1f10" stroke-width="1.5"/>`;}
+  for(const[,a]of ROJ){const[x0,y0]=pt(PIV[0],PIV[1],80,a),[x1,y1]=pt(PIV[0],PIV[1],70,a);
+    h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#b3281c" stroke-width="1.3"/>`;}
+  for(const a of MIN){const[x0,y0]=pt(PIV[0],PIV[1],80,a),[x1,y1]=pt(PIV[0],PIV[1],74,a);
+    h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#5a1f10" stroke-width="1"/>`;}
+  for(let i=0;i<6;i++){const a=-44+10*i;const[x,y]=pt(PIV[0],PIV[1],78.5,a);
+    h+=`<circle cx="${x}" cy="${y}" r="1.8" fill="#5a1f10"/>`;}
   document.getElementById("mvs").innerHTML=h;
   let g="";
   const T=(x,y,t,c,f)=>`<div class="gtext${c?" "+c:""}" style="left:${x}px;top:${y}px;font-size:${f}">${t}</div>`;
-  for(const[t,a]of MAJ){const[x,y]=pt(PIV[0],PIV[1],72,a);
-    g+=T(x,y-3,t,a>10?"red":"","9px");}
-  for(let i=0;i<6;i++){const a=-48+(64/5)*i;const[x,y]=pt(PIV[0],PIV[1],49,a);
-    g+=T(x,y+1,["0","20","40","60","80","100"][i],"","7.5px");}
-  g+=T(26,14,"VU","","10px"); g+=T(204,14,"VU","red","10px");
-  g+=T(115,52,"DML","","11px");   // sustituto del logo URei grabado (marca propia)
+  /* Truco del original: los TICKS son radiales al pivote, pero las CIFRAS
+     corren casi en fila por arriba (radio virtual grande, y acotado), no
+     sobre el arco pequeno: asi caben las 10 sin solaparse. */
+  const lbl=(a,rBig,yMin)=>[PIV[0]+rBig*Math.sin(a*D2R),
+                             Math.max(yMin,PIV[1]-rBig*Math.cos(a*D2R))];
+  for(const[t,a]of MAJ){const[x,y]=lbl(a,118,12);g+=T(x,y-4,t,"","8px");}
+  for(const[t,a]of ROJ){const[x,y]=lbl(a,118,12);g+=T(x,y-4,t,"red","8px");}
+  for(let i=0;i<6;i++){const a=-44+10*i;const x=PIV[0]+82*Math.sin(a*D2R),
+    y=PIV[1]-58*Math.cos(a*D2R);
+    g+=T(x,y+1,["0","20","40","60","80","100"][i],"","7px");}
+  g+=T(14,11,"VU","","9px"); g+=T(192,11,"VU","red","9px");
+  g+=T(103,68,"DML","","10.5px");   // sustituto del logo URei grabado
   document.getElementById("glass").insertAdjacentHTML("beforeend",g);
 })();
 
 /* ---------- aguja ---------- */
 let lvl=Q.has("lvl")?+Q.get("lvl"):-6, gr=Q.has("gr")?+Q.get("gr"):3;
 function needleAng(){
-  if(mode===3) return -54;                        // OFF (apagado): reposo izq.
-  if(mode===0) return -48+6.6*Math.min(gr,10);    // GR 0..10dB -> puntos 0..100
-  const ref = mode===1?-8:-4, v=lvl-ref;          // VU: -20->-50, 0->0, +3->+19
-  return v<=0 ? Math.max(-54,2.5*v) : Math.min(24,6.33*v);
+  if(mode===3) return -52;                        // OFF (apagado): reposo izq.
+  if(mode===0) return -44+5.0*Math.min(gr,10);    // GR 0..10dB -> puntos 0..100
+  const ref = mode===1?-8:-4, v=lvl-ref;          // VU: -20->-48, 0->+6, +3->+25.5
+  return v<=0 ? Math.max(-52,6+2.7*v) : Math.min(30,6+6.5*v);
 }
 function sync(){
   document.getElementById("needle").style.transform=
     `translateX(-50%) rotate(${needleAng()}deg)`;
-  document.getElementById("bypled").classList.toggle("on",!bypass);
   const r=[4,8,12,20].filter((v,i)=>ratio&(4<<i)).join("+")||"OFF";
   document.getElementById("st").textContent=
     `in ${K.in.v.toFixed(1)} · out ${K.out.v.toFixed(1)} · at ${K.at.v} · re ${K.re.v} · ratio ${r} · meter ${["GR","+8","+4","OFF"][mode]} · ${bypass?"BYPASS":"procesando"}`;

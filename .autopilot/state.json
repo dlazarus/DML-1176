@@ -1,0 +1,88 @@
+{
+	"version": 1,
+	"status": "executing",
+	"steps": [
+		{
+			"n": 1,
+			"text": "Crear ~/mygits/dml-1176/ (git init, rama main): copiar de dml-206xqp el CMakeLists.txt, build.sh (con export de placa + tools/embed.py), .gitignore, tools/embed.py, docs/GUI-METHOD.md como método heredado, y LICENSE GPL-3.0.",
+			"done": false
+		},
+		{
+			"n": 2,
+			"text": "Mover las dos imágenes de guía a docs/ref/ (gitignored: material de terceros) y dejar docs/ref/README.txt versionado indicando su procedencia; README.md y docs/PLAN.md iniciales (plantilla estilo 206xqp).",
+			"done": false
+		},
+		{
+			"n": 3,
+			"text": "Medir geometría sobre tus dos fotos:比例为 base elUA Classics negro (placa y controles negros); proporciones tipo la unidad inferior de la galería UA.",
+			"done": false
+		},
+		{
+			"n": 4,
+			"text": "Escribir mockup/index.html (CSS puro, autocontenido, tokens en :root, autoescalado como el del 206xqp) con todos los controles fieles: INPUT y OUTPUT (knobs grandes con la escala de puntos y cifras 0…48/∞), ATTACK y RELEASE (knobs pequeños con sus cifras y el OFF), columna RATIO (4 botones basculantes 4/8/12/20, pulsables de forma independiente para poder hacer el «all buttons in»), medidor VU ámbar con aguja (doble escala VU ±3 / GR, arco rojo, logo UA) y conmutador METER (GR / +8 / +4 / OFF), serigrafías «1176LN LIMITING AMPLIFIER / UNIVERSAL AUDIO», tornillos de rack.",
+			"done": false
+		},
+		{
+			"n": 5,
+			"text": "Widgets «vivos» en el mockup: knobs arrastrables, rocker ratio, y un slider de prueba que anime la aguja (GR y VU) para ajustar la estética del medidor. Decidir en esta iteración el extra de plugin que el aparato no tiene: bypass/inclusion (propuesta: LED + botón discreto estilo 206xqp, o pulsar el logo).",
+			"done": false
+		},
+		{
+			"n": 6,
+			"text": "Iterar en el navegador contigo (tamaño de ventana incluido: propuesto 880×400) hasta tu OK explícito → congelar como especificación. Nada del plugin se toca sin ese OK.",
+			"done": false
+		},
+		{
+			"n": 7,
+			"text": "Bajar a docs/ref/ (gitignored): manual de servicio UA 1176LN (PDF), esquema(s) del amplificador limitador, manual del plugin UA, papers (MDPI 2076-3417-10-7-2350, preprint AES Moore & Wakefield, ARP «All buttons in»). Leer y volcar en docs/RESEARCH.md + docs/SCHEMATIC-NOTES.md con cita de página/pasaje cada cifra:",
+			"done": false
+		},
+		{
+			"n": 8,
+			"text": "Fijar en docs/PLAN.md la especificación de params CLAP propuesta: INPUT, OUTPUT, ATTACK, RELEASE (con OFF), RATIO_4/8/12/20 como 4 booleanos (fiel a los basculantes; permite all-in), METER_MODE (GR/+8/+4/OFF), BYPASS (extra), más lecturas de medidor; rangos y defaults según fuentes (ej. ratio 4, attack/release medios).",
+			"done": false
+		},
+		{
+			"n": 9,
+			"text": "Export de placa 2× (tools/export_plate.sh → src/assets/plate.png, incrustada vía tools/embed.py), src/theme.h transcrita de los tokens CSS, src/layout.h en unidades de diseño del mockup (como en 206xqp), versión DML_VERSION en la placa.",
+			"done": false
+		},
+		{
+			"n": 10,
+			"text": "Src/gui.cpp: X11/Cairo bajo XWayland con los dinámicos vectoriales: knobs con puntero, botones ratio iluminados, aguja del VU animada (timer/on_process → repaint) y textos de valor opcionales al pasar el ratón. Mini-host renderiza gui_default.png/gui_preview.png; validación A/B contra la captura del mockup congelado.",
+			"done": false
+		},
+		{
+			"n": 11,
+			"text": "Src/dsp.h primer modelo: detector de envolvelope sobre la salida (lazo realimentado), curva de transferencia con rodilla dependiente de RATIO, ataque program-dependent (mapa ATTACK→ms con dependencia de frecuencia medida), release de doble constante (rápida/lenta) con OFF, ganancia de salida por OUTPUT, bypass sin clics (crossfade 5 ms como 206xqp). Todo con hooks de depuración por env (DML_*) para calibrar sin recompilar.",
+			"done": false
+		},
+		{
+			"n": 12,
+			"text": "Src/plugin.cpp: params, estado (stream), audio-ports estéreo, GUI; test/host.cpp con batería (params, transparencia en bypass, GR monótona con nivel, estado save/load, render GUI) y build.sh terminando en RESULTADO: TODO OK.",
+			"done": false
+		},
+		{
+			"n": 13,
+			"text": "Refinar con lo medido en fase 2: modelado del transformador de entrada (saturación + respuesta que explica la dependencia del ataque), THD/coherencia con el paper, modo all-in, balística exacta del medidor (que la aguja GR/VU haga lo que hace el aparato).",
+			"done": false
+		},
+		{
+			"n": 14,
+			"text": "Probes dedicados: probe_response (tablas GR vs nivel × ratio), probe_times (medida de ataque/release reales del plugin a varias posiciones/frecuencias, comparadas con las tablas de las fuentes), probe_clicks, probe_wav (pista real). Integración con el chirimbolo (dml-chirimbolo/build/chirimbolo-cli): carga, params, respuesta y THD.",
+			"done": false
+		},
+		{
+			"n": 15,
+			"text": "Calibración a oreja en REAPER con material tuyo (baterías a ciegas estilo tools/battery.sh si hace falta) y ajustes de defaults; verificación objetiva final con chirimbolo.",
+			"done": false
+		},
+		{
+			"n": 16,
+			"text": "Documentación final: README (con disclaimer de marca como el 1073: educativo, no afiliado a Universal Audio; decidir qué serigrafías/logo se mantienen tras revisar legal), docs/PLAN.md al día, ./build.sh install → ~/.clap/dml1176.clap. Bump de versión, tag y release cuando esté presentable (siguiendo el flujo de ~/mygits).",
+			"done": false
+		}
+	],
+	"createdAt": "2026-12-13 14:05",
+	"updatedAt": "2026-12-13 14:05"
+}

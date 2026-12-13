@@ -1,0 +1,62 @@
+cmake_minimum_required(VERSION 3.16)
+project(dml1176clap CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+# Placa de fondo del mockup congelado: se incrusta en el binario como array C
+# (build/plate_png.h). Regenerar el PNG: tools/export_plate.sh.
+add_custom_command(
+  OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/plate_png.h
+  COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/embed.py
+          ${CMAKE_CURRENT_SOURCE_DIR}/src/assets/plate.png
+          ${CMAKE_CURRENT_BINARY_DIR}/plate_png.h g_plate_png
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/assets/plate.png
+          ${CMAKE_CURRENT_SOURCE_DIR}/tools/embed.py
+  COMMENT "incrustando placa plate.png")
+add_custom_target(plate_hdr DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/plate_png.h)
+
+add_library(dml1176 SHARED
+  src/plugin.cpp
+  src/gui.cpp
+)
+add_dependencies(dml1176 plate_hdr)
+target_include_directories(dml1176 PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/third_party/clap/include
+  ${CMAKE_CURRENT_BINARY_DIR}
+)
+set_target_properties(dml1176 PROPERTIES
+  PREFIX ""
+  SUFFIX ".clap"
+  C_VISIBILITY_PRESET hidden
+  CXX_VISIBILITY_PRESET hidden
+  VISIBILITY_INLINES_HIDDEN ON
+)
+target_compile_options(dml1176 PRIVATE -O2 -fPIC)
+target_link_libraries(dml1176 PRIVATE X11 cairo m pthread dl)
+
+# Mini-host de pruebas (dlopen + proceso + render PNG de la GUI)
+add_executable(clap_host_test test/host.cpp)
+target_include_directories(clap_host_test PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/third_party/clap/include
+)
+target_compile_features(clap_host_test PRIVATE cxx_std_17)
+target_link_libraries(clap_host_test PRIVATE dl m pthread)
+
+# --- probes (se añaden al llegar el DSP: fases 4/5 del plan) ---------------
+# add_executable(probe_response test/probe_response.cpp) ...
+# add_executable(probe_times    test/probe_times.cpp) ...
+# add_executable(probe_clicks   test/probe_clicks.cpp) ...
+# add_executable(probe_wav      test/probe_wav.cpp) ...
+
+# make install-clap  -> copia a ~/.clap
+add_custom_target(install-clap
+  COMMAND ${CMAKE_COMMAND} -E make_directory $ENV{HOME}/.clap
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          $<TARGET_FILE:dml1176> $ENV{HOME}/.clap/dml1176.clap
+  DEPENDS dml1176
+)

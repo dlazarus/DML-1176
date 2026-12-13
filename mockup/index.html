@@ -141,17 +141,17 @@ body{font-family:var(--font)}
 .glass{position:absolute;border-radius:3px;overflow:hidden;
   background:#0c0d10;
   box-shadow:inset 0 2px 7px rgba(20,10,0,.7)}
-.face{position:absolute;left:0;top:0;width:100%;height:76%;
+.face{position:absolute;left:0;top:0;width:100%;height:56.5%;  /* como vumeter2.jpg: cara 56.5%, mecanismo negro 43.5% */
   background:radial-gradient(ellipse at 50% 30%,var(--glass-hi) 0%,var(--glass-mid) 55%,var(--glass-lo) 100%)}
 .glass svg{position:absolute;inset:0}
 .glass .gtext{position:absolute;color:var(--ink);font-weight:700;
   transform:translate(-50%,-50%);white-space:nowrap}
 .glass .gtext.red{color:var(--red)}
-.needle{position:absolute;left:50%;bottom:16px;width:2.2px;   /* pivote a y=100 */
+.needle{position:absolute;left:50%;bottom:48px;width:2.2px;   /* pivote del dibujo: (88.7,83.6) en el cristal 178x132 */
   background:#1d1208;transform-origin:50% 100%;transform:translateX(-50%) rotate(0deg);
   transition:transform .18s ease;border-radius:1px;
   box-shadow:0 0 3px rgba(40,15,0,.5)}
-.pivothub{position:absolute;left:50%;bottom:9px;width:14px;height:14px;border-radius:50%;
+.pivothub{position:absolute;left:50%;bottom:41px;width:14px;height:14px;border-radius:50%;  /* centro en el pivote del dibujo (89,84) */
   transform:translateX(-50%);background:radial-gradient(circle at 40% 35%,#5a4a35,#1a120a 80%)}
 
 /* ---- rig de prueba (fuera del panel) ---- */
@@ -219,17 +219,17 @@ body.plate #rig{display:none}
   <div class="rock" data-r="4"  style="left:629px;top:142px;width:26px;height:26px"></div>
 
   <!-- MEDIDOR: escala limpia (VU -20..+3; banda roja +1..+3; GR como desvio) -->
-  <div class="s c" style="left:718px;top:12px;font-size:11px;letter-spacing:1px">CLASSIC</div>
-  <div class="frame" style="left:714px;top:24px;width:246px;height:110px">
-    <div class="glass" id="glass" style="left:8px;top:8px;width:230px;height:94px">
+  <div class="s" style="left:840px;top:8px;font-size:12px;letter-spacing:2.4px;transform:translateX(-50%)">CLASSIC</div>
+  <div class="frame" style="left:743px;top:12px;width:194px;height:148px">
+    <div class="glass" id="glass" style="left:8px;top:8px;width:178px;height:132px">
       <div class="face"></div>
-      <svg id="mvs" viewBox="0 0 230 94"></svg>
-      <div class="needle" id="needle" style="height:102px"></div>
+      <svg id="mvs" width="178" height="132" viewBox="0 0 178 132"></svg>
+      <div class="needle" id="needle" style="height:90px"></div>
       <div class="pivothub"></div>
     </div>
   </div>
-  <div class="s c" style="left:837px;top:171px;font-size:10px;letter-spacing:2.2px">1176LN LIMITING AMPLIFIER</div>
-  <div class="s c" style="left:837px;top:187px;font-size:14px;letter-spacing:3px;font-weight:800">DML-AUDIO</div>
+  <div class="s" style="left:840px;top:166px;font-size:8px;letter-spacing:4.2px;transform:translateX(-50%)">1176LN LIMITING AMPLIFIER</div>
+  <div class="s" style="left:840px;top:182px;font-size:11px;letter-spacing:3px;font-weight:800;transform:translateX(-50%)">DML-AUDIO</div>
   <div class="s" style="left:1022px;top:188px;font-size:9px;color:var(--scr-dim)">v0.1.0</div>
 
   <!-- METER switch -->
@@ -376,55 +376,54 @@ paintRocks();
 let bypass=Q.get("byp")==="1";
 
 /* ---------- medidor: plantilla = docs/ref/vumeter2.jpg ----------
-   Medidas EN PIXELS sobre la foto (unidad 310x230 px; cara 307x130; pivote
-   (193,217)) y mapeadas a nuestro cristal 210x116 (cara 0..88, escala
-   0.684x/0.677y casi isotropa). Clave descubierta: las cifras y el arco
-   forman curvas SUAVES PROPIAS (no concentricas con el pivote); solo los
-   ticks son radiales al pivote. Tablas abajo = coordenadas mapeadas. */
-const PIV=[104.4,99.6];
-const ARC={p0:[32.8,48.7],c:[130.6,34.5],p1:[184.4,47.4]};  // arco impreso
-const bez=(t)=>{const a=(1-t)*(1-t),b=2*(1-t)*t,c=t*t;
-  return [a*ARC.p0[0]+b*ARC.c[0]+c*ARC.p1[0], a*ARC.p0[1]+b*ARC.c[1]+c*ARC.p1[1]];};
-const VUL=[["\u221220",21.9,29.2,0,-49.3],["\u221210",41.0,23.7,0,-39.7],
-  ["\u22127",56.1,20.3,0,-31.2],["\u22125",71.8,19.0,0,-21.9],
-  ["\u22123",88.9,18.3,0,-10.9],["\u22121",109.4,18.3,0,3.3],["0",128.5,19.0,0,16.3],
-  ["+1",143.6,23.0,1,26.7],["+2",162.0,27.8,1,38.3],["+3",178.8,33.8,1,48.3]];
-const MINV=[-44.5,-35.4,-26.5,-16.4,-3.8];  // marcas cortas entre cifras
-const GRL=[["0",35.6,55.5,-57.2],["20",51.3,52.8,-48.6],["40",66.3,50.8,-37.9],
-  ["60",83.5,48.7,-22.4],["80",99.8,48.0,-5.3],["100",117.7,48.0,14.0]];
-const GRD=[[35.6,49.5],[49.9,47.4],[64.3,45.4],[79.9,43.3],[95.7,41.9],[111.5,41.3]];
-function arcRayR(a){ /* radio donde el rayo (deg desde vertical) corta el arco */
-  let best=1e9,bd=1e9;
-  for(let i=0;i<=60;i++){const[x,y]=bez(i/60);const dx=x-PIV[0],dy=y-PIV[1];
+   TODAS las coords internas estan en pixeles NATIVOS de la foto (unidad
+   310x230; cara 40..347 x 70..200; pivote (193,217)) y se mapean al cristal
+   con MX/MY. Caja del mockup: cristal 178x132 (1.35:1 = foto), cara 56.5%. */
+const FACE={x0:40,y0:70,w:307,h:130};
+const CW=178, CH=132, FACE_H=74;
+const MX=x=>(x-FACE.x0)*CW/FACE.w, MY=y=>(y-FACE.y0)*FACE_H/FACE.h;
+const PX=MX(193), PY=MY(217);           // pivote mapeado
+const ARC_P0=[MX(88),MY(142)], ARC_M=[MX(215),MY(131)], ARC_P1=[MX(310),MY(140)];
+const ARC_C=[(4*ARC_M[0]-ARC_P0[0]-ARC_P1[0])/2,(4*ARC_M[1]-ARC_P0[1]-ARC_P1[1])/2];
+const bez=t=>{const a=(1-t)*(1-t),b=2*(1-t)*t,c=t*t;
+  return [a*ARC_P0[0]+b*ARC_C[0]+c*ARC_P1[0], a*ARC_P0[1]+b*ARC_C[1]+c*ARC_P1[1]];};
+/* cifras VU: (foto x, foto y, angulo radial medido, roja) */
+const VUPH=[[72,113,-49.3,0],[100,105,-39.7,0],[122,100,-31.2,0],[145,98,-21.9,0],
+  [170,97,-10.9,0],[200,97,3.3,0],[228,98,16.3,0],[250,104,26.7,1],
+  [277,111,38.3,1],[302,120,48.3,1]];
+const VUTXT=["\u221220","\u221210","\u22127","\u22125","\u22123","\u22121","0","+1","+2","+3"];
+const MINPH=[[-44.5],[-35.4],[-26.5],[-16.4],[-3.8]];
+/* fila GR: (fx,fy,angulo) */
+const GRPH=[[92,152,-57.2],[115,148,-48.6],[137,145,-37.9],[162,142,-22.4],
+  [186,141,-5.3],[212,141,14.0]];
+const GRTXT=["0","20","40","60","80","100"];
+function arcRayR(a){let best=1e9,bd=1e9;
+  for(let i=0;i<=60;i++){const[x,y]=bez(i/60);const dx=x-PX,dy=y-PY;
     const r=Math.hypot(dx,dy),ang=Math.atan2(dx,-dy)/D2R,d=Math.abs(ang-a);
     if(d<bd){bd=d;best=r;}}
   return best;}
 (function(){
-  let h="";
-  /* arco negro completo + cuña roja (t>=0.5) */
-  h+=`<path d="M ${ARC.p0[0]} ${ARC.p0[1]} Q ${ARC.c[0]} ${ARC.c[1]} ${ARC.p1[0]} ${ARC.p1[1]}" stroke="#5a1f10" stroke-width="1.2" fill="none"/>`;
-  /* cuña roja: polilinea SOLIDA sobre la misma Bezier (t 0.5..1), como en la foto */
+  const sc=CW/FACE.w;  // radio en unidades-mapa ~ isotropo
+  let h=`<path d="M ${ARC_P0[0]} ${ARC_P0[1]} Q ${ARC_C[0]} ${ARC_C[1]} ${ARC_P1[0]} ${ARC_P1[1]}" stroke="#5a1f10" stroke-width="1.1" fill="none"/>`;
   let d="M";
-  for(let i=35;i<=60;i++){const[x,y]=bez(i/60);d+=` ${x.toFixed(1)} ${(y-2.5).toFixed(1)}`;}
-  h+=`<path d="${d}" stroke="#b3281c" stroke-width="7.5" fill="none" stroke-linejoin="round"/>`;
-  /* ticks radiales al pivote, desde el arco hacia dentro */
-  for(const[t,x,y,red,a]of VUL){const ra=arcRayR(a);
-    const[x0,y0]=pt(PIV[0],PIV[1],ra-1,a),[x1,y1]=pt(PIV[0],PIV[1],ra+(red?9:14),a);
-    h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${red?'#b3281c':'#5a1f10'}" stroke-width="1.5"/>`;}
-  for(const a of MINV){const ra=arcRayR(a);
-    const[x0,y0]=pt(PIV[0],PIV[1],ra-1,a),[x1,y1]=pt(PIV[0],PIV[1],ra+8,a);
-    h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#5a1f10" stroke-width="1"/>`;}
-  for(const[gx]of GRD){ // punto GR clavado SOBRE el arco (misma x que la cifra)
-    let bt=0,bd=1e9;
-    for(let i=0;i<=60;i++){const[x,y]=bez(i/60);const d2=Math.abs(x-gx);if(d2<bd){bd=d2;bt=i/60;}}
-    const[px,py]=bez(bt); h+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="1.7" fill="#5a1f10"/>`;}
+  for(let i=35;i<=60;i++){const[x,y]=bez(i/60);d+=` ${x.toFixed(1)} ${(y-2).toFixed(1)}`;}
+  h+=`<path d="${d}" stroke="#b3281c" stroke-width="6.5" fill="none" stroke-linejoin="round"/>`;
+  for(const[fx,fy,a,red]of VUPH){const ra=arcRayR(a);
+    const[x0,y0]=pt(PX,PY,ra-0.8,a),[x1,y1]=pt(PX,PY,ra+(red?8:12),a);
+    h+=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${red?'#b3281c':'#5a1f10'}" stroke-width="1.3"/>`;}
+  for(const[a]of MINPH){const ra=arcRayR(a);
+    const[x0,y0]=pt(PX,PY,ra-0.8,a),[x1,y1]=pt(PX,PY,ra+7,a);
+    h+=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#5a1f10" stroke-width="0.9"/>`;}
+  for(const[gx]of GRPH){let bt=0,bdd=1e9;
+    for(let i=0;i<=60;i++){const[x,y]=bez(i/60);const d2=Math.abs(x-MX(gx));if(d2<bdd){bdd=d2;bt=i/60;}}
+    const[px,py]=bez(bt);h+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="1.5" fill="#5a1f10"/>`;}
   document.getElementById("mvs").innerHTML=h;
   let g="";
-  const T=(x,y,t,c,f)=>`<div class="gtext${c?" "+c:""}" style="left:${x}px;top:${y}px;font-size:${f}">${t}</div>`;
-  for(const[t,x,y,red]of VUL)g+=T(x,y-5,t,red?"red":"","8px");
-  for(const[t,x,y]of GRL)g+=T(x,y-4,t,"","7px");
-  g+=T(23.9,13.5,"VU","","8.5px"); g+=T(180.9,15.6,"VU","red","8.5px");
-  g+=T(104,66,"DML","","10px");   // sustituto del URei de la unidad (marca propia)
+  const T=(x,y,t,c,f)=>`<div class="gtext${c?" "+c:""}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;font-size:${f}">${t}</div>`;
+  VUPH.forEach(([fx,fy],i)=>g+=T(MX(fx),MY(fy),VUTXT[i],VUPH[i][3]?"red":"","7.5px"));
+  GRPH.forEach(([fx,fy],i)=>g+=T(MX(fx),MY(fy),GRTXT[i],"","6.5px"));
+  g+=T(MX(75),MY(90),"VU","","8px"); g+=T(MX(305),MY(93),"VU","red","8px");
+  g+=T(89,60,"DML","","9px");   // sustituto del URei de la unidad (marca propia)
   document.getElementById("glass").insertAdjacentHTML("beforeend",g);
 })();
 

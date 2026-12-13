@@ -26,10 +26,12 @@ con Cairo y sin ningún framework.
   OFF del release.
 - **RATIO**: cuatro botones basculantes 4 / 8 / 12 / 20, pulsables de forma
   independiente (incluido el mítico *«all buttons in»*).
-- **Medidor VU** ámbar con aguja: doble escala (VU ±3 / GR), arco rojo, y
-  conmutador **METER** (GR / +8 / +4 / OFF).
-- Serigrafías «1176LN LIMITING AMPLIFIER · UNIVERSAL AUDIO» y tornillos de
-  rack. Ventana horizontal ~880×400 (mismo «peso» visual que DML 1073).
+- **Medidor** ámbar con aguja: escala limpia VU (−20 −10 0 +3, banda roja
+  +1…+3) y lectura de GR como desviación, con conmutador **METER**
+  (GR / +8 / +4 / OFF).
+- Serigrafías «1176LN LIMITING AMPLIFIER · DML-AUDIO · CLASSIC» (marca
+  propia, sin logo Universal Audio) y tornillos negros sobre las orejetas.
+  Ventana horizontal 1080×200 (formato **2U** fiel, 5.4:1 exacto).
 
 ## Requisitos (cuando haya plugin)
 

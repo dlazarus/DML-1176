@@ -15,8 +15,9 @@
   de la galería UAD mantiene 5.4:1 exacto). **880×400 (2.2:1) quedó
   descartado por hacinamiento**: con H=400 la perilla INPUT (Ø≈0.52·H=208 px)
   tocaría a la OUTPUT (separación de centros 0.203·W=211 px). Elegido panel
-  **880×220 (4:1)**, ligeramente más alto que el aparato para legibilidad;
-  área 194 kpx (entre 206xqp 170 k y 1073 334 k). Ajustable en la iteración.
+  Tras la ronda de feedback (el usuario pidió 1U y luego corrigió: el
+  aparato es **2U**), panel definitivo **1080×200 = 5.4:1 exacto**
+  (placa 2× 2160×400), área 216 kpx (entre 206xqp 170 k y 1073 334 k).
 - RATIO como **4 parámetros booleanos** (4/8/12/20) en vez de un selector:
   es lo que permite el modo *all buttons in* del aparato.
 - Flux de trabajo: **maqueta HTML → OK explícito del usuario → congelar →
@@ -25,8 +26,8 @@
 ## FASE 1 — Maqueta de interfaz (ACTIVA)
 
 - [x] 1. Andamiaje del repo (CMakeLists/build.sh/.gitignore/tools/LICENSE/
-      docs heredados de dml‑206xqp, adaptados a dml1176: placa 880×400,
-      export 2× = 1760×800, probes aparcados hasta el DSP).
+      docs heredados de dml‑206xqp, adaptados a dml1176: placa 1080×200,
+      export 2× = 2160×400, probes aparcados hasta el DSP).
 - [x] 2. Imágenes de guía a `docs/ref/` (gitignored) + `docs/ref/README.txt`;
       README.md y este PLAN.md iniciales.
 - [x] 3. Medición sobre las dos fotos (guion /tmp/measure1176.py y

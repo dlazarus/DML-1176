@@ -49,9 +49,15 @@ reproducibles; mover a `tools/` si siguen usando). Imágenes en `docs/ref/`.
   1055×195, **aspecto 0.185 = idéntico al hardware**. UA NO comprime el
   frontal en su plugin: mantiene 5.4:1.
 
-## Consecuencia para la maqueta
+## Consecuencia para la maqueta (DECISION FINAL, 16-dic)
 
-- Panel de diseño **880×220 (4:1)**: 5.4→4 estira lo justo para agrandar
-  medidor y perillas sin tocar la perilla vecina (con 400 px de alto los
-  Ø208 de INPUT/OUTPUT se tocaban a 211 px de separación). Las posiciones x
-  heredan las fracciones de la tabla; las alturas se reubican en la fila.
+- Ronda de feedback del usuario: primero se pidió 1U (1100x108) y luego se
+  corrigio: **el aparato es 2U**. Panel de diseño definitivo
+  **1080x200 = 5.4:1 exacto** (ventana 1:1 1080x200; placa 2x = 2160x400).
+- Retoques de esa ronda congelados en la maqueta v12: knobs grandes con
+  raya blanca SOLO en la falda negra; knobs pequenos con circulito en la
+  copa; RATIO separado de ATTACK/RELEASE; serigrafia **DML-AUDIO** +
+  **CLASSIC** (sin logo UA); tornillos NEGROS sobre las orejetas; orejetas
+  con perforaciones HORIZONTALES; VUmetro de escala UNICA limpia
+  (cifras -20/-10/0/+3, resto marcas, banda roja +1..+3, aguja corta que
+  no tapa cifras; el GR se lee como desvio con reposo a la izquierda).

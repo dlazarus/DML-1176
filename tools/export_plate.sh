@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # tools/export_plate.sh — exporta la placa del mockup congelado a
-# src/assets/plate.png (PNG 2x = 1760x440) con Chromium headless.
+# src/assets/plate.png (PNG 2x = 2160x400, panel 1080x200) con Chromium
+# headless.
 # Si no hay Chromium, mantiene la placa ya versionada en git.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -25,7 +26,7 @@ mkdir -p src/assets
 TMP="$HOME/.plate-export-tmp.png"
 URL="file://$(pwd)/mockup/index.html?plate&noscale"
 ARGS=(--headless=new --no-sandbox --disable-gpu --hide-scrollbars
-      --force-device-scale-factor=2 --window-size=880,220
+      --force-device-scale-factor=2 --window-size=1080,200
       --screenshot="$TMP" "$URL")
 if [ -n "$CH" ]; then "$CH" "${ARGS[@]}"; else
   flatpak run --command=chromium org.chromium.Chromium "${ARGS[@]}"

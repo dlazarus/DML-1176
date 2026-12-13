@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- DML 1176 — maqueta de interfaz (especificacion viva). v12.
+<!-- DML 1176 — maqueta de interfaz (especificacion viva). v17 (ronda feedback 16-dic).
      Geometria: docs/GEOMETRY.md (medida sobre docs/ref/*.jpg). El aparato
      es rack 2U: panel 2U = 483x89 mm -> aspecto 5.4:1. Panel de diseno
      1080x200 (5.4:1 exacto), ventana 1:1 = 1080x200.
@@ -104,12 +104,11 @@ body{font-family:var(--font)}
     var(--cap-lo) 98%);
   box-shadow:inset 0 -4px 7px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.7),
     inset 0 1px 2px rgba(255,255,255,.35)}
-.cap::after{content:"";position:absolute;inset:30%;border-radius:50%;
-  background:radial-gradient(circle at 44% 32%,#c9cacf 0%,#a7a9ae 62%,#84868b 100%);
-  box-shadow:inset 0 -1px 3px rgba(0,0,0,.3)}
-/* puntero de perilla GRANDE: raya blanca SOLO sobre la falda negra */
-.ptr{position:absolute;left:50%;top:50%;width:4px;border-radius:2px;
-  background:var(--pointer);transform-origin:50% 100%;
+/* puntero de perilla GRANDE: raya blanca SOLO sobre la falda negra.
+   El eje de giro es el CENTRO de la copa: el div va del centro al borde
+   (height=r1) y la parte interior (bajo r0) se deja transparente. */
+.ptr{position:absolute;width:4px;border-radius:2px;
+  transform-origin:50% 100%;
   box-shadow:0 0 2px rgba(0,0,0,.9)}
 /* puntero de perilla PEQUENA: circulito dentro de la copa metalica */
 .dot{position:absolute;width:6.5px;height:6.5px;border-radius:50%;
@@ -137,18 +136,22 @@ body{font-family:var(--font)}
   background:linear-gradient(180deg,#15161a,var(--frame) 55%,#050506);
   box-shadow:0 3px 8px rgba(0,0,0,.9),inset 0 1px 2px rgba(255,255,255,.08),
   inset 0 0 0 1px #000}
+/* ventana del medidor: arriba la caratula ambar, abajo la tapa NEGRA del
+   mecanismo con el pivote (como las fotos docs/ref/vumeter*.jpg) */
 .glass{position:absolute;border-radius:3px;overflow:hidden;
-  background:radial-gradient(ellipse at 50% 26%,var(--glass-hi) 0%,var(--glass-mid) 55%,var(--glass-lo) 100%);
-  box-shadow:inset 0 2px 7px rgba(60,20,0,.6)}
+  background:#0c0d10;
+  box-shadow:inset 0 2px 7px rgba(20,10,0,.7)}
+.face{position:absolute;left:0;top:0;width:100%;height:62%;
+  background:radial-gradient(ellipse at 50% 30%,var(--glass-hi) 0%,var(--glass-mid) 55%,var(--glass-lo) 100%)}
 .glass svg{position:absolute;inset:0}
 .glass .gtext{position:absolute;color:var(--ink);font-weight:700;
   transform:translate(-50%,-50%);white-space:nowrap}
 .glass .gtext.red{color:var(--red)}
-.needle{position:absolute;left:50%;bottom:4px;width:2.4px;
+.needle{position:absolute;left:50%;bottom:14px;width:2.2px;   /* pivote a y=80 */
   background:#1d1208;transform-origin:50% 100%;transform:translateX(-50%) rotate(0deg);
   transition:transform .18s ease;border-radius:1px;
   box-shadow:0 0 3px rgba(40,15,0,.5)}
-.pivothub{position:absolute;left:50%;bottom:1px;width:13px;height:13px;border-radius:50%;
+.pivothub{position:absolute;left:50%;bottom:10px;width:13px;height:13px;border-radius:50%;
   transform:translateX(-50%);background:radial-gradient(circle at 40% 35%,#5a4a35,#1a120a 80%)}
 
 /* ---- LED de proceso (extra de plugin: clic = bypass) ---- */
@@ -172,11 +175,11 @@ body.plate #rig{display:none}
 <div id="stagewrap">
 <div id="stage"><div class="panel" id="panel">
 
-  <!-- orejetas: dos perforaciones horizontales por lado (2U) -->
-  <div class="ohole" style="left:6px;top:50px"></div>
-  <div class="ohole" style="left:6px;top:136px"></div>
-  <div class="ohole" style="left:1044px;top:50px"></div>
-  <div class="ohole" style="left:1044px;top:136px"></div>
+  <!-- orejetas: perforaciones en las ESQUINAS, pegadas al borde (2U) -->
+  <div class="ohole" style="left:4px;top:8px"></div>
+  <div class="ohole" style="left:4px;top:178px"></div>
+  <div class="ohole" style="left:1046px;top:8px"></div>
+  <div class="ohole" style="left:1046px;top:178px"></div>
 
   <!-- tornillos NEGROS -->
   <div class="screw" style="left:8px;top:33px"></div>
@@ -227,8 +230,9 @@ body.plate #rig{display:none}
   <div class="s c" style="left:718px;top:12px;font-size:11px;letter-spacing:1px">CLASSIC</div>
   <div class="frame" style="left:714px;top:24px;width:246px;height:110px">
     <div class="glass" id="glass" style="left:8px;top:8px;width:230px;height:94px">
+      <div class="face"></div>
       <svg id="mvs" viewBox="0 0 230 94"></svg>
-      <div class="needle" id="needle" style="height:54px"></div>
+      <div class="needle" id="needle" style="height:52px"></div>
       <div class="pivothub"></div>
     </div>
   </div>
@@ -284,13 +288,13 @@ if(!Q.has("noscale")){
 
 /* ---------- geometria de perillas (2U: panel 1080x200) ---------- */
 const K={
-  in :{cx:145,cy:106,rS:52,rC:22,sk:"skIn",cp:"cpIn",kn:"knobIn",ptr:"ptrIn",dot:null,
+  in :{cx:145,cy:106,rS:52,rC:25,sk:"skIn",cp:"cpIn",kn:"knobIn",ptr:"ptrIn",dot:null,
        big:true, v:Q.has("in")?+Q.get("in"):6.5, max:10, min:0},
-  out:{cx:364,cy:106,rS:52,rC:22,sk:"skOut",cp:"cpOut",kn:"knobOut",ptr:"ptrOut",dot:null,
+  out:{cx:364,cy:106,rS:52,rC:25,sk:"skOut",cp:"cpOut",kn:"knobOut",ptr:"ptrOut",dot:null,
        big:true, v:Q.has("out")?+Q.get("out"):5.5, max:10, min:0},
-  at :{cx:538,cy:62,rS:30,rC:12.5,sk:"skAt",cp:"cpAt",kn:"knobAt",ptr:null,dot:"dtAt",
+  at :{cx:538,cy:62,rS:28,rC:21,sk:"skAt",cp:"cpAt",kn:"knobAt",ptr:null,dot:"dtAt",
        big:false,v:Q.has("at")?+Q.get("at"):3, max:7, min:0},
-  re :{cx:538,cy:151,rS:30,rC:12.5,sk:"skRe",cp:"cpRe",kn:"knobRe",ptr:null,dot:"dtRe",
+  re :{cx:538,cy:151,rS:28,rC:21,sk:"skRe",cp:"cpRe",kn:"knobRe",ptr:null,dot:"dtRe",
        big:false,v:Q.has("re")?+Q.get("re"):5, max:7, min:1},
 };
 const D2R=Math.PI/180;
@@ -319,7 +323,7 @@ function dial(id,cx,cy,rT,rN,big){
   el.innerHTML=h;
 }
 dial("mkIn",145,106,61,61,true); dial("mkOut",364,106,61,61,true);
-dial("mkAt",538,62,40,40,false); dial("mkRe",538,151,40,40,false);
+dial("mkAt",538,62,37,37,false); dial("mkRe",538,151,37,37,false);
 
 /* ---------- angulos: grandes crecen ANTIHORIO; ATTACK/RELEASE HORARIO ------ */
 function ang(k){const g=K[k];
@@ -327,15 +331,16 @@ function ang(k){const g=K[k];
   if(k==="re") return -135+45*(Math.max(1,g.v)-1);      /* 1..7, sin OFF */
   return 150-300*(g.v/g.max);}                          /* grandes: CCW */
 function setPtr(k){const g=K[k];const a=ang(k);
-  if(g.big){                     /* raya blanca SOLO en la falda negra */
+  if(g.big){           /* raya en la falda, gira sobre el CENTRO de la copa */
     const e=document.getElementById(g.ptr);
-    const r0=g.rC+3,r1=g.rS-4;
-    e.style.height=(r1-r0)+"px";
+    const r0=g.rC+2,r1=g.rS-3, f=(r1-r0)/r1*100;
+    e.style.height=r1+"px";
     e.style.left=(g.cx-2)+"px"; e.style.top=(g.cy-r1)+"px";
+    e.style.background=`linear-gradient(180deg,var(--pointer) 0 ${f}%,transparent ${f}% 100%)`;
     e.style.transform=`rotate(${a}deg)`;
   }else{                         /* circulito dentro de la copa */
     const e=document.getElementById(g.dot);
-    const[dx,dy]=pt(g.cx,g.cy,g.rC-5,a);
+    const[dx,dy]=pt(g.cx,g.cy,g.rC-8,a);
     e.style.left=(dx-3.25)+"px"; e.style.top=(dy-3.25)+"px";
   }}
 for(const k in K) setPtr(k);
@@ -347,8 +352,12 @@ function dragify(key){
   el.addEventListener("pointerdown",e=>{y0=e.clientY;v0=K[key].v;
     el.setPointerCapture(e.pointerId);});
   el.addEventListener("pointermove",e=>{if(!el.hasPointerCapture(e.pointerId))return;
-    let v=v0+(y0-e.clientY)*K[key].max/280;
-    if(K[key].max===7) v=Math.round(v);
+    /* subir = giro DEXTROGIRO (como girar el mando a derechas). En las
+       perillas grandes la escala crece al levogiro, asi que subir BAJA el
+       indice; en ATTACK/RELEASE la escala crece al dextrogiro: subir sube.
+       Movimiento CONTINUO (sin saltos). */
+    const s=K[key].big?-1:1;
+    let v=v0+s*(y0-e.clientY)*K[key].max/280;
     K[key].v=Math.max(K[key].min,Math.min(K[key].max,v));
     setPtr(key);sync();});
 }
@@ -363,8 +372,12 @@ function paintRocks(){
   document.querySelectorAll(".rock[data-m]").forEach(b=>
     b.classList.toggle("down",+b.dataset.m===mode));
 }
+/* RATIO excluyente por defecto (igual que METER): un clic deja SOLO ese
+   ratio. Ctrl/Cmd/Alt-clic = aditivo, para montar el «all buttons in». */
 document.querySelectorAll(".rock[data-r]").forEach(b=>
-  b.onclick=()=>{ratio^=+b.dataset.r;paintRocks();sync();});
+  b.onclick=e=>{const bit=+b.dataset.r;
+    if(e.ctrlKey||e.metaKey||e.altKey) ratio^=bit; else ratio=bit;
+    paintRocks();sync();});
 document.querySelectorAll(".rock[data-m]").forEach(b=>
   b.onclick=()=>{mode=+b.dataset.m;paintRocks();sync();});
 paintRocks();
@@ -373,39 +386,51 @@ paintRocks();
 let bypass=Q.get("byp")==="1";
 document.getElementById("bypled").onclick=()=>{bypass=!bypass;sync();};
 
-/* ---------- medidor: escala limpia ---------- */
-// VU: -20..+3 sobre el arco; cifras SOLO -20 -10 0 +3 (legibilidad pedida
-// por el usuario), el resto son marcas. Banda roja +1..+3. El GR se lee
-// como desvio (reposo en el extremo izquierdo). Aguia corta: no tapa cifras.
-const PIV=[115,86];
+/* ---------- medidor: fiel a docs/ref/vumeter.jpg + vumeter2.jpg ----------
+// Caratula ambar arriba (62% de la ventana), tapa negra del mecanismo abajo
+// con el pivote. Fila VU arriba: -20 -10 -7 -5 -3 -1 0 (negras) y +1 +2 +3
+// (rojas) colgadas sobre el arco. Fila GR 0 20 40 60 80 100 con PUNTOS
+// SOBRE EL ARCO y cifras debajo, en la mitad izquierda. Banda roja en cuna
+// de 0 a +3. Aguia larga: reposo a la izquierda del -20 (como en la foto).
+*/
+// Fotos docs/ref/vumeter*.jpg: fila VU arriba, fila GR 0..100 con puntos
+// SOBRE el arco y cifras debajo (mitad izquierda), banda roja en cuna tras
+// el 0, aguja larga que cruza la fila GR, tapa negra abajo con el pivote.
+// En 230px de cristal las 10 cifras VU reales se apelmazarían: se ponen
+// como cifras -20 -10 -5 0 +3 y el resto (-7 -3 -1 +1 +2) como marcas.
+const PIV=[115,80];
 function arcD(r,a0,a1){const[x0,y0]=pt(PIV[0],PIV[1],r,a0),[x1,y1]=pt(PIV[0],PIV[1],r,a1);
   return `M ${x0} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y1}`;}
 (function(){
-  const MAJ=[["\u221220",-52],["\u221210",-30],["0",0],["+3",26]];
-  const MIN=[-40,-17,-8,-3,9,17];
-  let h=`<path d="${arcD(78,-53,27)}" stroke="#5a1f10" stroke-width="1" fill="none"/>`;
-  h+=`<path d="${arcD(80.5,9,27)}" stroke="#b3281c" stroke-width="5" fill="none" opacity=".9"/>`;
-  for(const[,a]of MAJ){const[x0,y0]=pt(PIV[0],PIV[1],79,a),[x1,y1]=pt(PIV[0],PIV[1],72,a);
-    h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${a===26?'#b3281c':'#5a1f10'}" stroke-width="1.6"/>`;}
-  for(const a of MIN){const[x0,y0]=pt(PIV[0],PIV[1],79,a),[x1,y1]=pt(PIV[0],PIV[1],74.5,a);
-    h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#5a1f10" stroke-width="1"/>`;}
+  const MAJ=[["\u221220",-50],["\u221210",-33],["\u22125",-17.5],["0",0],["+3",19]];
+  const MKB=[-41,-24,-11,-5,7,13];            // (sin cifra, trazos negros)
+  let h=`<path d="${arcD(64,-51,3)}" stroke="#5a1f10" stroke-width="1.2" fill="none"/>`;
+  h+=`<path d="${arcD(60,7,21)}" stroke="#b3281c" stroke-width="6.5" fill="none"/>`;
+  for(const[,a]of MAJ){const[x0,y0]=pt(PIV[0],PIV[1],64,a),[x1,y1]=pt(PIV[0],PIV[1],52,a);
+    h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${a>10?'#b3281c':'#5a1f10'}" stroke-width="1.5"/>`;}
+  for(const a of MKB){const[x0,y0]=pt(PIV[0],PIV[1],64,a),[x1,y1]=pt(PIV[0],PIV[1],56,a);
+    h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${a>10?'#b3281c':'#5a1f10'}" stroke-width="1.2"/>`;}
+  for(let i=0;i<6;i++){const a=-48+(64/5)*i;const[x,y]=pt(PIV[0],PIV[1],62,a);
+    h+=`<circle cx="${x}" cy="${y}" r="1.7" fill="#5a1f10"/>`;}
   document.getElementById("mvs").innerHTML=h;
   let g="";
   const T=(x,y,t,c,f)=>`<div class="gtext${c?" "+c:""}" style="left:${x}px;top:${y}px;font-size:${f}">${t}</div>`;
-  for(const[t,a]of MAJ){const[x,y]=pt(PIV[0],PIV[1],64,a);
-    g+=T(x,y-2,t,a===26?"red":"","11.5px");}
-  g+=T(24,14,"VU","","9.5px"); g+=T(206,14,"VU","red","9.5px");
-  g+=T(34,78,"GR 0-10 dB","","8px");
+  for(const[t,a]of MAJ){const[x,y]=pt(PIV[0],PIV[1],72,a);
+    g+=T(x,y-3,t,a>10?"red":"","9px");}
+  for(let i=0;i<6;i++){const a=-48+(64/5)*i;const[x,y]=pt(PIV[0],PIV[1],49,a);
+    g+=T(x,y+1,["0","20","40","60","80","100"][i],"","7.5px");}
+  g+=T(26,14,"VU","","10px"); g+=T(204,14,"VU","red","10px");
+  g+=T(115,52,"DML","","11px");   // sustituto del logo URei grabado (marca propia)
   document.getElementById("glass").insertAdjacentHTML("beforeend",g);
 })();
 
 /* ---------- aguja ---------- */
 let lvl=Q.has("lvl")?+Q.get("lvl"):-6, gr=Q.has("gr")?+Q.get("gr"):3;
 function needleAng(){
-  if(mode===3) return -53;                        // OFF (apagado): reposo izq.
-  if(mode===0) return Math.min(26,-52+7.8*Math.min(gr,10));   // GR 0..10dB -> -52..+26
-  const ref = mode===1?-8:-4, v=lvl-ref;          // VU: -20->-52, 0->0, +3->+26
-  return v<=0 ? Math.max(-53,2.65*v) : Math.min(26,8.7*v);
+  if(mode===3) return -54;                        // OFF (apagado): reposo izq.
+  if(mode===0) return -48+6.6*Math.min(gr,10);    // GR 0..10dB -> puntos 0..100
+  const ref = mode===1?-8:-4, v=lvl-ref;          // VU: -20->-50, 0->0, +3->+19
+  return v<=0 ? Math.max(-54,2.5*v) : Math.min(24,6.33*v);
 }
 function sync(){
   document.getElementById("needle").style.transform=

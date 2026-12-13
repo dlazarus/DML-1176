@@ -224,7 +224,7 @@ body.plate #rig{display:none}
     <div class="glass" id="glass" style="left:8px;top:8px;width:230px;height:94px">
       <div class="face"></div>
       <svg id="mvs" viewBox="0 0 230 94"></svg>
-      <div class="needle" id="needle" style="height:70px"></div>
+      <div class="needle" id="needle" style="height:102px"></div>
       <div class="pivothub"></div>
     </div>
   </div>
@@ -375,65 +375,73 @@ paintRocks();
 /* ---------- bypass (extra propuesto): LED ---------- */
 let bypass=Q.get("byp")==="1";
 
-/* ---------- medidor: fiel a docs/ref/vumeter.jpg + vumeter2.jpg ----------
-// Caratula ambar arriba (62% de la ventana), tapa negra del mecanismo abajo
-// con el pivote. Fila VU arriba: -20 -10 -7 -5 -3 -1 0 (negras) y +1 +2 +3
-// (rojas) colgadas sobre el arco. Fila GR 0 20 40 60 80 100 con PUNTOS
-// SOBRE EL ARCO y cifras debajo, en la mitad izquierda. Banda roja en cuna
-// de 0 a +3. Aguia larga: reposo a la izquierda del -20 (como en la foto).
-*/
-// Fotos docs/ref/vumeter*.jpg: fila VU arriba, fila GR 0..100 con puntos
-// SOBRE el arco y cifras debajo (mitad izquierda), banda roja en cuna tras
-// el 0, aguja larga que cruza la fila GR, tapa negra abajo con el pivote.
-// En 230px de cristal las 10 cifras VU reales se apelmazarían: se ponen
-// como cifras -20 -10 -5 0 +3 y el resto (-7 -3 -1 +1 +2) como marcas.
-const PIV=[105,100];
-function arcD(r,a0,a1){const[x0,y0]=pt(PIV[0],PIV[1],r,a0),[x1,y1]=pt(PIV[0],PIV[1],r,a1);
-  return `M ${x0} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y1}`;}
+/* ---------- medidor: plantilla = docs/ref/vumeter2.jpg ----------
+   Medidas EN PIXELS sobre la foto (unidad 310x230 px; cara 307x130; pivote
+   (193,217)) y mapeadas a nuestro cristal 210x116 (cara 0..88, escala
+   0.684x/0.677y casi isotropa). Clave descubierta: las cifras y el arco
+   forman curvas SUAVES PROPIAS (no concentricas con el pivote); solo los
+   ticks son radiales al pivote. Tablas abajo = coordenadas mapeadas. */
+const PIV=[104.4,99.6];
+const ARC={p0:[32.8,48.7],c:[130.6,34.5],p1:[184.4,47.4]};  // arco impreso
+const bez=(t)=>{const a=(1-t)*(1-t),b=2*(1-t)*t,c=t*t;
+  return [a*ARC.p0[0]+b*ARC.c[0]+c*ARC.p1[0], a*ARC.p0[1]+b*ARC.c[1]+c*ARC.p1[1]];};
+const VUL=[["\u221220",21.9,29.2,0,-49.3],["\u221210",41.0,23.7,0,-39.7],
+  ["\u22127",56.1,20.3,0,-31.2],["\u22125",71.8,19.0,0,-21.9],
+  ["\u22123",88.9,18.3,0,-10.9],["\u22121",109.4,18.3,0,3.3],["0",128.5,19.0,0,16.3],
+  ["+1",143.6,23.0,1,26.7],["+2",162.0,27.8,1,38.3],["+3",178.8,33.8,1,48.3]];
+const MINV=[-44.5,-35.4,-26.5,-16.4,-3.8];  // marcas cortas entre cifras
+const GRL=[["0",35.6,55.5,-57.2],["20",51.3,52.8,-48.6],["40",66.3,50.8,-37.9],
+  ["60",83.5,48.7,-22.4],["80",99.8,48.0,-5.3],["100",117.7,48.0,14.0]];
+const GRD=[[35.6,49.5],[49.9,47.4],[64.3,45.4],[79.9,43.3],[95.7,41.9],[111.5,41.3]];
+function arcRayR(a){ /* radio donde el rayo (deg desde vertical) corta el arco */
+  let best=1e9,bd=1e9;
+  for(let i=0;i<=60;i++){const[x,y]=bez(i/60);const dx=x-PIV[0],dy=y-PIV[1];
+    const r=Math.hypot(dx,dy),ang=Math.atan2(dx,-dy)/D2R,d=Math.abs(ang-a);
+    if(d<bd){bd=d;best=r;}}
+  return best;}
 (function(){
-  /* Angulos medidos sobre la foto frontal de la unidad (pivot en el centro
-     de la ventana, banda negra abajo): el 0 VU no cae al centro sino a +6
-     deg; el abanico va de -48 (-20) a +25.5 (+3). Fila GR con puntos sobre
-     el arco (de -44 a +6) y cifras debajo. Banda roja en cuna de +8 a +27. */
-  const MAJ=[["\u221220",-48],["\u221210",-33.5],["\u22127",-26],["\u22125",-18],
-             ["\u22123",-10],["\u22121",-2.5],["0",6]];
-  const ROJ=[["+1",13.5],["+2",19.5],["+3",25.5]];
-  const MIN=[-41,-30,-21,-14,-6,1,9.5,16.5,22.5];
-  let h=`<path d="${arcD(80,-49,8)}" stroke="#5a1f10" stroke-width="1.2" fill="none"/>`;
-  h+=`<path d="${arcD(75,8,27)}" stroke="#b3281c" stroke-width="6.5" fill="none"/>`;
-  for(const[,a]of MAJ){const[x0,y0]=pt(PIV[0],PIV[1],80,a),[x1,y1]=pt(PIV[0],PIV[1],66,a);
-    h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#5a1f10" stroke-width="1.5"/>`;}
-  for(const[,a]of ROJ){const[x0,y0]=pt(PIV[0],PIV[1],80,a),[x1,y1]=pt(PIV[0],PIV[1],70,a);
-    h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#b3281c" stroke-width="1.3"/>`;}
-  for(const a of MIN){const[x0,y0]=pt(PIV[0],PIV[1],80,a),[x1,y1]=pt(PIV[0],PIV[1],74,a);
+  let h="";
+  /* arco negro completo + cuña roja (t>=0.5) */
+  h+=`<path d="M ${ARC.p0[0]} ${ARC.p0[1]} Q ${ARC.c[0]} ${ARC.c[1]} ${ARC.p1[0]} ${ARC.p1[1]}" stroke="#5a1f10" stroke-width="1.2" fill="none"/>`;
+  /* cuña roja: polilinea SOLIDA sobre la misma Bezier (t 0.5..1), como en la foto */
+  let d="M";
+  for(let i=35;i<=60;i++){const[x,y]=bez(i/60);d+=` ${x.toFixed(1)} ${(y-2.5).toFixed(1)}`;}
+  h+=`<path d="${d}" stroke="#b3281c" stroke-width="7.5" fill="none" stroke-linejoin="round"/>`;
+  /* ticks radiales al pivote, desde el arco hacia dentro */
+  for(const[t,x,y,red,a]of VUL){const ra=arcRayR(a);
+    const[x0,y0]=pt(PIV[0],PIV[1],ra-1,a),[x1,y1]=pt(PIV[0],PIV[1],ra+(red?9:14),a);
+    h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${red?'#b3281c':'#5a1f10'}" stroke-width="1.5"/>`;}
+  for(const a of MINV){const ra=arcRayR(a);
+    const[x0,y0]=pt(PIV[0],PIV[1],ra-1,a),[x1,y1]=pt(PIV[0],PIV[1],ra+8,a);
     h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#5a1f10" stroke-width="1"/>`;}
-  for(let i=0;i<6;i++){const a=-44+10*i;const[x,y]=pt(PIV[0],PIV[1],78.5,a);
-    h+=`<circle cx="${x}" cy="${y}" r="1.8" fill="#5a1f10"/>`;}
+  for(const[gx]of GRD){ // punto GR clavado SOBRE el arco (misma x que la cifra)
+    let bt=0,bd=1e9;
+    for(let i=0;i<=60;i++){const[x,y]=bez(i/60);const d2=Math.abs(x-gx);if(d2<bd){bd=d2;bt=i/60;}}
+    const[px,py]=bez(bt); h+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="1.7" fill="#5a1f10"/>`;}
   document.getElementById("mvs").innerHTML=h;
   let g="";
   const T=(x,y,t,c,f)=>`<div class="gtext${c?" "+c:""}" style="left:${x}px;top:${y}px;font-size:${f}">${t}</div>`;
-  /* Truco del original: los TICKS son radiales al pivote, pero las CIFRAS
-     corren casi en fila por arriba (radio virtual grande, y acotado), no
-     sobre el arco pequeno: asi caben las 10 sin solaparse. */
-  const lbl=(a,rBig,yMin)=>[PIV[0]+rBig*Math.sin(a*D2R),
-                             Math.max(yMin,PIV[1]-rBig*Math.cos(a*D2R))];
-  for(const[t,a]of MAJ){const[x,y]=lbl(a,118,12);g+=T(x,y-4,t,"","8px");}
-  for(const[t,a]of ROJ){const[x,y]=lbl(a,118,12);g+=T(x,y-4,t,"red","8px");}
-  for(let i=0;i<6;i++){const a=-44+10*i;const x=PIV[0]+82*Math.sin(a*D2R),
-    y=PIV[1]-58*Math.cos(a*D2R);
-    g+=T(x,y+1,["0","20","40","60","80","100"][i],"","7px");}
-  g+=T(14,11,"VU","","9px"); g+=T(192,11,"VU","red","9px");
-  g+=T(103,68,"DML","","10.5px");   // sustituto del logo URei grabado
+  for(const[t,x,y,red]of VUL)g+=T(x,y-5,t,red?"red":"","8px");
+  for(const[t,x,y]of GRL)g+=T(x,y-4,t,"","7px");
+  g+=T(23.9,13.5,"VU","","8.5px"); g+=T(180.9,15.6,"VU","red","8.5px");
+  g+=T(104,66,"DML","","10px");   // sustituto del URei de la unidad (marca propia)
   document.getElementById("glass").insertAdjacentHTML("beforeend",g);
 })();
 
 /* ---------- aguja ---------- */
 let lvl=Q.has("lvl")?+Q.get("lvl"):-6, gr=Q.has("gr")?+Q.get("gr"):3;
+function piecewise(x,xs,ys){
+  if(x<=xs[0])return ys[0]; if(x>=xs[xs.length-1])return ys[ys.length-1];
+  for(let i=1;i<xs.length;i++) if(x<=xs[i]){const f=(x-xs[i-1])/(xs[i]-xs[i-1]);
+    return ys[i-1]+f*(ys[i]-ys[i-1]);}
+}
 function needleAng(){
-  if(mode===3) return -52;                        // OFF (apagado): reposo izq.
-  if(mode===0) return -44+5.0*Math.min(gr,10);    // GR 0..10dB -> puntos 0..100
-  const ref = mode===1?-8:-4, v=lvl-ref;          // VU: -20->-48, 0->+6, +3->+25.5
-  return v<=0 ? Math.max(-52,6+2.7*v) : Math.min(30,6+6.5*v);
+  if(mode===3) return -59.6;                       // reposo (como la foto)
+  if(mode===0) return piecewise(Math.min(gr,10)*10, // GR 0..10dB -> 0..100
+      [0,20,40,60,80,100],[-57.2,-48.6,-37.9,-22.4,-5.3,14.0]);
+  const ref = mode===1?-8:-4, v=lvl-ref;           // VU: tramos medidos
+  return piecewise(v,[-20,-10,-7,-5,-3,-1,0,1,2,3],
+      [-49.3,-39.7,-31.2,-21.9,-10.9,3.3,16.3,26.7,38.3,48.3]);
 }
 function sync(){
   document.getElementById("needle").style.transform=

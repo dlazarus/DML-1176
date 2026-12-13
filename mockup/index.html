@@ -386,13 +386,13 @@ let bypass=Q.get("byp")==="1";
    vertical. Pivote aguja (89,84) = foto (193,217) mapeado. Los radios de
    etiqueta se heredan de la foto (promedio de cada pareja espejada -20/+3,
    -10/+2, -7/+1, -5/0, -3/-1: 153,140,131,126,121 px-foto * 0.569). */
-const PVX=89, PVY=84;                 // pivote = centro del arco
-/* ARCO CIRCULAR CONCENTRICO con el pivote (spec 17-dic v33): radio fijo 62.
-   Ventaja: la aguja corta (60) nunca sobrepasa las marcas del arco a ningun
-   angulo, y los extremos +-52.4 quedan a la misma altura. */
-const ACR=62;
-const rArc=()=>ACR;
-const AL=-52.4, AR=52.4;              // extremos del arco (misma altura)
+const PVX=89, PVY=84;                 // pivote (89,84)
+/* ARCO APLANADO (geometria v32 recuperada, spec 17-dic): circulo muy ancho
+   centro (89,319) R=286 -> sagita ~6px, como el impreso; extremos +-52.4
+   a la misma altura. La aguja corta (60) se queda dentro de las marcas:
+   el tick exterior mas cercano es el de la cupula (51+9.5=60.5). */
+const rArc=a=>{const c=Math.cos(a*D2R);return -235*c+Math.sqrt(55225*c*c+26571);};
+const AL=-52.4, AR=52.4;
 /* mayores: [angulo con signo (neg=izq), texto, roja]; radio de etiqueta
    segun |angulo| (simetrico: misma altura para -20 y +3, etc.) */
 const MAJ=[[-48.7,"\u221220",0],[-38.9,"\u221210",0],[-28.9,"\u22127",0],
@@ -404,7 +404,9 @@ const RLAB={48.7:87.0,38.9:82.0,28.9:78.0,19.1:76.0,7.1:74.5};
 const MINR=[-43.8,-33.9,-24.0,-13.1,0,13.1,24.0,33.9,43.8];
 /* GR: 0 en el extremo izq del arco; 80 en la cuspide (angulo 0, justo sobre
    la marca del -2); 100 alineado con el 0 VU (+19.1) */
-const GRA=[-52.4,-48.6,-37.9,-22.4,0,19.1];
+/* GR80 en la cupula del arco pero NO calcado con el -2 (que va a angulo 0
+   exacto): -2.5deg, ligeramente a la izquierda, como en la foto */
+const GRA=[-52.4,-48.6,-37.9,-22.4,-2.5,19.1];
 const GRT=["0","20","40","60","80","100"];
 (function(){
   /* arco: polilinea simetrica */

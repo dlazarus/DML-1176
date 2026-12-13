@@ -147,14 +147,14 @@ body{font-family:var(--font)}
 .glass .gtext{position:absolute;color:var(--ink);font-weight:700;
   transform:translate(-50%,-50%);white-space:nowrap}
 .glass .gtext.red{color:var(--red)}
-.needle{position:absolute;left:50%;bottom:48px;width:3.2px;   /* pivote (89,84); largo 74: en reposo la
-   punta llega a la marca -20 (arco r=73.7). Punta afilada: trapecio por
-   clip-path, de 3.2px en el cubo a ~0.6px en la punta */
+.needle{position:absolute;left:50%;bottom:29px;width:3.2px;   /* eje (89,103) = centro de la banda
+   negra; largo 86: en reposo llega a la marca -20. Punta afilada por
+   clip-path: 3.2px en el cubo -> ~0.6px en la punta */
   background:#1d1208;transform-origin:50% 100%;transform:translateX(-50%) rotate(0deg);
   transition:transform .18s ease;
   clip-path:polygon(47% 0,53% 0,100% 100%,0 100%);
   box-shadow:0 0 3px rgba(40,15,0,.5)}
-.pivothub{position:absolute;left:50%;bottom:41px;width:14px;height:14px;border-radius:50%;  /* centro en el pivote del dibujo (89,84) */
+.pivothub{position:absolute;left:50%;bottom:22px;width:14px;height:14px;border-radius:50%;  /* centro en el eje (89,103) */
   transform:translateX(-50%);background:radial-gradient(circle at 40% 35%,#5a4a35,#1a120a 80%)}
 
 /* ---- rig de prueba (fuera del panel) ---- */
@@ -226,7 +226,7 @@ body.plate #rig{display:none}
     <div class="glass" id="glass" style="left:8px;top:8px;width:178px;height:132px">
       <div class="face"></div>
       <svg id="mvs" width="178" height="132" viewBox="0 0 178 132"></svg>
-      <div class="needle" id="needle" style="height:74px"></div>
+      <div class="needle" id="needle" style="height:86px"></div>
       <div class="pivothub"></div>
     </div>
   </div>
@@ -389,65 +389,59 @@ let bypass=Q.get("byp")==="1";
    vertical. Pivote aguja (89,84) = foto (193,217) mapeado. Los radios de
    etiqueta se heredan de la foto (promedio de cada pareja espejada -20/+3,
    -10/+2, -7/+1, -5/0, -3/-1: 153,140,131,126,121 px-foto * 0.569). */
-const PVX=89, PVY=84;                 // pivote (89,84)
-/* ARCO APLANADO (geometria v32 recuperada, spec 17-dic): circulo muy ancho
-   centro (89,319) R=286 -> sagita ~6px, como el impreso; extremos +-52.4
-   a la misma altura. La aguja corta (60) se queda dentro de las marcas:
-   el tick exterior mas cercano es el de la cupula (51+9.5=60.5). */
-const rArc=a=>{const c=Math.cos(a*D2R);return -235*c+Math.sqrt(55225*c*c+26571);};
-const AL=-52.4, AR=52.4;
-/* mayores: [angulo con signo (neg=izq), texto, roja]; radio de etiqueta
-   segun |angulo| (simetrico: misma altura para -20 y +3, etc.) */
-const MAJ=[[-48.7,"\u221220",0],[-38.9,"\u221210",0],[-28.9,"\u22127",0],
-  [-19.1,"\u22125",0],[-7.1,"\u22123",0],[7.1,"\u22121",0],[19.1,"0",0],
-  [28.9,"+1",1],[38.9,"+2",1],[48.7,"+3",1]];
-/* radios de cifra calibrados al arco aplanado: hueco cifra/punta-de-tick
-   ~7.5px en TODA la fila (el arco aplanado se aleja del pivote hacia los
-   extremos: rArc 51..74; con radios fijos el centro quedaba separado) */
-const RLAB={48.7:87.0,38.9:77.5,28.9:72.8,19.1:69.0,7.1:66.5};
-/* menores en los puntos medios entre mayores; el -2 EXACTAMENTE centrado
-   entre -1 y -3 => angulo 0 (spec v33) */
-const MINR=[-43.8,-33.9,-24.0,-13.1,0,13.1,24.0,33.9,43.8];
-/* GR: 0 en el extremo izq del arco; 80 en la cuspide (angulo 0, justo sobre
-   la marca del -2); 100 alineado con el 0 VU (+19.1) */
-/* GR80 en la cupula del arco pero NO calcado con el -2 (que va a angulo 0
-   exacto): -2.5deg, ligeramente a la izquierda, como en la foto */
-/* espaciado de puntos medido en la foto (0:-54.5,20:-46,40:-36.4,60:-23.4),
-   adaptado: 0 al extremo del arco, 80 en la cupula (-2.5), 100 bajo el 0
-   (+19.1). Con -48.6 los numeros "0|20" se calcaban */
-const GRA=[-52.4,-46.0,-36.4,-23.4,-2.5,19.1];
+/* ---------- medidor v39 ----------
+   Pivote/eje en el CENTRO de la banda negra (89,103), como el tornillo de
+   vumeter2.jpg. Desde ese pivote salen los angulos de ticks, cifras, banda
+   y aguja: la INCLINACION de cada marca coincide con la de la aguja en ese
+   punto (spec 17-dic). El arco aplanado y las posiciones de cifras quedan
+   como en v38; sus angulos se han reexpresado respecto al pivote nuevo.
+   Puntos GR: por DEBAJO de la linea del arco (r-0.8, spec: "bajar y quedar
+   fuera"); GR80 en el centro del arco, ligeramente a la DERECHA del -2
+   (que va a angulo 0 exacto); GR100 alineado con la cifra 0 (+15deg). */
+const PVX=89, PVY=103;                // eje = centro de la parte negra
+/* arco aplanado fijo (mismo circulo que v34: centro (89,319) R=286).
+   Rayo desde el pivote nuevo: r(a) = -216cos a + sqrt(46656cos^2+35140) */
+const rArc=a=>{const c=Math.cos(a*D2R);return -216*c+Math.sqrt(46656*c*c+35140);};
+const AL=-42.4, AR=42.4;              // extremos del arco (misma altura)
+/* [angulo desde pivote nuevo (neg=izq), texto, roja, radio-cifra] */
+const MAJ=[[-40.56,"\u221220",0,100.5],[-31.0,"\u221210",0,92.7],
+  [-23.05,"\u22127",0,90.0],[-15.0,"\u22125",0,87.2],[-5.5,"\u22123",0,85.4],
+  [5.5,"\u22121",0,85.4],[15.0,"0",0,87.2],[23.05,"+1",1,90.0],
+  [31.0,"+2",1,92.7],[40.56,"+3",1,100.5]];
+const MINR=[-35.8,-27.0,-19.0,-10.25,0,10.25,19.0,27.0,35.8];  // -2 = 0 exacto
+/* GR: 0 en el extremo izq; 80 en la cupula (+1, a la derecha del -2);
+   100 bajo la cifra 0 (+15) */
+const GRA=[-42.35,-36.5,-29.5,-18.5,1.0,15.0];
 const GRT=["0","20","40","60","80","100"];
 (function(){
-  /* arco: polilinea simetrica */
+  /* arco: polilinea simetrica (mismas coordenadas que v34..v38) */
   let d="M";
-  for(let i=0;i<=48;i++){const[x,y]=pt(PVX,PVY,rArc(AL+(AR-AL)*i/48),AL+(AR-AL)*i/48);
+  for(let i=0;i<=48;i++){const a=AL+(AR-AL)*i/48;const[x,y]=pt(PVX,PVY,rArc(a),a);
     d+=` ${x.toFixed(1)} ${y.toFixed(1)}`;}
   let h=`<path d="${d}" stroke="#5a1f10" stroke-width="1.1" fill="none"/>`;
-  /* banda roja: POLIGONO del 0 al +3 sobre el arco (gruesa ~11px, de la
-     linea hacia fuera). Especifico v37: los bordes de corte son RADIALES,
-     asi el borde derecho coincide con la inclinacion del tick +3 (y el
-     izquierdo con el del 0). Con stroke el borde era tangencial. */
+  /* banda roja: poligono del 0 (15deg) al +3 (40.56deg), del arco hasta la
+     punta de las ticks (r+9.5); cortes radiales = inclinacion de esos ticks */
   let po="",pi="";
-  for(let i=0;i<=24;i++){const a=19.1+(48.7-19.1)*i/24;
+  for(let i=0;i<=24;i++){const a=15.0+(40.56-15.0)*i/24;
     const[x,y]=pt(PVX,PVY,rArc(a)+9.5,a);po+=(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1);}
-  for(let i=24;i>=0;i--){const a=19.1+(48.7-19.1)*i/24;
+  for(let i=24;i>=0;i--){const a=15.0+(40.56-15.0)*i/24;
     const[x,y]=pt(PVX,PVY,rArc(a),a);pi+="L"+x.toFixed(1)+" "+y.toFixed(1);}
   h+=`<path d="${po}${pi}Z" fill="#b3281c"/>`;
-  /* ticks mayores radiales, del arco hacia las cifras (oscuros sobre la banda) */
-  for(const[a,t,red]of MAJ){
-    const[x0,y0]=pt(PVX,PVY,rArc(a)-0.8,a),[x1,y1]=pt(PVX,PVY,rArc(a)+9.5,a);
+  /* ticks: del arco hacia la cifra, punta 6.5px antes de ella (radiales al eje) */
+  for(const[a,t,red,rad]of MAJ){
+    const[x0,y0]=pt(PVX,PVY,rArc(a)-0.8,a),[x1,y1]=pt(PVX,PVY,rad-6.5,a);
     h+=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#5a1f10" stroke-width="1.3"/>`;}
-  for(const a of MINR){const[x0,y0]=pt(PVX,PVY,rArc(a)-0.8,a),[x1,y1]=pt(PVX,PVY,rArc(a)+6,a);
+  for(const a of MINR){const ra=rArc(a);
+    const[x0,y0]=pt(PVX,PVY,ra-0.8,a),[x1,y1]=pt(PVX,PVY,ra+6,a);
     h+=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#5a1f10" stroke-width="0.9"/>`;}
-  /* puntos GR ligeramente FUERA del arco = por encima de la linea (r+1.6) */
-  for(const a of GRA){const[x,y]=pt(PVX,PVY,rArc(a)+0.6,a);
+  /* puntos GR: por DEBAJO de la linea (r-0.8) */
+  for(const a of GRA){const[x,y]=pt(PVX,PVY,rArc(a)-0.8,a);
     h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.5" fill="#5a1f10"/>`;}
   document.getElementById("mvs").innerHTML=h;
   let g="";
   const T=(x,y,t,c,f)=>`<div class="gtext${c?" "+c:""}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;font-size:${f}">${t}</div>`;
-  for(const[a,t,red]of MAJ){const rad=RLAB[Math.abs(a)];
-    g+=T(PVX+rad*Math.sin(a*D2R),PVY-rad*Math.cos(a*D2R),t,red?"red":"","7.5px");}
-  GRA.forEach((a,i)=>{const[x,y]=pt(PVX,PVY,rArc(a),a);g+=T(x,y+7,GRT[i],"","6.5px");});
+  for(const[a,t,red,rad]of MAJ)g+=T(PVX+rad*Math.sin(a*D2R),PVY-rad*Math.cos(a*D2R),t,red?"red":"","7.5px");
+  GRA.forEach((a,i)=>{const[x,y]=pt(PVX,PVY,rArc(a)+1.5,a);g+=T(x,y+7,GRT[i],"","6.5px");});
   g+=T(30,14,"VU","","8px"); g+=T(148,14,"VU","red","8px");
   g+=T(89,62,"DML","","9px");
   document.getElementById("glass").insertAdjacentHTML("beforeend",g);
@@ -469,9 +463,9 @@ function needleAng(){
   if(mode===3) return AL;                            // reposo = extremo del arco
   if(mode===0) return piecewise(Math.min(gr,10)*10,  // GR 0..10dB -> 0..100
       [0,20,40,60,80,100],GRA);
-  const ref = mode===1?-8:-4, v=lvl-ref;             // VU por tramos simetricos
+  const ref = mode===1?-8:-4, v=lvl-ref;             // VU por tramos (angulos del eje)
   return piecewise(v,[-20,-10,-7,-5,-3,-1,0,1,2,3],
-      [-48.7,-38.9,-28.9,-19.1,-7.1,7.1,19.1,28.9,38.9,48.7]);
+      [-40.56,-31.0,-23.05,-15.0,-5.5,5.5,15.0,23.05,31.0,40.56]);
 }
 function sync(){
   document.getElementById("needle").style.transform=

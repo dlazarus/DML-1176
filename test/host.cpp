@@ -163,7 +163,11 @@ int main(int argc, char **argv) {
   printf("== DML-1176 :: mini-host CLAP ==\n");
   for (int i = 0; i < P_N; ++i) {
     const char *hooks[] = {"DML_THR","DML_KNEE","DML_INGAIN","DML_ATTF","DML_RELSLOW",
-                           "DML_ATKMIN","DML_ATKMAX","DML_RELMIN","DML_RELMAX"};
+                           "DML_ATKMIN","DML_ATKMAX","DML_RELMIN","DML_RELMAX",
+                           // paso 13 (trafo/THD, all-in, agujas)
+                           "DML_THD","DML_SATXS","DML_SATF","DML_OUTSAT","DML_HP",
+                           "DML_ALLINATK","DML_ALLINTHD","DML_ALLINTHR","DML_ALLINMTR",
+                           "DML_VUPRE","DML_VUF0","DML_GRUP","DML_GRDN"};
     for (auto h : hooks) if (getenv(h)) g_calhook = 1;
   }
   if (g_calhook)

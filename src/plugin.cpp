@@ -77,7 +77,7 @@ struct MyPlugin : UiSink {
   // ---- UiSink (hilo GUI) ---------------------------------------------------
   double value(int id) override { return values[id].load(); }
   double meterVu() override { return dsp.vuDb(); }   // lectura benigna del DSP
-  double meterGr() override { return dsp.grDb(); }
+  double meterGr() override { return dsp.grMeterDb(); }  // aguja (paso 13), no CV cruda
 
   void setValueFromGui(int id, double v) override {
     values[id].store(v);
@@ -185,7 +185,9 @@ static clap_process_status AP_process(const clap_plugin_t *p, const clap_process
 
   // 5) Lecturas del medidor como params READONLY (la GUI las lee del DSP
   //    directamente; el host las sondea via get_value)
-  m->values[P_GR].store(m->dsp.grDb());
+  // paso 13: P_GR = aguja del medidor (balistica + bias all-in), topada al
+  // rango del param; la CV cruda sigue disponible via dsp.grDb() (probes)
+  m->values[P_GR].store(dml_clamp(m->dsp.grMeterDb(), 0.0, dml_max(P_GR)));
   m->values[P_VU].store(m->dsp.vuDb());
   return CLAP_PROCESS_CONTINUE;
 }

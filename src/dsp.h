@@ -25,8 +25,33 @@
 //    [MANUAL (1), Step 5]. OUTPUT solo make-up, no afecta a la compresion
 //    [PLUGIN "Output"] -> el detector es PRE-makeup.
 //  * All-buttons: ratio real entre 12:1 y 20:1 [PLUGIN "All Button Mode"];
-//    v1 usa 16.5 y cambia el umbral un pelin; la distorsion "radical" del
-//    modo es el paso 13.
+//    v2 usa 16.5 + BIAS propios: ratio plateau 16.5, ataque x2.5 ("lag en el
+//    ataque de los transitorios iniciales"), THD x3 ("la distorsion sube
+//    radicalmente") y lectura GR +8 dB ("el medidor enloquece, a menudo
+//    descansando en maximo") [PLUGIN "All Button Mode"; ARP §2.2].
+//    Hooks DML_ALLINATK / DML_ALLINTHD / DML_ALLINTHR / DML_ALLINMTR.
+//
+// Paso 13 — transformador de entrada y balistica del medidor:
+//  * TRAFO DE ENTRADA (primera etapa tras el pote INPUT [MASON §3]): el flujo
+//    del nucleo es phi ∝ V/(2*pi*f) => a igual amplitud SATURA MAS al bajar la
+//    frecuencia. Modelo: saturacion suave y = x/sqrt(1+(x*d/xs)^2) con drive
+//    d ∝ (f0/f)^SATF (DML_SATF=0.5). Calibrada a ~0,5% THD a -10,5 dBFS y
+//    1 kHz = spec "0,5% THD limitando" [MANUAL Specifications]; con INPUT
+//    subido y con graves la THD crece ("INPUT sube la distorsion" [PLUGIN
+//    "Input" Note]; 1,58% THD medida en settings agresivos [AES142 §1]). El
+//    "grit" [ARP §2.2] emerge: el lazo atenúa intra-ciclo en graves + el trafo
+//    ya distorsiona — dsp_test lo verifica a 60 Hz. HPF DML_HP ~25 Hz
+//    (respuesta del trafo; spec 20 Hz-20 kHz ±1 dB [MANUAL]). OUTPUT (make-up)
+//    satura suave el final: "Output subido tambien aumenta distorsion".
+//  * BALISTICA VU: media del valor ABSOLUTO (rectificada) con pre-smooth
+//    25 ms + aguja como resonador de 2º orden (f0 3.2 Hz, zeta 0.707) en
+//    dominio LINEAL: ~300 ms para el 99% y sobretiro ~4% del paso (≈0.4 dB),
+//    que es la balistica VU clasica (ANSI C96.2 style). Sin cita dura en
+//    docs/ref: hipotesis anotada [RESEARCH §5].
+//  * BALISTICA GR: la lectura sigue la CV del lazo con inercia de la aguja
+//    del medidor (sube con ~25 ms, vuelve con ~150 ms; hipotesis, ver
+//    [RESEARCH §5]). grDb() sigue devolviendo la CV cruda (probes); la GUI y
+//    P_GR usan grMeterDb().
 //  * Bypass sin clics: rampa 5 ms igual que DML-206xqp.
 // Todos los numeros calibrables tienen hook DML_* (getenv en init) para
 // calibrar sin recompilar (patron 206xqp).
@@ -99,6 +124,27 @@ public:
     atkMaxUs_     = calEnv("DML_ATKMAX",  800.0, 200.0, 5000.0);
     relMinMs_     = calEnv("DML_RELMIN",  50.0, 10.0, 200.0);
     relMaxMs_     = calEnv("DML_RELMAX",  1100.0, 500.0, 4000.0);
+    // --- paso 13: trafo/THD y medidores ------------------------------------
+    thdX_         = calEnv("DML_THD",       1.0,  0.0, 8.0);   // escala general THD
+    satXs_        = calEnv("DML_SATXS",     3.0,  0.1, 60.0);  // trafo (xs=3 -> ~0.5% THD @-10.5dBFS/1k)
+    satFExp_      = calEnv("DML_SATF",      0.5,  0.0, 2.0);   // drive ~ (f0/f)^exp (flujo ∝ 1/f)
+    outSatXs_     = calEnv("DML_OUTSAT",    6.0,  0.2, 60.0);  // satura el final (OUTPUT distorsiona)
+    hpHz_         = calEnv("DML_HP",       25.0,  0.0, 200.0); // HPF del trafo (20 Hz ±1 dB [MANUAL])
+    allinAtkX_    = calEnv("DML_ALLINATK",  2.5,  1.0, 8.0);   // lag de transitorios all-in
+    allinThdX_    = calEnv("DML_ALLINTHD",  3.0,  1.0, 20.0);  // "distorsion radical" all-in
+    allinThr_     = calEnv("DML_ALLINTHR",  0.0, -12.0, 12.0); // bias de umbral all-in (tuneable)
+    allinMeter_   = calEnv("DML_ALLINMTR",  8.0,  0.0, 20.0);  // medidor GR "descansa en maximo"
+    vuPreMs_      = calEnv("DML_VUPRE",    25.0,  1.0, 300.0); // pre-smooth del rectificador VU
+    vuF0Hz_       = calEnv("DML_VUF0",      3.2,  0.5, 20.0);  // aguja VU (~300 ms al 99%)
+    grUpMs_       = calEnv("DML_GRUP",     25.0,  1.0, 500.0); // aguja GR sube
+    grDnMs_       = calEnv("DML_GRDN",    150.0,  5.0, 2000.0); // aguja GR vuelve
+    // constantes derivadas
+    const double dtC = 1.0 / fs;
+    hpA_    = hpHz_ > 0 ? 1.0 / (1.0 + 2.0 * M_PI * hpHz_ * dtC) : 1.0;
+    kVuPre_ = 1.0 - std::exp(-1.0 / (vuPreMs_ * 1e-3 * fs));
+    vuW_    = 2.0 * M_PI * vuF0Hz_;
+    kGrUp_  = 1.0 - std::exp(-1.0 / (grUpMs_ * 1e-3 * fs));
+    kGrDn_  = 1.0 - std::exp(-1.0 / (grDnMs_ * 1e-3 * fs));
     reset();
   }
 
@@ -108,7 +154,16 @@ public:
     timeSinceCross_ = 0.0;
     aboveMs_ = 0.0; bypassMix_ = 1.0;   // arranca procesando (rampa 5 ms si hay bypass)
     ginSm_ = 0.0; goutSm_ = 0.0;
-    vuPow_ = 0.0; gmax_ = 0.0;
+    vuSm_ = 0.0; vuPos_ = 0.0; vuVel_ = 0.0; grMeter_ = 0.0; gmax_ = 0.0;
+    hpY1L_ = hpX1L_ = hpY1R_ = hpX1R_ = 0.0;
+  }
+
+  // saturadora suave: ganancia ~1 para |x| << xs; THD ~ (A*d/xs)^2 / 2 para
+  // senoidal (por eso xs=3 y A=0.3 dan ~0.5% [MANUAL Specifications])
+  static inline double softSat(double x, double drive, double xs) {
+    if (xs <= 0.0 || drive <= 0.0) return x;
+    double q = x * drive / xs;
+    return x / std::sqrt(1.0 + q * q);
   }
 
   // procesa un bloque. p = params P_N del plugin (dials).
@@ -120,6 +175,11 @@ public:
     // umbral: sube con el ratio [MANUAL (5)]: thr0 + THROCT*log2(eff/eff4)
     double thr = thr0_;
     if (eff > 0.0) thr += thrPerOct_ * std::log2(eff / 5.1);
+    // all-buttons: "cambian los bias de todo el circuito" [PLUGIN]. El lag de
+    // transitorios es MULTIPLICATIVO (verificado en dsp_test), no solo el
+    // plateau de ratio 16.5 [ARP §2.2].
+    const bool allin = (mask == 60);
+    thr += allin ? allinThr_ : 0.0;
     // ganancia de entrada: dial 5 = "24" = unity [MANUAL Step 5]
     const double ginTgt = (p[P_INPUT] - 5.0) * inDbPerDial_;
     const double goutTgt = (p[P_OUTPUT] - 5.0) * outDbPerDial_;
@@ -139,6 +199,7 @@ public:
       double g = ((double)reDial - 1.0) / 6.0;             // 0=lento..1=rapido
       relTauMs_ = relMaxMs_ * std::pow(relMinMs_ / relMaxMs_, g);     // ms
     }
+    if (allin) atkMs *= allinAtkX_;
     const double k = eff > 0.0 ? eff - 1.0 : 0.0;          // lazo: slope=1/(1+k)
     // rodilla: mas suave en ratios bajas (UREI Fig.1: "blanda->dura al subir
     // ratio" [ARP]); W = 3 + 8/eff => 4.6 dB en 4:1, 4.0 en 20:1
@@ -151,6 +212,7 @@ public:
     const double gK = 1.0 - std::exp(-1.0 / (0.010 * fs_));
 
     const double dtMs = 1000.0 / fs_;
+    const double dtS = 1.0 / fs_;
 
     for (unsigned i = 0; i < n; ++i) {
       double l = in[0][i], r = (nch > 1) ? in[1][i] : l;
@@ -162,9 +224,29 @@ public:
       const double gIn = db2lin(ginSm_);
       const double gOut = db2lin(goutSm_);
 
+      // --- transformador de entrada (paso 13) -------------------------------
+      // HPF (el trafo no pasa DC; ~20 Hz ±1 dB [MANUAL]) + saturacion con
+      // drive ∝ (f0/f)^SATF: los graves saturan el nucleo antes [MASON §3;
+      // grit ARP §2.2]. all-in xALLINTHD [PLUGIN "All Button Mode"].
+      double xl = l * gIn, xr = r * gIn;
+      if (hpA_ < 1.0) {
+        double hl = hpA_ * (hpY1L_ + xl - hpX1L_);
+        hpX1L_ = xl; hpY1L_ = hl; xl = hl;
+        double hr = hpA_ * (hpY1R_ + xr - hpX1R_);
+        hpX1R_ = xr; hpY1R_ = hr; xr = hr;
+      }
+      double sDrive = thdX_;
+      if (satFExp_ > 0.0 && fEst_ > 20.0) {
+        double fx = std::pow(atfF0_ / fEst_, satFExp_);
+        if (fx < 0.4) fx = 0.4; if (fx > 8.0) fx = 8.0;
+        sDrive *= fx;
+      }
+      if (allin) sDrive *= allinThdX_;
+      xl = softSat(xl, sDrive, satXs_);
+      xr = softSat(xr, sDrive, satXs_);
+
       // --- dos unidades estereo INDEPENDIENTES (dos FET en el aparato real;
       //     el lazo de cada canal se toma de su propia salida) --------------
-      double xl = l * gIn, xr = r * gIn;
       double outl = xl * db2lin(-gL_), outr = xr * db2lin(-gR_);
 
       // estimador de frecuencia (sobre la suma, pre-makeup): cruces por cero
@@ -172,9 +254,16 @@ public:
       if ((m > 0.0) != (lastSignPos_)) {
         lastSignPos_ = (m > 0.0);
         if (crossTauSet_ && timeSinceCross_ > 1e-4) {
-          double f = 0.5 / timeSinceCross_;
+          // timeSinceCross_ esta en ms -> f[Hz] = 500/t[ms] (antes habia un bug:
+          // 0.5/t daba kHz y el guard 40..8000 no pasaba NUNCA: fEst_ quedaba
+          // en 1000 y la dependencia de frecuencia estaba apagada; hallazgo del
+          // paso 13 al medir THD 60 Hz)
+          double f = 500.0 / timeSinceCross_;
           if (f > 40.0 && f < 8000.0) {
-            double ck = 1.0 - std::exp(-dtMs / 50.0);
+            // el update cae UNA vez por cruce: la constante de 50 ms se aplica
+            // por intervalo (antes era por muestra -> tau real ~18 s y el
+            // estimador no convergia; hallazgo del paso 13)
+            double ck = 1.0 - std::exp(-timeSinceCross_ / 50.0);
             fEst_ += ck * (f - fEst_);
           }
         }
@@ -222,32 +311,53 @@ public:
       gmax_ = gmax;
 
       // --- salida final (make-up tras el detector, como el OUTPUT real) ----
-      double yl = xl * db2lin(-gL_) * gOut;
-      double yr = xr * db2lin(-gR_) * gOut;
-      out[0][i] = yl * bypassMix_ + l * (1.0 - bypassMix_);
-      out[1][i] = yr * bypassMix_ + r * (1.0 - bypassMix_);
+      // + saturacion suave: OUTPUT subido aumenta la distorsion [PLUGIN Note]
+      double yl = softSat(xl * db2lin(-gL_) * gOut, sDrive, outSatXs_);
+      double yr = softSat(xr * db2lin(-gR_) * gOut, sDrive, outSatXs_);
+      double ol = yl * bypassMix_ + l * (1.0 - bypassMix_);
+      double orr = yr * bypassMix_ + r * (1.0 - bypassMix_);
+      out[0][i] = ol; out[1][i] = orr;
 
-      // --- medidores --------------------------------------------------------
-      // VU: media RMS con balistica ~300 ms sobre la salida final (estandar)
-      double pow = 0.5 * (out[0][i] * out[0][i] + out[1][i] * out[1][i]);
-      double kVu = 1.0 - std::exp(-1.0 / (0.300 * fs_));
-      vuPow_ += kVu * (pow - vuPow_);
-      // GR: lectura = lazo instantaneo (el aparato sigue la CV del FET)
+      // --- medidores (balistica del aparato, paso 13) ------------------------
+      // VU: media del valor ABSOLUTO (rectificada) con pre-smooth + aguja de
+      // 2º orden en dominio LINEAL (f0 3.2 Hz, zeta 0.707): ~300 ms al 99%,
+      // sobretiro ~4% del paso (0.4 dB). Hipotesis [RESEARCH §5].
+      double rect = 0.5 * (std::fabs(ol) + std::fabs(orr));
+      vuSm_ += kVuPre_ * (rect - vuSm_);
+      vuVel_ += dtS * (vuW_ * vuW_ * (vuSm_ - vuPos_) - 1.414 * vuW_ * vuVel_);
+      vuPos_ += dtS * vuVel_;
+      if (vuPos_ < 0.0) { vuPos_ = 0.0; if (vuVel_ < 0.0) vuVel_ = 0.0; }  // tope
+      // GR: lectura = CV del lazo con inercia (sube ~25 ms, vuelve ~150 ms),
+      // y en all-in el sesgo "descansando en maximo" [PLUGIN All Button].
+      double grTgt = gmax + (allin ? allinMeter_ : 0.0);
+      grMeter_ += (grTgt > grMeter_ ? kGrUp_ : kGrDn_) * (grTgt - grMeter_);
+      if (grMeter_ < 0.0) grMeter_ = 0.0;
     }
   }
 
   // --- lecturas para el plugin/medidor -------------------------------------
-  double grDb() const { return gmax_; }             // 0..40 dB (max de canales)
-  double vuDb() const { return lin2db(std::sqrt(vuPow_ > 0 ? vuPow_ : 1e-12)); }
+  double grDb() const { return gmax_; }             // CV cruda 0..40 dB (probes)
+  double grMeterDb() const { return grMeter_; }     // aguja GR (GUI / P_GR)
+  double vuDb() const { return lin2db(vuPos_ > 0 ? vuPos_ : 1e-12); }
   double envDb() const { return lin2db(dL_ > dR_ ? dL_ : dR_); }  // depuración
   double freqEst() const { return fEst_; }
   double slowRelActive() const { return aboveMs_ > relTransMs_ ? 1.0 : 0.0; }
 
   // acceso del plugin.cpp al estado para save/load (stream)
-  struct State { double dL, dR, gL, gR, fEst, aboveMs, bypassMix, ginSm, goutSm, vuPow; };
-  State save() const { return {dL_, dR_, gL_, gR_, fEst_, aboveMs_, bypassMix_, ginSm_, goutSm_, vuPow_}; }
+  // (el reloj de cruces por cero entra en el stream: desde el paso 13 mueve
+  // fEst_ con tau de 50 ms por cruce, y sin el la continuidad post-load se
+  // pierde en ~50 ms — dsp_test check 12 lo pillo con 6.75e-06 de diff)
+  struct State { double dL, dR, gL, gR, fEst, aboveMs, bypassMix, ginSm, goutSm,
+                       vuSm, vuPos, vuVel, grMeter, hpY1L, hpX1L, hpY1R, hpX1R,
+                       crossT, lastPos, crossSet; };
+  State save() const { return {dL_, dR_, gL_, gR_, fEst_, aboveMs_, bypassMix_, ginSm_, goutSm_,
+                               vuSm_, vuPos_, vuVel_, grMeter_, hpY1L_, hpX1L_, hpY1R_, hpX1R_,
+                               timeSinceCross_, lastSignPos_ ? 1.0 : 0.0, crossTauSet_ ? 1.0 : 0.0}; }
   void load(const State &s) { dL_=s.dL; dR_=s.dR; gL_=s.gL; gR_=s.gR; fEst_=s.fEst;
-    aboveMs_=s.aboveMs; bypassMix_=s.bypassMix; ginSm_=s.ginSm; goutSm_=s.goutSm; vuPow_=s.vuPow; }
+    aboveMs_=s.aboveMs; bypassMix_=s.bypassMix; ginSm_=s.ginSm; goutSm_=s.goutSm;
+    vuSm_=s.vuSm; vuPos_=s.vuPos; vuVel_=s.vuVel; grMeter_=s.grMeter;
+    hpY1L_=s.hpY1L; hpX1L_=s.hpX1L; hpY1R_=s.hpY1R; hpX1R_=s.hpX1R;
+    timeSinceCross_=s.crossT; lastSignPos_=s.lastPos>0.5; crossTauSet_=s.crossSet>0.5; }
 
 private:
   double fs_ = 44100.0;
@@ -260,14 +370,21 @@ private:
   double aboveMs_ = 0.0; double relTauMs_ = 141.0;
   // ramps
   double bypassMix_ = 1.0; double ginSm_ = 0.0, goutSm_ = 0.0;
-  // medidores
-  double vuPow_ = 0.0;
+  // medidores (paso 13: balistica de agujas)
+  double vuSm_ = 0.0, vuPos_ = 0.0, vuVel_ = 0.0, grMeter_ = 0.0;
+  // transformador de entrada: estado del HPF por canal
+  double hpY1L_ = 0.0, hpX1L_ = 0.0, hpY1R_ = 0.0, hpX1R_ = 0.0;
   // calibrables via env (init)
   double inDbPerDial_ = 2.0, outDbPerDial_ = 2.0;
   double thr0_ = -20.0, thrPerOct_ = 3.0, kneeW_ = 3.0;
   double atfExp_ = 0.5, atfF0_ = 1000.0;
   double relSlowX_ = 4.0, relTransMs_ = 120.0, multirX_ = 0.0;
   double atkMinUs_ = 20.0, atkMaxUs_ = 800.0, relMinMs_ = 50.0, relMaxMs_ = 1100.0;
+  double thdX_ = 1.0, satXs_ = 3.0, satFExp_ = 0.5, outSatXs_ = 6.0, hpHz_ = 25.0;
+  double allinAtkX_ = 2.5, allinThdX_ = 3.0, allinThr_ = 0.0, allinMeter_ = 8.0;
+  double vuPreMs_ = 25.0, vuF0Hz_ = 3.2, grUpMs_ = 25.0, grDnMs_ = 150.0;
+  // constantes derivadas de los hooks (init)
+  double hpA_ = 0.99646, kVuPre_ = 0.00902, vuW_ = 20.1, kGrUp_ = 0.00377, kGrDn_ = 0.00063;
   double gmax_ = 0.0;
 };
 

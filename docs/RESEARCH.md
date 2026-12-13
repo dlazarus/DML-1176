@@ -199,6 +199,43 @@ También descargada: `1176_block_diagram.png` (diagrama de bloques del
 manual: entrada→atenuador→trafo→ampl. clase A→GR→clase AB→trafo salida,
 feedback al detector).
 
+## 5-bis. Paso 13 (18-dic): transformador, THD, all-in y agujas — lo modelado
+
+- **Trafo de entrada** (src/dsp.h `softSat` + HPF): saturación suave
+  y = x/√(1+(x·d/xs)²) con drive d = DML_THD·(f0/f)^DML_SATF·(allin?
+  ALLINTHD:1). Justificación física: flujo φ ∝ V/(2πf) (a igual amplitud, los
+  graves saturan el núcleo antes) sobre la cadena de [MASON §3]. THD
+  senoidal ≈ Q²/8 con Q=A·d/xs. xs=3 → **0,15% a −10,5 dBFS/1 kHz** (spec
+  0,5% "limitando" [MANUAL]: nuestro nominal es SIN limitar; en settings
+  agresivos a 1 kHz medimos **1,4%**, coherente con el **1,58% medido** en
+  hardware agresivo [AES142 §1]; a 60 Hz: 2,0% nominal y **12,2% grit**
+  at7/re7/r20/IN8 — el "grit" de [ARP §2.2] emerge sin modelo extra).
+  OUTPUT satura suave el final (DML_OUTSAT=6): "Output subido aumenta la
+  distorsión" [PLUGIN Note].
+- **All-in**: ratio 16.5 + ataque ×2.5 (DML_ALLINATK; "lag en el ataque de
+  los transitorios iniciales" [PLUGIN]; medido: t90 3,7 ms vs 0,8 ms en 20:1
+  al dial 1), THD ×3 (DML_ALLINTHD; 9,1% vs 1,5% en 12 solo a 100 Hz),
+  aguja GR +8 dB de sesgo (DML_ALLINMTR; "descansando en máximo") y umbral
+  DML_ALLINTHR=0 default (la fuente no dice dirección del bias de umbral).
+- **Balística VU** (hipótesis, sin cita dura en docs/ref — patrón ANSI
+  C96.2): media del valor ABSOLUTO (rectificada) con pre-smooth 25 ms +
+  aguja = resonador de 2º orden en dominio LINEAL (f0 3,2 Hz, ζ 0,707):
+  ~300 ms al 99%, sobretiro ~4% del paso (0,4 dB medido). VU senoidal lee
+  −0,9 dB bajo RMS (factor de forma media|RMS de senoidal), como un VU real.
+- **Balística GR** (hipótesis): lectura = CV del lazo con inercia de aguja
+  (sube τ~25 ms, vuelve τ~150 ms). `grDb()` sigue dando la CV cruda para los
+  probes; la GUI y P_GR usan la aguja.
+- **Bicho gordo corregido** (hallazgo del probe THD): el estimador de
+  frecuencia por cruces calculaba f en kHz pero el guard estaba en Hz →
+  fEst_ nunca se actualizaba y la dependencia de ataque con la frecuencia
+  estaba APAGADA en v1; además el suavizado era "por muestra" dentro de un
+  update "por cruce" (τ real ~18 s). Corregido: f=500/t[ms], τ 50 ms por
+  cruce, y el reloj de cruces entra en el stream de estado.
+- Lo que sigue siendo hipótesis (probes paso 14): exponente SATF=0.5 (¿lineal
+  en 1/f o menos?), la forma exacta de la balística, el mapa multi-botón
+  (sigue max-ratio, DML_MULTIR), y el notch ~1,5 kHz del all-buttons (no
+  modelado: sin fuente dura; ver §5 original).
+
 ## 5. Pendientes (fase 4/5 de DSP)
 
 - Lectura a fondo del esquema [GYRAF]/[AXT]: red RC de attack/release, acoplamiento

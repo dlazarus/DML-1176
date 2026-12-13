@@ -60,6 +60,38 @@ static void setDefaults(double p[P_N]) {
   for (int i = 0; i < P_N; ++i) p[i] = dml_default(i);
 }
 
+// --- paso 13: THD por Goertzel (ventana de 1 s = periodos enteros) ---------
+static double goertzelAmp(const std::vector<double> &x, size_t n, double f, double fs) {
+  double w = 2 * M_PI * f / fs, c = 2 * std::cos(w), s0 = 0, s1 = 0, s2 = 0;
+  for (size_t i = 0; i < n; ++i) { s0 = x[i] + c * s1 - s2; s2 = s1; s1 = s0; }
+  double re = s1 - s2 * std::cos(w), im = s2 * std::sin(w);
+  return 2.0 * std::sqrt(re * re + im * im) / (double)n;
+}
+static double thdOf(const std::vector<double> &y, double f, double fs) {
+  size_t n = (size_t)fs;              // ultima ventana de 1 s (periodos exactos)
+  std::vector<double> tail(y.end() - (long)n, y.end());
+  double h1 = goertzelAmp(tail, n, f, fs), s = 0;
+  for (int h = 2; h <= 5; ++h) { double a = goertzelAmp(tail, n, h * f, fs); s += a * a; }
+  return h1 > 1e-12 ? std::sqrt(s) / h1 : 0.0;
+}
+// captura la salida izq. de una senal sostenida (parametros fijos)
+static std::vector<double> capture(dml::Dsp &d, const double p[P_N],
+                                   double amp, double freq, double secs) {
+  const unsigned N = 256;
+  unsigned nb = (unsigned)(secs * FS / N);
+  std::vector<double> iL(N), oL(N), oR(N);
+  const double *inp[2] = {iL.data(), iL.data()};
+  double *outp[2] = {oL.data(), oR.data()};
+  std::vector<double> y; y.reserve((size_t)(secs * FS));
+  SigGen sg; sg.amp = amp; sg.freq = freq;
+  for (unsigned b = 0; b < nb; ++b) {
+    sg.fill(iL.data(), iL.data(), N);
+    d.process(inp, outp, N, 2, p);
+    y.insert(y.end(), oL.begin(), oL.end());
+  }
+  return y;
+}
+
 // tiempo (s) desde t0 hasta que GR >= frac del valor final. Dos pasadas: la
 // primera fija el valor final estable gfin; la segunda mide el cruce.
 static double grRiseTime(const double p[P_N], double amp, double t0, double frac) {
@@ -291,6 +323,162 @@ int main() {
 
   // 13) todo sin NaN
   CHECK(all, "sin NaN en ninguna corrida");
+
+  // === paso 13: transformador + THD =========================================
+  // 14) color del trafo a 1 kHz, SIN compresion (ATTACK=OFF): spec "0.5% THD
+  //     limitando" [MANUAL Specifications] -> calibrado ~0.5% a -10.5 dBFS.
+  //     Con OFF el lazo no distorsiona: la THD mide SOLO el trafo+salida.
+  double thd1k = 0;
+  {
+    dml::Dsp d; d.init(FS);
+    setDefaults(p); p[P_INPUT] = 5; p[P_ATTACK] = 0;   // dial 5 = unity
+    std::vector<double> y = capture(d, p, 0.3, 1000.0, 2.5);
+    thd1k = thdOf(y, 1000.0, FS);
+    printf("    (color trafo: THD 1k@0.3=%.2f%%)\n", thd1k * 100);
+    CHECK(thd1k > 0.001 && thd1k < 0.02, "color trafo 1 kHz: 0.1%..2% THD (spec ~0.5%)");
+  }
+
+  // 15) el trafo satura MAS en graves (flujo phi ∝ V/f [MASON §3]):
+  //     THD(60 Hz) >> THD(1 kHz) con misma excitacion y sin GR.
+  {
+    dml::Dsp d; d.init(FS);
+    setDefaults(p); p[P_INPUT] = 5; p[P_ATTACK] = 0;
+    std::vector<double> y = capture(d, p, 0.3, 60.0, 3.0);
+    double t60 = thdOf(y, 60.0, FS);
+    printf("    (trafo: THD 60Hz=%.1f%% vs 1k=%.2f%%; ratio %.0fx)\n",
+           t60 * 100, thd1k * 100, t60 / (thd1k > 0 ? thd1k : 1e-9));
+    CHECK(t60 > 3.0 * thd1k && t60 < 0.35, "graves saturan mas (THD60 > 3x THD1k)");
+  }
+
+  // 16) "INPUT sube la distorsion" [PLUGIN "Input" Note]: dial 9 (+8 dB)
+  //     multiplica la excitacion del trafo por ~2.5 -> THD x ~6.
+  {
+    dml::Dsp d; d.init(FS);
+    setDefaults(p); p[P_INPUT] = 9; p[P_ATTACK] = 0;
+    std::vector<double> y = capture(d, p, 0.3, 1000.0, 2.5);
+    double t9 = thdOf(y, 1000.0, FS);
+    printf("    (INPUT 9: THD=%.1f%% vs INPUT 5: %.2f%%)\n", t9 * 100, thd1k * 100);
+    CHECK(t9 > 4.0 * thd1k, "INPUT sube la distorsion (>4x)");
+  }
+
+  // 17) "grit" [ARP §2.2]: settings agresivos (at/re al maximo + ratio 20 +
+  //     INPUT alto) a 60 Hz: el lazo atenúa intra-ciclo + trafo -> THD alta.
+  //     Cita: 1.58% THD medida en settings agresivos [AES142 §1] — aqui el
+  //     grave la sube mucho mas; comparamos 60 Hz vs 1 kHz mismos ajustes.
+  {
+    double t60 = 0, t1k = 0;
+    for (double f : {60.0, 1000.0}) {
+      dml::Dsp d; d.init(FS);
+      setDefaults(p); p[P_INPUT] = 8; p[P_ATTACK] = 7; p[P_RELEASE] = 7; p[P_RATIO20] = 1;
+      std::vector<double> y = capture(d, p, 0.5, f, 3.0);
+      double t = thdOf(y, f, FS);
+      if (f < 100) t60 = t; else t1k = t;
+    }
+    printf("    (grit at7/re7/r20/in8: THD 60Hz=%.1f%%, 1kHz=%.1f%%)\n", t60 * 100, t1k * 100);
+    CHECK(t60 > 0.05, "grit 60 Hz: THD > 5% (distorsiona intra-ciclo)");
+    CHECK(t60 > t1k, "grit: los graves distorsionan mas que 1 kHz");
+  }
+
+  // === paso 13: all-buttons-in =================================================
+  // 18) lag de transitorios: all-in ataca MAS lento que 20:1 solo al mismo
+  //     dial (DML_ALLINATK=2.5) [PLUGIN "All Button Mode": "lag en el ataque
+  //     de los transitorios iniciales"]. medido a at=1 (diferencia visible).
+  {
+    double gAllIn, g20;
+    {
+      setDefaults(p); p[P_INPUT] = 8; p[P_ATTACK] = 1; p[P_RELEASE] = 5;
+      p[P_RATIO4] = p[P_RATIO8] = p[P_RATIO12] = p[P_RATIO20] = 1;   // all-in
+      gAllIn = grRiseTime(p, 0.3, 0.05, 0.9);
+    }
+    {
+      setDefaults(p); p[P_RATIO4] = 0; p[P_RATIO20] = 1;
+      p[P_INPUT] = 8; p[P_ATTACK] = 1; p[P_RELEASE] = 5;
+      g20 = grRiseTime(p, 0.3, 0.05, 0.9);
+    }
+    printf("    (all-in lag: t90=%.1f ms vs r20 t90=%.1f ms)\n", gAllIn * 1e3, g20 * 1e3);
+    CHECK(gAllIn > 1.15 * g20, "all-in: ataque con lag (>1.15x que 20:1)");
+  }
+
+  // 19) "la distorsion sube radicalmente" en all-in [PLUGIN]: a 100 Hz con
+  //     ATTACK=OFF (mismo color puro), all-in THD >> ratio 12 solo.
+  {
+    double tAll = 0, t12 = 0;
+    for (int allin = 1; allin >= 0; --allin) {
+      dml::Dsp d; d.init(FS);
+      setDefaults(p); p[P_INPUT] = 6; p[P_ATTACK] = 0;   // OFF: solo trafo/bias
+      p[P_RATIO4] = p[P_RATIO8] = p[P_RATIO20] = 0;
+      p[P_RATIO12] = 1;
+      if (allin) p[P_RATIO4] = p[P_RATIO8] = p[P_RATIO20] = 1;
+      std::vector<double> y = capture(d, p, 0.25, 100.0, 3.0);
+      double t = thdOf(y, 100.0, FS);
+      if (allin) tAll = t; else t12 = t;
+    }
+    printf("    (all-in THD 100Hz=%.1f%% vs r12=%.2f%%)\n", tAll * 100, t12 * 100);
+    CHECK(tAll > 2.5 * t12 && tAll > 0.08, "all-in: distorsion sube radicalmente");
+  }
+
+  // 20) medidor all-in "descansando en maximo" [PLUGIN]: lectura GR por
+  //     encima de la CV real (+8 dB de bias, DML_ALLINMTR), con inercia.
+  {
+    dml::Dsp d; d.init(FS);
+    setDefaults(p); p[P_INPUT] = 6; p[P_ATTACK] = 3; p[P_RELEASE] = 5;
+    p[P_RATIO4] = p[P_RATIO8] = p[P_RATIO12] = p[P_RATIO20] = 1;
+    SigGen sg; sg.amp = 0.25;
+    Res r = run(d, p, sg, 1.5);
+    double cv = d.grDb(), needle = d.grMeterDb();
+    printf("    (all-in medidor: CV=%.1f dB, aguja=%.1f dB)\n", cv, needle);
+    CHECK(needle > cv + 5.0, "all-in: aguja GR sesgada hacia maximo");
+  }
+
+  // 21) balistica VU (aguja de 2º orden en dominio lineal): paso desde
+  //     silencio — sube en ~300 ms, sobretiro < 0.8 dB, estabiliza < 0.3 dB.
+  {
+    dml::Dsp d; d.init(FS);
+    setDefaults(p); p[P_ATTACK] = 0;          // sin GR: paso limpio de nivel
+    SigGen sg; sg.amp = 0.0; sg.amp2 = 0.3; sg.atSec = 0.1;
+    const unsigned N = 64; unsigned nb = (unsigned)(2.5 * FS / N);
+    std::vector<double> iL(N), iR(N), oL(N), oR(N);
+    const double *inp[2] = {iL.data(), iR.data()};
+    double *outp[2] = {oL.data(), oR.data()};
+    double r150 = 0, r500 = 0, over = -999, fin = 0;
+    for (unsigned b = 0; b < nb; ++b) {
+      sg.fill(iL.data(), iR.data(), N);
+      d.process(inp, outp, N, 2, p);
+      double t = (b + 1) * (double)N / FS;
+      double v = d.vuDb();
+      if (t > 0.1 && t <= 0.1 + 5.0 / FS + 1e-9) over = v;   // inicio
+      if (t > 0.25 && t <= 0.25 + 2.0 * N / FS) r150 = v;    // +150 ms
+      if (t > 0.60 && t <= 0.60 + 2.0 * N / FS) r500 = v;    // +500 ms
+      if (t > 0.1 && v > over) over = v;                     // maximo tras el paso
+      if (t >= 2.4) fin = v;
+    }
+    printf("    (VU paso: +150ms=%.1f dB, +500ms=%.1f dB, final=%.1f dB, over=%.1f dB)\n",
+           r150, r500, fin, over);
+    CHECK(r150 < fin - 0.5, "VU: a los 150 ms aun subiendo (inercia)");
+    CHECK(std::fabs(r500 - fin) < 0.3, "VU: estabilizado a los ~500 ms (±0.3 dB)");
+    CHECK(over < fin + 0.8, "VU: sobretiro < 0.8 dB");
+  }
+
+  // 22) inercia de la aguja GR: tras la subida de la CV, la lectura va detras
+  //     (tau ~25 ms) aunque la CV del lazo suba en ~1 ms.
+  {
+    dml::Dsp d; d.init(FS);
+    setDefaults(p); p[P_INPUT] = 8; p[P_ATTACK] = 7; p[P_RELEASE] = 7;
+    SigGen sg; sg.amp = 0.0; sg.amp2 = 0.3; sg.atSec = 0.05;
+    const unsigned N = 64;
+    std::vector<double> iL(N), iR(N), oL(N), oR(N);
+    const double *inp[2] = {iL.data(), iR.data()}; double *outp[2] = {oL.data(), oR.data()};
+    bool lagged = false;
+    for (unsigned b = 0; b < (unsigned)(0.3 * FS / N); ++b) {
+      sg.fill(iL.data(), iR.data(), N);
+      d.process(inp, outp, N, 2, p);
+      double t = (b + 1) * (double)N / FS;
+      if (t > 0.0515 && t < 0.0565 && d.grDb() > 3.0 && d.grMeterDb() < 0.7 * d.grDb())
+        lagged = true;   // CV ya alta, aguja aun detras
+    }
+    printf("    (GR: CV=%.2f, aguja=%.2f al final)\n", d.grDb(), d.grMeterDb());
+    CHECK(lagged, "GR: la aguja va detras de la CV (inercia ~25 ms)");
+  }
 
   printf("%s\n", fails ? "RESULTADO: FALLOS" : "RESULTADO: TODO OK");
   return fails ? 1 : 0;

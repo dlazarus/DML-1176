@@ -10,9 +10,13 @@
 - Formato: CLAP, Linux x86‑64, mismo andamiaje que dml‑1073 y dml‑206xqp.
 - Referencia visual: **1176LN negro** (foto `docs/ref/…1176-MAIN.jpg` = UA
   Classics reissue); proporciones tipo la unidad inferior de la galería UAD.
-- **GUI horizontal fiel** al aparato, panel de diseño **880×400** (2.2:1);
-  consonancia con el 1073 por área de ventana (≈352 kpx vs 334 kpx). La
-  maqueta en navegador autoescala; el tamaño final se ajusta en la iteración.
+- **GUI horizontal fiel** al aparato. MEDIDO sobre las fotos (13-dic):
+  panel real 5.4:1 (UA Classics reissue = 2U, 483×89 mm; la unidad inferior
+  de la galería UAD mantiene 5.4:1 exacto). **880×400 (2.2:1) quedó
+  descartado por hacinamiento**: con H=400 la perilla INPUT (Ø≈0.52·H=208 px)
+  tocaría a la OUTPUT (separación de centros 0.203·W=211 px). Elegido panel
+  **880×220 (4:1)**, ligeramente más alto que el aparato para legibilidad;
+  área 194 kpx (entre 206xqp 170 k y 1073 334 k). Ajustable en la iteración.
 - RATIO como **4 parámetros booleanos** (4/8/12/20) en vez de un selector:
   es lo que permite el modo *all buttons in* del aparato.
 - Flux de trabajo: **maqueta HTML → OK explícito del usuario → congelar →
@@ -25,8 +29,8 @@
       export 2× = 1760×800, probes aparcados hasta el DSP).
 - [x] 2. Imágenes de guía a `docs/ref/` (gitignored) + `docs/ref/README.txt`;
       README.md y este PLAN.md iniciales.
-- [ ] 3. Medir geometría sobre las dos fotos (proporciones de la unidad
-      inferior de la galería; serigrafías y posiciones del UA Classics negro).
+- [x] 3. Medición sobre las dos fotos (guion /tmp/measure1176.py y
+      measure2.py; hallazgos en docs/GEOMETRY.md).
 - [ ] 4. `mockup/index.html` con todos los controles: INPUT/OUTPUT (perillas
       con puntos y cifras 0…48/∞), ATTACK/RELEASE (pequeñas + OFF), RATIO (4
       basculantes independientes), medidor VU ámbar con aguja (doble escala,

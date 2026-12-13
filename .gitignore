@@ -22,3 +22,8 @@ __pycache__/
 mockup/reg.html
 .render1176.png
 mockup/compare.html
+
+# artefactos de render del host/test en la raiz
+gui_default.png
+gui_preview.png
+.render*.png

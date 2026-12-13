@@ -46,7 +46,7 @@
 
 ## FASE 2 — Investigación (documentada, cita por cifra)
 
-- [ ] 7. Bajar a `docs/ref/`: manual de servicio UA 1176LN
+- [x] 7. Bajar a `docs/ref/`: manual de servicio UA 1176LN
       (media.uaudio.com/assetlibrary/1/1/1176ln_manual.pdf), esquema
       (axtsystems 1176lnr‑02‑sch.pdf, masonaudio.org/diy/comp1176,
       waltzingbear Urei), manual del plugin UAD (help.uaudio.com), papers:
@@ -59,10 +59,28 @@
       modo all‑in (notch ~1.5 kHz, más THD), balística del medidor VU/GR y
       conmutador +4/+8, cadena real (transformador → etapa → atenuador en T
       en lazo realimentado) y qué se modela/omite.
-- [ ] 8. Fijar en este PLAN la especificación de params CLAP: INPUT, OUTPUT,
+- [x] 8. Fijar en este PLAN la especificación de params CLAP: INPUT, OUTPUT,
       ATTACK, RELEASE (con OFF), RATIO_4/8/12/20 (bool), METER_MODE
       (GR/+8/+4/OFF), BYPASS (extra), lecturas de medidor; rangos y defaults
       según fuentes.
+
+## Especificación de params CLAP (paso 8, con fuente en docs/RESEARCH.md)
+
+| id | nombre | rango | default | notas |
+|---|---|---|---|---|
+| 0 | Input | 0..10 | 5.0 | 0…48/∞ impreso (10=∞); 5.0 ≈ "24" = 12 h unity [MANUAL Step5]; sube antihorario (serigrafía); +input ⇒ +umbral+drive+THD [RESEARCH §2] |
+| 1 | Output | 0..10 | 5.0 | make-up solo; no afecta a la compresión [PLUGIN] |
+| 2 | Attack | 0..7 | 3.0 | 0=OFF (sin GR, solo color [MANUAL (3)]); 7=20 µs, 1=800 µs [MANUAL Spec]; sube horario; 1–4 casi indistinguibles [MDPI] |
+| 3 | Release | 1..7 | 5.0 | sin OFF; 7=50 ms, 1=1.1 s [MANUAL Spec]; profesionales usan 5–7 [MDPI Tab3] |
+| 4–7 | Ratio4 / Ratio8 / Ratio12 / Ratio20 | bool | 4=true, resto false | independientes (permiten all-buttons = los 4 true); ratio real ~5.1/8.2/11.5/20.5 medidos [MASON]; umbral y rodilla suben con el ratio [MANUAL/ARP] |
+| 8 | MeterMode | 0 GR / 1 +8 / 2 +4 / 3 OFF | 0 | en el plugin OFF = apaga SOLO el medidor (el aparato apaga el aparato; aquí bypass es aparte) [MANUAL (7)] |
+| 9 | Bypass | 0/1 | 0 | extra del plugin (el aparato no tiene); mecanismo en GUI pendiente del OK del usuario |
+| 10 | GR (read) | 0..20 dB | — | lectura del medidor, NO automatable (param-indication) |
+| 11 | VU (read) | dB | — | lectura, no automatable |
+
+Reglas de mapeo mando→modelo: se fijarán en fase 4/5 desde
+`docs/SCHEMATIC-NOTES.md` (índices del dial no son dB [PLUGIN "Input"]); el
+parámetro CLAP expone el índice del dial (fe del frontal), no dB.
 
 ## FASE 3 — Portar la GUI congelada
 

@@ -1,0 +1,187 @@
+# RESEARCH — 1176LN: fuentes y hechos (fase 2)
+
+> Todo hecho relevante lleva **cita de origen**. Los documentos están en
+> `docs/ref/` (gitignored). Etiquetas de fuente:
+>
+> - **[MANUAL]** Manual de usuario UA 1176LN (2009, reissue), PDF oficial
+>   (`media.uaudio.com/assetlibrary/1/1/1176ln_manual.pdf` → `1176ln_ua_manual.pdf`)
+> - **[PLUGIN]** Manual UAD "1176 Classic FET Compressor" (help.uaudio.com,
+>   HTML en `ua_uad_1176_help.html`)
+> - **[MASON]** masonaudio.org/diy/comp1176 (build DIY rev F: topología,
+>   medidas y calibración; 9-2019 aprox.)
+> - **[MDPI]** Moore A., "Dynamic Range Compression and the Semantic
+>   Descriptor Aggressive", Applied Sciences 10(7):2350, 2020 (open access)
+> - **[AES142]** Moore & Wakefield, AES 142 preprint (paper homólogo ampliado)
+> - **[ARP]** Moore A., "All buttons in: an investigation into the use of the
+>   1176 FET compressor in popular music production", ARP Journal 2011
+> - **[GYRAF]** esquema UREI rev F (gyraf.dk/gy_pd/1176/1176sch.gif, 3440×1592)
+> - **[AXT]** axtsystems.com 1176lnr: esquema (`1176lnr_axtsystems_sch.pdf`),
+>   FET-matching y calibración
+> - **[FOTO]** fotos del reissue negro en `docs/ref/` + zooms (GEOMETRY.md)
+
+## 1. Topología (cadena de señal)
+
+- **Feedback compressor**: la sidechain se toma DESPUÉS de la ganancia
+  (salida) y la CV vuelve al elemento de control [ARP §2.1 "the audio is sent
+  through the FET and then a side chain signal is sent to the detector";
+  MASON §3 "signal used for gain control is sensed after the gain reduction
+  (feedback style)"].
+- Cadena [MASON §3]: **potenciómetro de entrada (atenuador) → transformador
+  de entrada → amplificador clase A → etapa GR con FET → amplificador push-pull
+  clase AB → transformador de salida** (el trafo de salida forma parte de la
+  realimentación del etapa de salida).
+- El elemento de GR es un **FET como resistencia variable** en un atenuador
+  (el manual UA lo describe: "acts like a resistor whose resistance is
+  controlled by the voltage applied to its gate…" [ARP §2.1 citando MANUAL]).
+  Entrada "bridged T-control" 600 Ω [MANUAL Specifications].
+- Dos FET BF245A: uno para GR y otro para el medidor [MASON §7].
+- El "LN" (low-noise) es la revisión C/D/E de Brad Plunkett (1970–73,
+  blackface); el reissue actual de UA es reissue fiel de **rev D/E**
+  [ARP §2.1 lista de revisiones; MASON §2]. El trafo de entrada existe en
+  estas revisions (rev G lo eliminó [MASON §2]).
+
+## 2. Mandos — hechos con fuente
+
+### INPUT
+- Controla **umbral y cantidad de señal a la vez** [MANUAL (1); PLUGIN
+  "Parameters"]: "Higher settings will therefore result in increased amounts
+  of limiting or compression" [MANUAL].
+- **"the label values are somewhat arbitrary; the knobs are not calibrated to
+  any particular dB values"** [PLUGIN "Input"]. "Incluso en ∞ pasa señal"
+  [PLUGIN].
+- **24 (12 h) ≈ unity gain** para arrancar [MANUAL Step 5].
+- Subir INPUT **aumenta la distorsión** [PLUGIN "Input" Note].
+- **Sentido de giro (documentado como contradicción UA)**: la serigrafía
+  impresa del frontal (medida en [FOTO]/GEOMETRY.md) pone **0 a las 5 h, 24 a
+  las 12 h, ∞ a las 7 h → los números CRECEN ANTIHORARIAMENTE**. La prosa de
+  ambos manuales UA dice "rotate clockwise to increase" [MANUAL p.8, PLUGIN
+  "Input"], y [ARP] anota "The control for attack and release works counter
+  clockwise". Decisión de proyecto: **el plugin sigue la serigrafía impresa**
+  (valor del parámetro = número impreso; el puntero crece antihorario en las
+  perillas grandes). Es además lo que hace el mockup congelado.
+
+### OUTPUT
+- Solo nivel final (make-up): "The Output control does not affect the amount
+  of compression" [PLUGIN "Output"]. Subirlo también aumenta distorsión
+  [PLUGIN Note]. Mismo dial 0…48/∞ [FOTO].
+
+### ATTACK
+- Rango **20 µs … 800 µs**; lo más rápido, tope horario (CW); lo más lento,
+  CCW; **CCW-del-todo = OFF**: sin compresión, la señal sigue pasando por el
+  circuito y añade "color" [MANUAL (3); MANUAL Step 8; PLUGIN "Attack"].
+- Escala impresa: cifras 1/3/5/7 en las 4 esquinas (1 abajo-izq, 7 abajo-cha,
+  sentido **HORARIO**, [FOTO zoom]); "OFF" impreso bajo ATTACK [FOTO].
+- **"muy poca diferencia audible entre posiciones 1 y 4" de ataque** (crítica
+  de escucha del autor) [MDPI §3.1].
+- El ataque real **depende del ratio**: "lower ratios will maintain the
+  fastest attack times" [PLUGIN "Attack"].
+- Nota: el manual de ARP escribe "200-800 µs" [ARP §2.1] — errata del paper;
+  el MANUAL y PLUGIN dicen 20–800 µs.
+
+### RELEASE
+- Rango **50 ms … 1.1 s**; lo más rápido, CW [MANUAL (4); PLUGIN "Release"].
+  **No tiene OFF** (el Step 6 del MANUAL pone "Attack and Release fully CCW
+  (in the case of the Attack knob, to its OFF position)" — solo ATTACK tiene
+  OFF; confirmado por [FOTO]: "OFF" está pegado al ATTACK).
+- **Release program-dependient, tres piezas** [PLUGIN "About Program-Dependent
+  Release"]: (a) release RÁPIDO tras transitorios, (b) release LENTO tras
+  señal sostenida de alto RMS, (c) **transition time**: cuánto tiempo debe
+  estar "en compresión" para que active el lento. Motivación citada: evitar
+  dropouts prolongados tras transitorios y evitar pumping en compresión
+  sostenida.
+- Regla de uso: rápido → "pumping/breathing"; lento → el material suave queda
+  tapado por la GR del fuerte [MANUAL (4)].
+
+### RATIO (4 botones)
+- 4/8/12/20; 12 y 20 se usan como limiting [MANUAL (5); ARP citando Shanks
+  2003]. **El umbral sube con el ratio**: "selecting higher ratios also
+  raises the threshold level" [MANUAL (5) y ARP §2.1 citando el mismo].
+- **La rodilla también depende del ratio**: alta ratio = rodilla dura; baja =
+  rodilla suave (características de transferencia Urei 1989, Fig. 1 [ARP]).
+- **Ratios medidas** (build rev F, a 0 dBu, Δin/Δout) [MASON §9]:
+  4→**5.1**, 8→**8.2**, 12→**11.5**, 20→**20.5** (las curvas del clon
+  coinciden con las del manual UREI original).
+- **Ratio program-dependient**: "comprime fielmente al ratio elegido para
+  transitorios, pero el ratio sube un poco después del transitorio; en qué
+  grado depende del material" (Shanks 2003, UA Webzine, citado en [ARP §2.1]).
+
+### All-Buttons ("all buttons in", "British Mode", "Nuke")
+- Pulsar las 4 ratio a la vez. Efectos [PLUGIN "All Button Mode"; MANUAL (5)]:
+  ratio real **entre 12:1 y 20:1**; **cambian los bias** de todo el circuito;
+  **lag en el ataque de los transitorios iniciales**; **distorsión sube
+  radicalmente**; el medidor "enloquece, a menudo descansando en máximo";
+  curva "plateau", casi brick-wall pero lenta a transitorios [ARP §2.2].
+- Uso típico: drums/rooms, "dirty" bass/guitar, vocals in-your-face
+  [MANUAL (5); ARP §3].
+- En el plugin UAD se activa con Shift-click en cualquier botón ratio
+  [PLUGIN]. En el nuestro: los 4 botones pulsados (independientes) — igual
+  que en el aparato.
+
+### "Grit" / comp-distorsión
+- Ataque+release al máximo (rápidos) = las micro-fluctuaciones de nivel se
+  oyen como distorsión, sobre todo en all-buttons [PLUGIN "Grit"]. Mecanismo
+  físico [ARP §2.2 citando Izhaki/Case]: si ataque/release son más rápidos
+  que una fracción del periodo de la baja frecuencia, el compresor atenúa **dentro de cada
+  ciclo** → armónicos (distorsión de bajas frecuencias).
+- Medida: un 1176 hardware en settings agresivos midió **1.58 % THD** frente a
+  0 % del software limpio usado como control [AES142 §1; correlación fuerte
+  "aggressive"↔distorsión y ↔roughness en MDPI].
+
+### METER
+- Conmutador de 4 posiciones **GR / +8 / +4 / OFF**; OFF apaga el aparato;
+  cualquier otra posición enciende; en +8/+4 la lectura 0 = +8/+4 dBm en la
+  salida [MANUAL (6)(7)]. En GR se ve la reducción aplicada [MANUAL Step 9].
+- Escala impresa del cristal (medida en [FOTO] zoom): fila superior VU
+  **−20 −10 −7 −5 −3 −1 0 +1 +2 +3** (rojo de +1 a +3, banda); fila inferior
+  **0 20 40 60 80 100** (GR) en la mitad IZQUIERDA del arco (descanso = 0 GR
+  abajo-izquierda; 100 ≈ centro). Rombo UA dentro del cristal abajo-centro.
+- Calibración GR [MASON §9 paso 4]: con 10 dB de caída real, el VU debe marcar
+  −10 VU y el GR se ajusta (trim "zero" y "tracking") para leer su escala con
+  short/abierto del lazo de bypass.
+- En GR mode con all-buttons "el medidor se comporta extrañamente — es normal
+  en el hardware" [PLUGIN "Meter Function"].
+- Mockup actual: GR mapeado lineal 0…10 dB → −50°…0° del arco (hipótesis; ver
+  §5).
+
+## 3. Specificaciones del aparato (reissue) [MANUAL Specifications]
+
+| Parámetro | Valor |
+|---|---|
+| Impedancia entrada | 600 Ω, bridged T-control (floating) |
+| Impedancia salida | 600 Ω (floating) |
+| Respuesta | 20 Hz–20 kHz ±1 dB |
+| Ganancia | 45 dB ±1 |
+| Distorsión | 0.5 % THD 50 Hz–15 kHz **limitando**, en release 1.1 s; +22 dBm de salida con ≤0.5 % THD (el PDF imprime ">0.5%": por contexto es ≤0,5 %) |
+| SNR | >81 dB (30 Hz–18 kHz, señal al umbral de limitación) |
+| Attack | 20–800 µs |
+| Release | 50 ms–1.1 s |
+| Dimensions | 19″ × 3.5″ × 12.25″ (2U) |
+
+## 4. Costes/medidas de uso (para defaults y calibración)
+
+- Presets profesionales de voz (contenido analizado del plugin UAD)
+  [MDPI Tabla 3]: **attack pos. 1–4 = 93.3 %** de los presets; **release pos.
+  5–7 = 100 %**; ratio 4:1 el más frecuente; all-buttons para coloración
+  extrema.
+- Combos usados en estudios [MDPI §3.1]: A3R7, A1R7, A3R5, A1R5 (en 4:1 y
+  all-buttons).
+- "Dr Pepper": attack 10 h, release 2 h, 4:1, input alto — voz gruesa
+  (Clouser/Jim Scott) [ARP §3].
+- CLA (voces): 4:1 + release rápido; Elmhirst (Rehab): ataque muy rápido,
+  release "super-fast", ~10 dB de compresión [ARP §3].
+- Bass: 4:1 el más común; mantenerse lejos de los ajustes más rápidos para no
+  distorsionar graves (Senior 2009) [ARP §3]; Owsinski: 8:1, attack ~12 h,
+  release 3–4 h [ARP §3].
+- Drums/rooms: all-buttons o GR 3–5 dB con mono room mic (Newland) [ARP §3].
+
+## 5. Pendientes (fase 4/5 de DSP)
+
+- Lectura a fondo del esquema [GYRAF]/[AXT]: red RC de attack/release, acoplamiento
+  del detector, y **por qué el ataque depende de la frecuencia de la señal**
+  (lore del 1176; falta cita dura — buscar en esquema + papers de Moore).
+- Qué equivale la escala GR 0–100 en dB (hipótesis: 100 ≈ 10 dB; comprobar
+  con el plugin UAD o con el procedimiento de calibración de [MASON]).
+- El "notch ~1.5 kHz" que se oye en all-buttons: no aparece en estas fuentes;
+  buscar en [ARP] §6/§7 o papers de Moore; si no, modelar como coloración
+  ancha + distorsión y validar a oído.
+- Manual de servicio con esquema del reissue (rev D/E) — buscar copia.

@@ -4,10 +4,14 @@
      880x220 px de diseno (4:1; el aparato real es 5.4:1).
      Abrir en el navegador: se autoescala para caber (?noscale = 1:1).
      ?plate oculta los dinamicos para exportar la placa (docs/GUI-METHOD.md).
-     Estado reproducible: ?lvl=-6&gr=3&mode=0&a=0&byp=0&in=6.5&out=5.5&at=3&re=4&r=4
+     Estado reproducible: ?lvl=-6&gr=3&mode=0&a=0&byp=0&in=6.5&out=5.5&at=3&re=5&r=4
        lvl = senal dB | gr = GR dB | mode = METER (0 GR,1 +8,2 +4,3 OFF) | a = animar
-       in/out = indice 0..10 (10=inf, sube ANTIHORIO) | at/re = 0..7 (re 0=OFF)
-       r = ratio bitmask (1=4,2=8,4=12? NO: 4->4, 8->8, 16->12, 32->20; 60=all in)
+       in/out = indice 0..10 (10=inf; sube ANTIHORIO segun la serigrafia: 0 a las
+         5h -> 24 a las 12h -> inf a las 7h. La prosa del manual UA dice "clockwise"
+         pero la serigrafia impresa manda: ver docs/RESEARCH.md)
+       at = 0..7 (0=OFF, solo ATTACK; 7=mas rapido; cifras suben HORARIO)
+       re = 1..7 (sin OFF; 7=mas rapido)
+       r = ratio bitmask (4->4, 8->8, 16->12, 32->20; 60=all buttons in)
      Tokens de color en :root. -->
 <html lang="es">
 <head>
@@ -269,7 +273,7 @@ body.plate #rig{display:none}
   <label>in <input id="sIn" type="range" min="0" max="10" step="0.1" value="6.5"></label>
   <label>out <input id="sOut" type="range" min="0" max="10" step="0.1" value="5.5"></label>
   <label>attack <input id="sAt" type="range" min="0" max="7" step="1" value="3"></label>
-  <label>release <input id="sRe" type="range" min="0" max="7" step="1" value="4"></label>
+  <label>release <input id="sRe" type="range" min="1" max="7" step="1" value="5"></label>
   <div class="note" id="st"></div>
 </div>
 </div>
@@ -297,7 +301,7 @@ const K={
   at :{cx:438,cy:68 ,rS:19,rC:10,sk:"skAt",cp:"cpAt",kn:"knobAt",ptr:"ptrAt",
        big:false,v:Q.has("at")?+Q.get("at"):3, max:7},
   re :{cx:437,cy:166,rS:19,rC:10,sk:"skRe",cp:"cpRe",kn:"knobRe",ptr:"ptrRe",
-       big:false,v:Q.has("re")?+Q.get("re"):4, max:7},
+       big:false,v:Q.has("re")?+Q.get("re"):5, max:7},
 };
 const D2R=Math.PI/180;
 const pt=(cx,cy,r,deg)=>[cx+r*Math.sin(deg*D2R), cy-r*Math.cos(deg*D2R)];
@@ -315,9 +319,9 @@ function dial(id,cx,cy,rT,rN,big){
         ["\u221e",-150],["48",-112.5],["36",-75],["30",-37.5]]){
       const[x,y]=pt(cx,cy,rN,a);h+=`<b style="left:${x}px;top:${y}px">${t}</b>`;}
   }else{
-    for(let a=-150;a<=150;a+=30){const[x,y]=pt(cx,cy,rT,a);
+    for(let a=-135;a<=135;a+=45){const[x,y]=pt(cx,cy,rT,a);
       h+=`<i style="left:${x}px;top:${y}px"></i>`;}
-    for(const[t,a]of[["1",-135],["3",-75],["5",45],["7",135]]){
+    for(const[t,a]of[["1",-135],["3",-45],["5",45],["7",135]]){
       const[x,y]=pt(cx,cy,rN,a);h+=`<b style="left:${x}px;top:${y}px">${t}</b>`;}
   }
   el.innerHTML=h;
@@ -325,11 +329,12 @@ function dial(id,cx,cy,rT,rN,big){
 dial("mkIn",118,116,65,81,true); dial("mkOut",297,116,65,81,true);
 dial("mkAt",438,68,26,33,false); dial("mkRe",437,166,26,33,false);
 
-/* ---------- angulos: sube ANTIHORIO (0/pos bajo a las 5h -> inf/7h) ---------- */
+/* ---------- angulos: grandes suben ANTIHORIO; ATTACK/RELEASE suben HORARIO
+   (1 a las 7h30 -> 7 a las 4h30; OFF del attack = tope antihorario) --------- */
 function ang(k){const g=K[k];
-  if(k==="re"){                      /* release: OFF (-45) .. 7 (+150) */
-    return -45+(150+45)*(g.v/7);}
-  return 150-300*(g.v/g.max);}       /* grandes y attack: CCW = sube    */
+  if(k==="at") return g.v<1 ? -160 : -135+45*(g.v-1);   /* 0=OFF .. 7 */
+  if(k==="re") return -135+45*(Math.max(1,g.v)-1);      /* 1..7, sin OFF */
+  return 150-300*(g.v/g.max);}                          /* grandes: CCW */
 function setPtr(k){const g=K[k];const e=document.getElementById(g.ptr);
   const len=g.rS-3;
   e.style.height=len+"px";
@@ -346,7 +351,7 @@ function dragify(key){
   el.addEventListener("pointermove",e=>{if(!el.hasPointerCapture(e.pointerId))return;
     let v=v0+(y0-e.clientY)*K[key].max/220;
     if(K[key].max===7) v=Math.round(v);
-    K[key].v=Math.max(0,Math.min(K[key].max,v));
+    K[key].v=Math.max(key==="re"?1:0,Math.min(K[key].max,v));
     setPtr(key);sync();});
 }
 ["in","out","at","re"].forEach(dragify);
@@ -381,13 +386,14 @@ function arcD(r,a0,a1){const[x0,y0]=pt(PIV[0],PIV[1],r,a0),[x1,y1]=pt(PIV[0],PIV
   // 80 100" bajo el arco; rombo UA abajo-centro. Pivot abajo-centro.
   const VU=[[-20,-50],["-10",-33],["-7",-24],["-5",-17],["-3",-11],["-1",-6],
             ["0",0],["+1",15],["+2",26],["+3",36]];
-  const GA=[-37,-22.4,-7.8,6.8,21.2,36.6,40];      // GR 0..100 (+40 tope aguja)
   let h=`<path d="${arcD(62,-50,40)}" stroke="#5a1f10" stroke-width="0.8" fill="none"/>`;
   h+=`<path d="${arcD(67,13,38)}" stroke="#b3281c" stroke-width="5" fill="none" opacity=".9"/>`;
   for(const[,a]of VU){const[x0,y0]=pt(PIV[0],PIV[1],63,a),[x1,y1]=pt(PIV[0],PIV[1],56,a);
     h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#5a1f10" stroke-width="1.2"/>`;}
-  for(let i=0;i<=10;i++){const a=-37+77*i/10;
-    const[x0,y0]=pt(PIV[0],PIV[1],48,a),[x1,y1]=pt(PIV[0],PIV[1],i%2?44:45,a);
+  // marcas GR 0..100 en la mitad IZQUIERDA del arco (comparte trazos con el
+  // VU): la aguja de GR descansa abajo-izq (0 dB) y crece hacia el centro
+  for(let i=0;i<=10;i++){const a=-52+5.2*i;
+    const[x0,y0]=pt(PIV[0],PIV[1],54,a),[x1,y1]=pt(PIV[0],PIV[1],i%2?50:49,a);
     h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#5a1f10" stroke-width="${i%2?0.6:1}"/>`;}
   /* rombo UA dentro del cristal, abajo-centro */
   h+=`<path d="M90 58 L97 65 L90 72 L83 65 Z M90 61 L94 65 L90 69 L86 65 Z" fill="none" stroke="#5a1f10" stroke-width="0.7"/>`;
@@ -397,19 +403,19 @@ function arcD(r,a0,a1){const[x0,y0]=pt(PIV[0],PIV[1],r,a0),[x1,y1]=pt(PIV[0],PIV
   g+=T(26,10,"VU","",""); g+=T(154,10,"VU","red","");
   for(const[v,a]of VU){const[x,y]=pt(PIV[0],PIV[1],52,a);
     g+=T(x,y-3,""+v,v[0]==="+"?"red":"","7px");}
-  const GRT=["0","20","40","60","80","100"];
-  for(let i=0;i<6;i++){const[x,y]=pt(PIV[0],PIV[1],37,GA[i]);
-    g+=T(x,y+3,GRT[i],"","7px");}
+  // fila GR impresa como recta horizontal bajo el arco (igual que el cristal)
+  const GRT=[["0",14],["20",26],["40",40],["60",54],["80",68],["100",88]];
+  for(const[t,x]of GRT) g+=T(x,33,t,"","7px");
   document.getElementById("glass").insertAdjacentHTML("beforeend",g);
 })();
 
 /* ---------- aguja ---------- */
 let lvl=Q.has("lvl")?+Q.get("lvl"):-6, gr=Q.has("gr")?+Q.get("gr"):3;
 function needleAng(){
-  if(mode===3) return -50;                        // OFF: reposo a la izquierda
-  if(mode===0) return -37+(40+37)*Math.min(gr,10)/10;  // GR: 0..100 -> -37..+40
+  if(mode===3) return -50;                        // OFF (apagado): reposo izq.
+  if(mode===0) return Math.min(4,-50+50*Math.min(gr,10)/10); // GR 0..10dB -> -50..0
   const ref = mode===1?-8:-4, v=lvl-ref;          // VU: no-lineal aproximado
-  return v<=0 ? Math.max(-50,-50*(v/-20)) : Math.min(40,12*v); // -20->-50, 0->0, +3->+36
+  return v<=0 ? Math.max(-50,-50*(v/-20)) : Math.min(36,12*v); // -20->-50, 0->0, +3->+36
 }
 function sync(){
   document.getElementById("needle").style.transform=

@@ -18,12 +18,16 @@ reproducibles; mover a `tools/` si siguen usando). Imágenes en `docs/ref/`.
   - Escala INPUT/OUTPUT: cifras 24 arriba, 18/12/6 a la derecha (abajo→
     5 h), ∞ y 0 abajo (∞ izq, 0 dcha), 48/36/30 a la izquierda. Secuencia
     MONÓTONA solo en sentido ANTIHORARIO: 0 (5 h) → 6 → 12 → 18 → 24 (12 h)
-    → 30 → 36 → 48 → ∞ (7 h). Barrido ~300°, hueco abajo. (Confirmar en
-    fase 2 con manual UA: lore 1176 = girar antihorario sube.)
+    → 30 → 36 → 48 → ∞ (7 h). Barrido ~300°, hueco abajo. Resuelto fase 2:
+    la serigrafía manda (los números crecen antihorario); la prosa de los
+    manuales UA dice "clockwise" — contradicción documentada en
+    docs/RESEARCH.md §2.
   - **ATTACK** centro (0.498, 0.31); **RELEASE** (0.497, 0.755). Copa Ø≈32 px
-    (0.16·H). Cifras 1/3/5/7 en 4 esquinas (1 abajo-izq, 3 arriba-izq,
-    5 arriba-cha, 7 abajo-cha); «OFF» entre las dos perillas (0.485, 0.50),
-    pegado bajo ATTACK. Rótulos ATTACK (0.497, 0.10) y RELEASE (0.497, 0.93).
+    (0.16·H). Cifras 1/3/5/7 en 4 esquinas (1 a las 7h30, 3 a las 10h30, 5 a
+    las 1h30, 7 a las 4h30) — **suben HORARIO** (opuesto a las grandes);
+    trazos cada 45° entre −135° y +135°. «OFF» (0.485, 0.50) pegado bajo
+    ATTACK: **el OFF es SOLO del ATTACK** (confirmado fase 2: MANUAL Step 6 y
+    zoom foto; RELEASE no tiene OFF, rango 50 ms–1.1 s). Rótulos ATTACK (0.497, 0.10) y RELEASE (0.497, 0.93).
   - **RATIO**: rótulo (0.535, 0.17); cifras 20/12/8/4 a la izquierda de la
     columna de basculantes (x≈0.547; y 0.22/0.39/0.57/0.75); basculantes en
     columna x≈0.585, alto cada uno ≈0.15·H, ancho ≈0.037·W.

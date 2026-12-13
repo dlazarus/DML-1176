@@ -147,9 +147,12 @@ body{font-family:var(--font)}
 .glass .gtext{position:absolute;color:var(--ink);font-weight:700;
   transform:translate(-50%,-50%);white-space:nowrap}
 .glass .gtext.red{color:var(--red)}
-.needle{position:absolute;left:50%;bottom:48px;width:2.2px;   /* pivote del dibujo: (88.7,83.6) en el cristal 178x132 */
+.needle{position:absolute;left:50%;bottom:48px;width:3.2px;   /* pivote (89,84); largo 74: en reposo la
+   punta llega a la marca -20 (arco r=73.7). Punta afilada: trapecio por
+   clip-path, de 3.2px en el cubo a ~0.6px en la punta */
   background:#1d1208;transform-origin:50% 100%;transform:translateX(-50%) rotate(0deg);
-  transition:transform .18s ease;border-radius:1px;
+  transition:transform .18s ease;
+  clip-path:polygon(47% 0,53% 0,100% 100%,0 100%);
   box-shadow:0 0 3px rgba(40,15,0,.5)}
 .pivothub{position:absolute;left:50%;bottom:41px;width:14px;height:14px;border-radius:50%;  /* centro en el pivote del dibujo (89,84) */
   transform:translateX(-50%);background:radial-gradient(circle at 40% 35%,#5a4a35,#1a120a 80%)}
@@ -223,7 +226,7 @@ body.plate #rig{display:none}
     <div class="glass" id="glass" style="left:8px;top:8px;width:178px;height:132px">
       <div class="face"></div>
       <svg id="mvs" width="178" height="132" viewBox="0 0 178 132"></svg>
-      <div class="needle" id="needle" style="height:60px"></div>
+      <div class="needle" id="needle" style="height:74px"></div>
       <div class="pivothub"></div>
     </div>
   </div>
@@ -398,7 +401,10 @@ const AL=-52.4, AR=52.4;
 const MAJ=[[-48.7,"\u221220",0],[-38.9,"\u221210",0],[-28.9,"\u22127",0],
   [-19.1,"\u22125",0],[-7.1,"\u22123",0],[7.1,"\u22121",0],[19.1,"0",0],
   [28.9,"+1",1],[38.9,"+2",1],[48.7,"+3",1]];
-const RLAB={48.7:87.0,38.9:82.0,28.9:78.0,19.1:76.0,7.1:74.5};
+/* radios de cifra calibrados al arco aplanado: hueco cifra/punta-de-tick
+   ~7.5px en TODA la fila (el arco aplanado se aleja del pivote hacia los
+   extremos: rArc 51..74; con radios fijos el centro quedaba separado) */
+const RLAB={48.7:87.0,38.9:79.0,28.9:74.5,19.1:71.0,7.1:68.5};
 /* menores en los puntos medios entre mayores; el -2 EXACTAMENTE centrado
    entre -1 y -3 => angulo 0 (spec v33) */
 const MINR=[-43.8,-33.9,-24.0,-13.1,0,13.1,24.0,33.9,43.8];
@@ -417,13 +423,16 @@ const GRT=["0","20","40","60","80","100"];
   for(let i=0;i<=48;i++){const[x,y]=pt(PVX,PVY,rArc(AL+(AR-AL)*i/48),AL+(AR-AL)*i/48);
     d+=` ${x.toFixed(1)} ${y.toFixed(1)}`;}
   let h=`<path d="${d}" stroke="#5a1f10" stroke-width="1.1" fill="none"/>`;
-  /* banda roja: 0 (19.1) a +3 (48.7) sobre el arco */
-  d="M";
-  /* banda: como la foto — gruesa (~11px vidrio), desde casi la linea del arco
-     hacia fuera (centro r+5.5, cubre las 6..11), ticks impresos ENCIMA */
-  for(let i=0;i<=24;i++){const a=19.1+(48.7-19.1)*i/24;const[x,y]=pt(PVX,PVY,rArc(a)+5.5,a);
-    d+=` ${x.toFixed(1)} ${y.toFixed(1)}`;}
-  h+=`<path d="${d}" stroke="#b3281c" stroke-width="11" fill="none" stroke-linejoin="round"/>`;
+  /* banda roja: POLIGONO del 0 al +3 sobre el arco (gruesa ~11px, de la
+     linea hacia fuera). Especifico v37: los bordes de corte son RADIALES,
+     asi el borde derecho coincide con la inclinacion del tick +3 (y el
+     izquierdo con el del 0). Con stroke el borde era tangencial. */
+  let po="",pi="";
+  for(let i=0;i<=24;i++){const a=19.1+(48.7-19.1)*i/24;
+    const[x,y]=pt(PVX,PVY,rArc(a)+11,a);po+=(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1);}
+  for(let i=24;i>=0;i--){const a=19.1+(48.7-19.1)*i/24;
+    const[x,y]=pt(PVX,PVY,rArc(a),a);pi+="L"+x.toFixed(1)+" "+y.toFixed(1);}
+  h+=`<path d="${po}${pi}Z" fill="#b3281c"/>`;
   /* ticks mayores radiales, del arco hacia las cifras (oscuros sobre la banda) */
   for(const[a,t,red]of MAJ){
     const[x0,y0]=pt(PVX,PVY,rArc(a)-0.8,a),[x1,y1]=pt(PVX,PVY,rArc(a)+9.5,a);

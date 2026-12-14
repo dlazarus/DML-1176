@@ -12,10 +12,9 @@ struct UiSink {
 };
 
 // Pinta la interfaz completa sobre cualquier cairo_t, en UNIDADES DE DISENO
-// (panel 1080x200): el llamador aplica la escala. `tip` (nullptr = sin
-// tooltip) dibuja el texto de valor flotante del widget bajo el raton.
-void paint_ui(cairo_t *cr, const double v[P_N], double vuDb, double grDb,
-              const char *tip, double tipx, double tipy);
+// (panel 1080x200): el llamador aplica la escala. Sin tooltips (eliminados
+// 14-dic por decision del usuario).
+void paint_ui(cairo_t *cr, const double v[P_N], double vuDb, double grDb);
 
 // Editor X11 (ventana propia, incrustada por reparent como hacen
 // Bitwig/REAPER con CLAP_WINDOW_API_X11). Metodo: docs/GUI-METHOD.md.

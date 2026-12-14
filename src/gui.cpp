@@ -2,7 +2,7 @@
 // DML-1176 — GUI hibrida (metodo en docs/GUI-METHOD.md):
 //   * placa de fondo = PNG exportada del mockup CONGELADO v47
 //     (src/assets/plate.png 2x, incrustada via build/plate_png.h por CMake);
-//   * lo dinamico (punteros, roquers, aguja del VU, tooltips)
+//   * lo dinamico (punteros, roquers, aguja del VU) — sin tooltips (14-dic)
 //     se pinta en vector con los colores de src/theme.h y la geometria de
 //     src/layout.h.
 // Editor X11 con doble buffer y coalescedo de motions (mismo patron que
@@ -199,48 +199,16 @@ void drawNeedle(cairo_t *cr, double aDeg) {
   cairo_restore(cr);
 }
 
-// ---- tooltip de valor (texto flotante bajo el raton) ----
-void drawTip(cairo_t *cr, const char *tip, double x, double y) {
-  cairo_select_font_face(cr, "Sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
-  cairo_set_font_size(cr, 13);
-  cairo_text_extents_t te; cairo_text_extents(cr, tip, &te);
-  double bx = x + 14, by = y - 10, w = te.width + 14, h = 22;
-  if (bx + w > DESIGN_W - 4) bx = x - 14 - w;
-  setColA(cr, (Col){0.04, 0.04, 0.05}, 0.92);
-  rrect(cr, bx, by, w, h, 4); cairo_fill(cr);
-  setColA(cr, (Col){1, 1, 1}, 0.18);
-  cairo_set_line_width(cr, 1);
-  rrect(cr, bx, by, w, h, 4); cairo_stroke(cr);
-  text(cr, tip, bx + 7, by + 16, 13, colOf(C_SCR));
-}
-
-// Texto de valor de cada widget (hover). indices de KNOBS/ROCKS de layout.h.
-const char *widgetTip(char buf[48], const double *v, int kind, int idx) {
-  static const char *METER_LBL[4] = {"GR", "+8", "+4", "OFF"};
-  static const int RATIO_LBL[4] = {20, 12, 8, 4};   // orden ROCKS[0..3] arriba-abajo
-  if (kind == 0) {                       // perilla
-    int pid = KNOBS[idx].param;
-    double val = v[pid];
-    if (pid == P_ATTACK || pid == P_RELEASE)
-      snprintf(buf, 48, "%s: %d", pid == P_ATTACK ? "ATTACK" : "RELEASE",
-               (int)(val + 0.5));
-    else
-      snprintf(buf, 48, "%s: %.1f", pid == P_INPUT ? "INPUT" : "OUTPUT", val);
-  } else if (kind == 1) {                // rocker
-    if (ROCKS[idx].param == P_METER)
-      snprintf(buf, 48, "METER: %s", METER_LBL[idx - 4]);
-    else
-      snprintf(buf, 48, "RATIO %d: %s", RATIO_LBL[idx],
-               v[ROCKS[idx].param] > 0.5 ? "pulsado" : "fuera");
-  }
-  return buf;
-}
+// (Los TOOLTIPS de valor se ELIMINARON 14-dic por decision del usuario: "no
+//  los he pedido". El frontal del aparato tampoco lleva superposiciones; los
+//  valores se leen de las serigrafias y del puntero. Lo que habia aqui: un
+//  drawTip() de caja flotante + widgetTip() con el texto por widget, activados
+//  por hover. Volverian aqui si algun dia se quisieran.)
 
 } // namespace
 
 // pinta en UNIDADES DE DISENO (1080x200): el llamador aplica la escala
-void paint_ui(cairo_t *cr, const double v[P_N], double vuDb, double grDb,
-              const char *tip, double tipx, double tipy) {
+void paint_ui(cairo_t *cr, const double v[P_N], double vuDb, double grDb) {
   cairo_surface_t *plate = plate_surface();
   if (plate) {
     cairo_save(cr);
@@ -268,7 +236,6 @@ void paint_ui(cairo_t *cr, const double v[P_N], double vuDb, double grDb,
   // aguja del medidor
   drawNeedle(cr, needleAngle((int)(v[P_METER] + 0.5), vuDb, grDb));
 
-  if (tip && *tip) drawTip(cr, tip, tipx, tipy);
 }
 
 // ---------------------------------------------------------------------------
@@ -282,7 +249,7 @@ extern "C" EXPORT int dml1176_render_png(const char *path, const double *v) {
   double vu = v ? v[P_VU] : 0.0, gr = v ? v[P_GR] : 0.0;
   cairo_surface_t *s = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, (int)DESIGN_W, (int)DESIGN_H);
   cairo_t *cr = cairo_create(s);
-  paint_ui(cr, vals, vu, gr, nullptr, 0, 0);
+  paint_ui(cr, vals, vu, gr);
   cairo_destroy(cr);
   int st = cairo_surface_write_to_png(s, path);
   cairo_surface_destroy(s);
@@ -310,7 +277,7 @@ struct Editor::Impl {
   int lastPressKnob = -1;
   bool needPaint = false;
   long long lastPaintMs = 0;
-  bool hoverOn = false; double mouseX = 0, mouseY = 0;   // unidades de diseno
+  // (hover/tooltip fuera 14-dic: sin decision del usuario no hay texto flotante)
 
   double val(int i) { return sink->value(i); }
   void setVal(int i, double v) {
@@ -348,21 +315,10 @@ struct Editor::Impl {
     for (int i = 0; i < P_N; ++i) v[i] = val(i);
     double vu = sink->meterVu(), gr = sink->meterGr();
 
-    // tooltip del widget bajo el raton (texto de valor opcional)
-    char tip[48] = ""; double tx = 0, ty = 0;
-    if (hoverOn) {
-      int k = hitKnob(mouseX, mouseY);
-      if (k >= 0) widgetTip(tip, v, 0, k), tx = mouseX, ty = mouseY;
-      else {
-        int r = hitRock(mouseX, mouseY);
-        if (r >= 0) widgetTip(tip, v, 1, r), tx = mouseX, ty = mouseY;
-      }
-    }
-
     XLockDisplay(dpy);
     cairo_t *cb = cairo_create(buf);
     cairo_scale(cb, UI_SCALE, UI_SCALE);
-    paint_ui(cb, v, vu, gr, *tip ? tip : nullptr, tx, ty);
+    paint_ui(cb, v, vu, gr);
     cairo_destroy(cb);
     cairo_surface_flush(buf);
     cairo_t *cw = cairo_create(surf);
@@ -440,8 +396,7 @@ struct Editor::Impl {
 
   void onMotion(double x, double y) {
     x /= UI_SCALE; y /= UI_SCALE;
-    mouseX = x; mouseY = y; hoverOn = true;
-    if (dragKnob < 0) { needPaint = true; return; }   // hover -> tooltip
+    if (dragKnob < 0) return;   // sin hover: el raton quieto NO repinta
     int pid = KNOBS[dragKnob].param;
     double s = KNOBS[dragKnob].big ? -1 : 1;
     double range = dml_max(pid) - dml_min(pid);
@@ -489,7 +444,6 @@ struct Editor::Impl {
             }
             break;
           case LeaveNotify:
-            hoverOn = false; repaint = true;
             break;
           case ConfigureNotify:
             repaint = true;

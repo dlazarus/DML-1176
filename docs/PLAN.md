@@ -112,7 +112,8 @@ parámetro CLAP expone el índice del dial (fe del frontal), no dB.
       embed vía `tools/embed.py`), `src/theme.h` transcrita de los tokens CSS,
       `src/layout.h` en unidades de diseño del mockup, `DML_VERSION` en placa.
 - [x] 10. `src/gui.cpp` X11/Cairo: knobs con puntero, botones ratio
-      iluminados, aguja VU animada, textos de valor al pasar el ratón.
+      iluminados, aguja VU animada, textos de valor al pasar el ratón
+      (los textos/hover se ELIMINARON 14-dic por decisión del usuario).
       Mini‑host renderiza `gui_default.png`/`gui_preview.png`; A/B contra la
       captura del mockup congelado (diff medio 1.95).
 

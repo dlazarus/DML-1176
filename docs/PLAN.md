@@ -102,6 +102,22 @@
 > tooltip; en el DSP fuera `atkOff` (sin compresión = máscara de roquers 0);
 > tests que usaban OFF para aislar el trafo usan ahora ratio 0; la placa se
 > RE-EXPORTÓ sin la serigrafía OFF (v48 del mockup, chromium).
+>
+> **15-dic-2026 — SPEC de ataque CLAVADA (20 µs dial 7 / 800 µs dial 1)**,
+> criterio tau del 63,2% medido sobre la CV con tono arrancando EN EL PICO
+> (sonda `tau63r`; la sonda con tono desde 0 enmascara con el cuarto de
+> periodo). Topología del aparato: rectificador rápido (DML_ENVCH 20 µs) +
+> RAMA DE ATAQUE en la CV (RC del pote attack): `dl *= kAtk` solo subiendo.
+> El lazo divide el tau de la CV por ~3.3–4.0 (rodilla suave, NO 1+k) y se
+> compensa con DML_ATKLK=4: medido r4 = 20/125/790 µs (dials 7/4/1); r20 +21%
+> (fidel a "lower ratios maintain the fastest attack" [PLUGIN]); all-in 2.5x.
+> Antes del fix: dial 1 = 310 µs (demasiado rápido, queja del usuario) y con
+> el slew antiguo todos los dials ~330 µs. check dsp_test 8b (ahora con tono
+> desde el pico) ata la spec: at7 en 10..35 µs, at1 en 0.55..1.15 ms.
+> Efectos colaterales medidos: DML_ALLINTHD subio 3→4 (la THD all-in perdeuia
+> la modulacion intra-ciclo del lazo viejo; con 4 queda ~11.6% a 100 Hz);
+> probe_times corregido (gfin era el ultimo bloque = fase aleatoria en graves;
+> ahora MAX-hold, y el arranque del tono usaba tiempo de fin de bloque).
 
 Reglas de mapeo mando→modelo: se fijarán en fase 4/5 desde
 `docs/SCHEMATIC-NOTES.md` (índices del dial no son dB [PLUGIN "Input"]); el

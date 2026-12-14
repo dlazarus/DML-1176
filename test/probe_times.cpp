@@ -27,12 +27,21 @@ static double grRiseMs(const double p[P_N], double amp, double freq, double t0) 
     for (unsigned b = 0; b < nb; ++b) {
       double t = (b + 1) * (double)N / FS;
       for (unsigned i = 0; i < N; ++i) {
-        double a = (t + (double)i / FS > t0) ? amp : 0.0;
+        // 15-dic: tiempo ABSOLUTO de la muestra (b*N+i)/FS. Antes se usaba
+        // "t + i/FS" (t = fin de bloque): el tono arrancaba 1 bloque tarde y
+        // con offset de amplitud (a 50 Hz, sin != 0) -> demanda inicial enorme
+        // y t90 de 50 Hz falsamente rapidos (0.8 ms) al cambiar la topologia
+        // de ataque (la sonda, no el modelo)
+        double a = ((double)(b * N + i) / FS > t0) ? amp : 0.0;
         iL[i] = a * std::sin(ph); ph += 2 * M_PI * freq / FS;
       }
       d.process(inp, outp, N, 2, p);
       if (pass == 1) { if (t > t0 && gfin > 0.5 && d.grDb() >= 0.9 * gfin && t90 < 0) t90 = (t - t0) * 1e3; }
-      else if (t >= t0 + 1.5) gfin = d.grDb();
+      // 15-dic: gfin = MAX-hold sobre una ventana, NO el ultimo bloque: en
+      // graves la CV oscila intra-ciclo (la GR se suelta entre picos) y el
+      // valor del ultimo bloque cae en fase aleatoria -> t90 falsos de 0.8 ms
+      // (leccion del fix de ataque: la sonda, no el modelo)
+      else if (t >= t0 + 1.0 && t <= t0 + 1.5) gfin = std::max(gfin, d.grDb());
     }
   }
   return t90 < 0 ? 9999.0 : t90;

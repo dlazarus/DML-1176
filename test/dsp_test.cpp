@@ -252,7 +252,10 @@ int main() {
       double gfin = 0, t63 = -1, gPrev = 0, tPrev = 0, ph = 0;
       const double t0 = 0.05;
       for (int pass = 0; pass < 2; ++pass) {
-        d.reset(); t63 = -1; gPrev = 0; tPrev = 0; ph = 0;
+        d.reset(); t63 = -1; gPrev = 0; tPrev = 0; ph = M_PI / 2.0;
+        // 15-dic: el tono ARRANCA EN EL PICO: la demanda del lazo existe desde
+        // el primer sample y el tau63 mide la CV sin la rampa del cuarto de
+        // periodo (a 1 kHz esa rampa son 250 us y enmascaraba por completo).
         if (pass == 0) gfin = 0;   // OJO: gfin NO se resetea en la 1 (la 0 lo
                                    // fija; si no, gfin>0.5 muere y t63=9999)
         for (unsigned n = 0; n < (unsigned)(1.2 * FS); ++n) {
@@ -271,11 +274,14 @@ int main() {
       return t63 < 0 ? 9999.0 : t63 * 1e6;
     };
     double t7 = tau63Us(7), t4 = tau63Us(4), t1 = tau63Us(1);
-    printf("    (tau63 CV @1kHz: at7=%.0f us, at4=%.0f us, at1=%.0f us; spec dial7=20, dial1=800)\n",
+    printf("    (tau63 CV @1kHz: at7=%.0f us, at4=%.0f us, at1=%.0f us; spec 20/126/800)\n",
            t7, t4, t1);
-    // el lazo se come ~(1+k)=5.1 del tau del detector: 20 us spec -> ~60 us
-    CHECK(t7 < 150.0, "at=7: tau63 < 150 us (spec 20 us / lazo ~5x)");
-    CHECK(t1 > 2.0 * t7, "ATTACK DIFERENCIA el ataque (at1 > 2x at7) [bug slew 15-dic]");
+    // 15-dic: SPEC CLAVADA (objetivo explicito del usuario): la topologia CV
+    // RC + escalado DML_ATKLK hace que el tau63 MEDIDO sea el tau del frontal
+    // (20 us dial 7, 800 us dial 1). Margenes holgados pero atan spec: si un
+    // cambio mueve el ataque >40% en los extremos, salta.
+    CHECK(t7 > 10.0 && t7 < 35.0, "at=7: tau63 en 10..35 us (spec 20 us)");
+    CHECK(t1 > 550.0 && t1 < 1150.0, "at=1: tau63 en 0.55..1.15 ms (spec 800 us) [queja 15-dic: era demasiado rapido]");
     CHECK(t4 > t7 && t1 > t4, "tau63 monotono con el dial (7<4<1)");
   }
 

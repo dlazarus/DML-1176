@@ -6,7 +6,7 @@
 // La placa exportada lleva grabado "v0.1.0" (mockup v47 + regrabado 14-dic, esquina inferior
 // derecha): si se hace bump, regrabar el mockup y re-exportar
 // (tools/export_plate.sh).
-#define DML_VERSION "0.1.0"
+#define DML_VERSION "0.2.0"
 
 // ---------------------------------------------------------------------------
 // Layout compartido (dibujo, hit-test del raton y render PNG del test).

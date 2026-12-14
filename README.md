@@ -14,12 +14,16 @@ para **Linux (x86‑64)**: un compresor/limitador inspirado en el clásico
 **Universal Audio 1176LN** (el negro, *Limiting Amplifier*), escrito en C++17
 con Cairo y X11 sin ningún framework.
 
-> **Estado: v0.1.0 — primera publicación (preview).** Es 0.1.0 y no 1.0 a
-> propósito: quedan pendientes el ajuste de gusto que irá saliendo con el uso
-> real en mezclas y rematar la calibración de niveles a oreja (el mapa de mandos
-> y las anclas absolutas ya están clavados a spec —ver «Niveles»—).
-> Cerrado ya: el **vúmetro**, que estaba mal (ver abajo, «Medidor ajustado a
-> norma»); el smoke del flush (lectura de parámetros con el transporte parado)
+> **Estado: v0.2.0.** Cerrado en esta versión: el **vúmetro** —que en la 0.1.0
+> estaba mal—, ahora ajustado a norma **IEC 60268-17** y fiel al aparato (ver
+> abajo, «Medidor ajustado a norma»), con el **cero alineado con el tono de
+> prueba** (`0 VU` = −18 dBFS); los **mandos de nivel** calibrados a spec (INPUT
+> hasta +27,5 dB de drive, OUTPUT hasta +18 dB, techo del limiter a 0 dBFS y
+> suelo del INPUT al mínimo, ver «Niveles»); y los **botones de ratio**, donde
+> pulsar dos o más activa directamente el `all buttons in`.
+> Seguimos sin 1.0 a propósito: solo queda el **ajuste de gusto** que irá
+> saliendo con el uso real en mezclas.
+> Cerrado ya: el smoke del flush (lectura de parámetros con el transporte parado)
 > **PASADO en REAPER 7.84** el 14-dic (ver `test/test-reaper-dml1176.rpp`
 > y `test/smoke_flush.lua`); y la calibración temporal:
 > ataque y release clavados a spec con criterio tau-63,2 % medido sobre la propia GR: **ATAQUE**

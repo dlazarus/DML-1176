@@ -1,0 +1,88 @@
+# Cambios — DML 1176
+
+Versionado 0.x: la **1.0** llegará cuando el ajuste de gusto con uso real en
+mezclas esté cerrado. Cada entrada resume lo que **se oye** y lo que **se ve**;
+las fuentes y las mediciones están en `docs/RESEARCH.md`, `docs/VU-BALLISTICS.md`
+y `docs/PLAN.md`.
+
+## v0.2.0 — 16-dic-2026
+
+Medidor, niveles y botones de ratio. **El lazo de compresión no se ha tocado**:
+las tablas de ataque/release y los ratios por botón siguen ancladas a las mismas
+mediciones, con los mismos anclajes de tiempo (arranque 43 ms / caída 526 ms).
+Cambian el medidor, la rama de niveles y la interacción de los roquers.
+
+### Vúmetro: ajustado a norma y fiel al aparato
+
+En 0.1.0 el medidor estaba mal (balística de primera generación, factor de forma
+de −0,92 dB y **GR invertida**, subiendo con la compresión). Ahora:
+
+- **Balística de ballistómetro de 300 ms** (norma **IEC 60268-17**, también
+  IEEE 152-1991 y ASA C16.5): subida al 99 % en **308 ms** (norma: 300),
+  **overshoot 1,11 %** (norma: 1–1,5 %), integración de la lectura **182 ms**
+  (norma: 175 ±5 %). Con el previous estaba en 195 ms y 3,55 %.
+- **La GR ha invertido el sentido**: ahora **baja desde 0 VU**, 1 dB de
+  reducción = 1 división de VU, como el medidor único del aparato
+  [manual UREI 4.6]. Con el previous subía, que era el fallo que se notaba.
+- **Zona muerta del rectificador** replicada: cerca de −20 dB de 0 VU la aguja
+  cae 1,9 dB de más [manual UREI 4.6].
+- **Calibración**: `0 VU` = +4 dBm en modo `+4` y +8 dBm en modo `+8`
+  [manual UREI 3.3.1], planitud **0,06 dB** de 35 Hz a 10 kHz.
+- **El cero se alinea con el tono de prueba**: una senoidal a **−18 dBFS**
+  (nivel tal como lo da la DAW) pone la aguja en `0 VU`. La aguja y el parámetro
+  `VU` (dBu) leen +3,01 dB sobre el RMS verdadero; para medir niveles de verdad
+  sigue estando el RMS interno. Reversible con `DML_VUREF=-21`.
+- Lecturas de la placa: el techo del limiter (ancla física +3,7 dBu, la de las
+  curvas Urei de 1972 y 1989) se lee ≈ **+2,7 VU**, y con tu tono de referencia
+  el parámetro `VU` marca **+4,0 dBu**.
+- El parámetro `GR` (automatizable) sigue siendo **reducción de ganancia real**
+  en dB: la inversión es solo de la aguja.
+
+### Mandos de nivel y anclas absolutas
+
+- **INPUT** recorre **+27,5 dB** sobre la posición «24» (unity) hasta el tope:
+  5,5 dB por division, derivado de la ganancia interna de 45 dB ±1 y de que la
+  salida saca +22 dBm con ≤0,5 % THD [manual UREI, Specifications].
+- **OUTPUT** recorre **+18 dB** (3,6 dB por division), de +4 dBm en «24» a
+  **+22 dBm** en el tope; el tope corresponde a **0 dBFS** (+22 dBu).
+- **Suelo del INPUT**: al mínimo **no enmudece**, corta ~48 dB (experiencia del
+  usuario: «baja unos 45 a 50 dB»), como el atenuador pasivo del aparato. El
+  OUTPUT sí llega a −∞.
+- **Techo del limiter** anclado a la curva Urei: empieza a comprimir desde el
+  **0,983 de la perilla de INPUT** (−0,3 VU de lectura) y a partir de ahí el
+  techo se mantiene plano.
+- Consecuencia audible respecto a 0.1.0: **a igual posición de mandos se
+  comprime unos 5 dB menos**, porque el mapa de mandos ahora sigue al aparato.
+  Para recuperar un ajuste viejo, sube el INPUT ~1 división.
+- Reversible sin recompilar: `DML_INGAIN`, `DML_OUTGAIN`, `DML_INFLOOR`,
+  `DML_THR`, `DML_OUTSAT` / `DML_OUTSATN`.
+
+### Botones de ratio: dos o más = `all buttons in`
+
+- Clic normal = **solo ese** ratio (clic en el único pulsado los suelta todos →
+  sin limitación). **Ctrl-clic / Alt-clic es aditivo**, y **dos o más botones
+  pulsados —sean los que sean— activan el `all buttons in`** marcando los cuatro.
+  Desde ahí, pulsar un botón vuelve al modo normal con ese solo.
+- Medido: `4+20` y `8+12` dan **exactamente** lo mismo que los cuatro
+  (GR 5,65 dB · THD 20,4 % a 100 Hz), y «20 solo» conserva su modo
+  (8,80 dB · 2,7 %). La regla vale también si es el host o la automatización
+  quien deja dos botones pulsados. `DML_SNAPALL=0` recupera el mapa anterior.
+
+### Pruebas
+
+- Batería sin modelo: **8× `RESULTADO: TODO OK`** (`dsp_test` + sondas de
+  respuesta, tiempos, clicks, WAV, **medidor** y **niveles** + mini-host CLAP).
+  Añadidos los checks de balística/calibración/zona muerta del medidor, los de
+  mandos/anclas/curva Urei y el de combinaciones de ratio.
+- **Chirimbolo** (medidor de plugins): `RESULTADO: OK`, con techo a 0 dBFS y
+  sin clicks ni DC.
+- Smoke del `flush()` con el transporte parado: **PASADO en REAPER 7.84**
+  (`test/test-reaper-dml1176.rpp` + `test/smoke_flush.lua`).
+
+## v0.1.0 — 14-dic-2026 (preview)
+
+Primera publicación. Calibración temporal cerrada: ataque 5–816 µs por dial con
+dependencia de frecuencia, release 51 ms → 1,10 s con doble constante (×4 tras
+señal sostenida, *transition time* 120 ms). Ratios 4 / 8 / 12 / 20 y
+`all buttons in`. Pendientes entonces —cerrados en la 0.2.0—: el vúmetro, la
+calibración absoluta de niveles y el mapa de mandos.

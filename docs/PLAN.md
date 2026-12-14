@@ -79,8 +79,8 @@
 
 | id | nombre | rango | default | notas |
 |---|---|---|---|---|
-| 0 | Input | 0..10 | 5.0 | 0…48/∞ impreso (10=∞); 5.0 ≈ "24" = 12 h unity [MANUAL Step5]; **sube horario** (interacción 14-dic; la serigrafía sigue creciendo al levogiro — ver nota); +input ⇒ +umbral+drive+THD [RESEARCH §2] |
-| 1 | Output | 0..10 | 5.0 | make-up solo; no afecta a la compresión [PLUGIN] |
+| 0 | Input | 0..10 | 5.0 | 0…48/∞ impreso (10=∞); 5.0 ≈ "24" = 12 h unity [MANUAL Step5]; **taper log: dial 0 = silencio −∞** [pot «AUDIO TAPER» (Studio Electronics) + «passive attenuator» (2-1176 Manual); hooks DML_INK/DML_OUTK, K=3]; **sube horario** (interacción 14-dic; la serigrafía sigue creciendo al levogiro — ver nota); +input ⇒ +umbral+drive+THD [RESEARCH §2] |
+| 1 | Output | 0..10 | 5.0 | make-up solo; no afecta a la compresión [PLUGIN]; taper log igual (0 = silencio) |
 | 2 | Attack | 1..7 | 4.0 | **sin OFF** (decisión 14-dic; el 0=OFF histórico [MANUAL (3)] queda fuera: sin compresión = sacar los 4 botones); 7=20 µs, 1=800 µs [MANUAL Spec]; sube horario; 1–4 casi indistinguibles [MDPI] |
 | 3 | Release | 1..7 | 4.0 | sin OFF; 7=50 ms, 1=1.1 s [MANUAL Spec]; profesionales usan 5–7 [MDPI Tab3] |
 | 4–7 | Ratio4 / Ratio8 / Ratio12 / Ratio20 | bool | 4=true, resto false | independientes (permiten all-buttons = los 4 true); ratio real ~5.1/8.2/11.5/20.5 medidos [MASON]; umbral y rodilla suben con el ratio [MANUAL/ARP] |

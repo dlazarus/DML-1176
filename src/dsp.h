@@ -70,6 +70,25 @@ namespace dml {
 static inline double db2lin(double db) { return std::pow(10.0, db / 20.0); }
 static inline double lin2db(double v) { return 20.0 * std::log10(v > 1e-9 ? v : 1e-9); }
 
+// Taper "audio" (LOGARITMICO) de los potenciotmetros originales del 1176.
+// Fuentes (14-dic, web):
+//  * [2-1176 Manual, media.uaudio.com/assetlibrary/2] "the 1176 input section
+//    is comprised of an adjustable PASSIVE ATTENUATOR followed by a
+//    transformer" -> al minimo, atenuacion total (silencio).
+//  * [STUDIOELECTRONICS PEC] pot de repuesto del 1176LN: "10K AUDIO TAPER"
+//    -> el taper del componente es logaritmico de fabrica.
+// Mapeo dial 0..10: 5 = unity (12 h, "24" [MANUAL Step5]); medio SUPERIOR
+// igual que antes (lineal en dB, slope perDialUp por dial: la ganancia
+// maxima calibrada NO cambia); medio INFERIOR ley de potencia
+// lin = (v/5)^K, o sea dB = K*20*log10(v/5): la pendiente desde el SILENCIO
+// (-inf en v=0) se concentra en un recorrido corto (K=3: dial 4=-5.8 dB,
+// dial 2=-19 dB, dial 1=-42 dB).
+static inline double audioTaperDb(double v, double perDialUp, double K) {
+  if (v <= 0.0) return -1000.0;                    // -inf: silencio true
+  if (v >= 5.0) return (v - 5.0) * perDialUp;
+  return K * 20.0 * std::log10(v / 5.0);
+}
+
 // softplus con ancho de rodilla W: ~0 y pendiente 0 bajo el umbral, ~x muy
 // por encima; la transicion es la "rodilla progresiva y muy suave" de la
 // Fig.1 de Urei 1989 (RESEARCH §6).
@@ -112,6 +131,8 @@ public:
     // --- hooks de calibracion (getenv una vez; ver RESEARCH §6 y §5) ------
     inDbPerDial_  = calEnv("DML_INGAIN",  2.0, 0.0, 6.0);   // dB por dial INPUT
     outDbPerDial_ = calEnv("DML_OUTGAIN", 2.0, 0.0, 6.0);
+    inK_          = calEnv("DML_INK",     3.0, 1.0, 12.0);  // exponente del taper
+    outK_         = calEnv("DML_OUTK",    3.0, 1.0, 12.0);  // logario (mitad baja)
     thr0_         = calEnv("DML_THR",   -20.0, -60.0, 0.0); // umbral @ratio4 (dBFS)
     thrPerOct_    = calEnv("DML_THROCT",  0.75, 0.0, 12.0); // umbral sube con ratio.
     // OJO (probe_response 18-dic): con 3 dB/oct la GR de r20 quedaba por
@@ -189,9 +210,11 @@ public:
     // plateau de ratio 16.5 [ARP §2.2].
     const bool allin = (mask == 60);
     thr += allin ? allinThr_ : 0.0;
-    // ganancia de entrada: dial 5 = "24" = unity [MANUAL Step 5]
-    const double ginTgt = (p[P_INPUT] - 5.0) * inDbPerDial_;
-    const double goutTgt = (p[P_OUTPUT] - 5.0) * outDbPerDial_;
+    // ganancia por dial: 5 = "24" = 12 h = unity [MANUAL Step 5]; taper log
+    // (pot "AUDIO TAPER" [STUDIOELECTRONICS]; atenuador pasivo [2-1176
+    // Manual]): dial 0 = SILENCIO (-inf), mitad superior como siempre
+    const double ginTgt  = audioTaperDb(p[P_INPUT],  inDbPerDial_,  inK_);
+    const double goutTgt = audioTaperDb(p[P_OUTPUT], outDbPerDial_, outK_);
 
     // --- tiempos por muestra (dependen solo del dial y de fs) --------------
     int atDial = (int)(p[P_ATTACK] + 0.5); if (atDial < 1) atDial = 1;
@@ -416,6 +439,7 @@ private:
   double hpY1L_ = 0.0, hpX1L_ = 0.0, hpY1R_ = 0.0, hpX1R_ = 0.0;
   // calibrables via env (init)
   double inDbPerDial_ = 2.0, outDbPerDial_ = 2.0;
+  double inK_ = 3.0, outK_ = 3.0;   // exponentes del taper log (mitad baja)
   double thr0_ = -20.0, thrPerOct_ = 3.0, kneeW_ = 3.0;
   double atfExp_ = 0.5, atfF0_ = 1000.0;
   double relSlowX_ = 4.0, relTransMs_ = 120.0, multirX_ = 0.0;

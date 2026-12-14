@@ -196,7 +196,8 @@ static clap_process_status AP_process(const clap_plugin_t *p, const clap_process
   // paso 13: P_GR = aguja del medidor (balistica + bias all-in), topada al
   // rango del param; la CV cruda sigue disponible via dsp.grDb() (probes)
   m->values[P_GR].store(dml_clamp(m->dsp.grMeterDb(), 0.0, dml_max(P_GR)));
-  m->values[P_VU].store(m->dsp.vuDb());
+  m->values[P_VU].store(dml_clamp(m->dsp.vuDb(), dml_min(P_VU), dml_max(P_VU)));
+  // (con el taper log, dial 0 = -inf: el param P_VU se topa a su rango -60..12)
   return CLAP_PROCESS_CONTINUE;
 }
 

@@ -407,6 +407,29 @@ int main() {
     CHECK(needle > cv + 5.0, "all-in: aguja GR sesgada hacia maximo");
   }
 
+  // 22a) taper log: INPUT=0 = SILENCIO (el pot original es "AUDIO TAPER"
+  //      [STUDIOELECTRONICS] y el manual describe atenuador pasivo total
+  //      al minimo [2-1176 Manual])
+  {
+    dml::Dsp d; d.init(FS);
+    setDefaults(p); p[P_INPUT] = 0;
+    SigGen sg; sg.amp = 0.5;
+    Res r = run(d, p, sg, 0.5);
+    printf("    (INPUT 0: RMS final %.1f dB)\n", r.rmsEnd);
+    CHECK(r.rmsEnd < -140.0, "INPUT 0: silencio (-inf)");
+    all = all && !r.nan;
+  }
+  // 22b) OUTPUT=0 = silencio (make-up pot, mismo taper)
+  {
+    dml::Dsp d; d.init(FS);
+    setDefaults(p); p[P_OUTPUT] = 0;
+    SigGen sg; sg.amp = 0.5;
+    Res r = run(d, p, sg, 0.5);
+    printf("    (OUTPUT 0: RMS final %.1f dB)\n", r.rmsEnd);
+    CHECK(r.rmsEnd < -140.0, "OUTPUT 0: silencio (-inf)");
+    all = all && !r.nan;
+  }
+
   // 21) balistica VU (aguja de 2º orden en dominio lineal): paso desde
   //     silencio — sube en ~300 ms, sobretiro < 0.8 dB, estabiliza < 0.3 dB.
   {

@@ -186,6 +186,7 @@ public:
     aboveMs_ = 0.0; dDrive_ = 0.0;
     ginSm_ = 0.0; goutSm_ = 0.0;
     vuSm_ = 0.0; vuPos_ = 0.0; vuVel_ = 0.0; grMeter_ = 0.0; gmax_ = 0.0;
+    guardSmp_ = 0; haveP_ = false;
     hpY1L_ = hpX1L_ = hpY1R_ = hpX1R_ = 0.0;
   }
 
@@ -200,6 +201,19 @@ public:
   // procesa un bloque. p = params P_N del plugin (dials).
   void process(const double *const *in, double *const *out,
                unsigned n, int nch, const double *p) {
+    // guardia anti-click: cualquier param que cambie abre una ventana de
+    // 2 ms donde el slew limita tambien la SUBIDA de la CV (ver abajo)
+    {
+      bool pchg = !haveP_;
+      for (int i = 0; i < P_N; ++i) {
+        if (dml_is_read(i)) continue;   // P_GR/P_VU bailan cada bloque: NO
+                                        // abren guardia (son lecturas, no
+                                        // controles; ver params.h)
+        if (p[i] != lastP_[i]) { pchg = true; lastP_[i] = p[i]; }
+      }
+      if (!haveP_) { for (int i = 0; i < P_N; ++i) lastP_[i] = p[i]; haveP_ = true; }
+      if (pchg) guardSmp_ = (int)(2.0e-3 * fs_);
+    }
     const int mask = dml_ratio_mask(p);
     const double eff = effRatio(mask, multirX_);
     // umbral: sube con el ratio [MANUAL (5)]: thr0 + THROCT*log2(eff/eff4)
@@ -329,19 +343,30 @@ public:
       if (mask == 0) gtl = gtr = 0.0;   // sin botones dentro: sin GR (color)
       if (gtl < 0.0) gtl = 0.0; if (gtl > 40.0) gtl = 40.0;
       if (gtr < 0.0) gtr = 0.0; if (gtr > 40.0) gtr = 40.0;
-      // INERCIA DE LA CV (paso 14): el lazo de arriba es algebraico, pero el
-      // bus CV del aparato (condensador) no puede saltar. Sin esta pantalla,
-      // girar INPUT/RATIO/ATTACK en caliente da salto de ganancia de golpe
-      // (probe_clicks lo mide: INPUT 10->0 saltaba 0.66 vs natural 0.07).
-      // SLEW-LIMITER, no LPF: un LPF meteria retardo en el lazo y con k alto
-      // el lazo SOBREPASARIA (dsp_test at1 se puso al nivel de at7 con el
-      // LPF). El cap no toca ataques legitimos (at7 sube ~0.37 dB/muestra),
-      // pero recorta los pasos de param (9 dB en 1 muestra -> 15 muestras).
-      // DML_CVSLEW dB/muestra; >=100 lo apaga.
+      // INERCIA DE LA CV (paso 14; REDISENADO 15-dic). El lazo de arriba es
+      // algebraico; el cap de slew existia para que girar INPUT/RATIO/ATTACK
+      // en caliente no diera salto de ganancia (probe_clicks: INPUT 10->0
+      // saltaba 0.66 vs natural 0.07). PERO capar TAMBIEN el ataque era un
+      // error: trace 15-dic mostro que la demanda del lazo supera
+      // cvslew (0.6 dB/muestra) durante TODA la rampa de un ataque legitimo
+      // con GR alta -> la CV subia en rampa lineal identica para todos los
+      // dials (tau63 ~330 us fijos; dial 7 spec 20 us ~16x mas lento) y se
+      // colaban transitorios en compresion agresiva [QUEJA USUARIO 15-dic].
+      // Ahora: el cap de subida solo actua en una VENTANA DE GUARDIA de 2 ms
+      // tras un cambio de param (los pasos de dial siguen recortados); en
+      // regimen libre el ataque lo marca el lazo (detector tau/(1+k)). El cap
+      // de BAJADA (release/suelta) queda siempre: 26.5 dB/ms es >> cualquier
+      // release del spec (50 ms => ~0.25 dB/ms) y solo pantalla clicks.
+      // DML_CVSLEW dB/muestra; >=100 lo apaga del todo.
       double dl = gtl - gL_, dr = gtr - gR_;
-      if (dl >  cvslew_) dl =  cvslew_; if (dl < -cvslew_) dl = -cvslew_;
-      if (dr >  cvslew_) dr =  cvslew_; if (dr < -cvslew_) dr = -cvslew_;
-      gL_ += dl; gR_ += dr;   // |dl|<=cap => caida EXACTA en el target (GR 0)
+      if (guardSmp_ > 0) {
+        if (dl > cvslew_) dl = cvslew_;
+        if (dr > cvslew_) dr = cvslew_;
+      }
+      if (dl < -cvslew_) dl = -cvslew_;
+      if (dr < -cvslew_) dr = -cvslew_;
+      gL_ += dl; gR_ += dr;   // caida EXACTA en el target (GR 0)
+      if (guardSmp_ > 0) --guardSmp_;
 
       // transicion sustain: cronometro de "SENAL DE ENTRADA sostenida por
       // encima del umbral" (para la release lenta) [PLUGIN: la lenta se
@@ -448,6 +473,9 @@ private:
   double allinAtkX_ = 2.5, allinThdX_ = 3.0, allinThr_ = 0.0, allinMeter_ = 8.0;
   double vuPreMs_ = 25.0, vuF0Hz_ = 3.2, grUpMs_ = 25.0, grDnMs_ = 150.0;
   double cvslew_ = 0.6;   // slew del CV dB/muestra (DML_CVSLEW)
+  int guardSmp_ = 0;      // muestras restantes de guardia tras cambio de param
+  bool haveP_ = false;    // lastP_ inicializado
+  double lastP_[P_N] = {0};
   double dSusOn_ = 0.2;   // umbral lineal de entrada p/ la sustain (DML_SUSIN)
   double kDr_ = 0.107;    // decaimiento 20 ms de la envolvente de drive
   double dDrive_ = 0.0;   // envolvente |entrada| (post-ganancia INPUT)

@@ -234,6 +234,51 @@ int main() {
     CHECK(pk1 > pk7 * 1.4, "at=1: deja pasar el transitorio (pico > 1.4x at=7)");
   }
 
+  // 8b) tau63 de la CV RESUELTO POR DIAL (regresion del bug del slew, 15-dic).
+  //     Con el slew limitando la SUBIDA, la CV subia en rampa lineal de
+  //     cvslew dB/muestra y TODOS los dials daban tau63 ~330 us: el ATTACK no
+  //     diferenciaba (dial 7 spec 20 us ~16x mas lento) y se colaban
+  //     transitorios en compresion agresiva [QUEJA USUARIO 15-dic]. El cap de
+  //     subida ahora solo actua en la guardia de 2 ms tras cambio de param.
+  //     Medida muestra a muestra (process N=1, grDb() = CV cruda).
+  {
+    auto tau63Us = [&](int dial) {
+      dml::Dsp d; d.init(FS);
+      double q[P_N]; setDefaults(q);
+      q[P_INPUT] = 8; q[P_ATTACK] = dial; q[P_RELEASE] = 7;
+      std::vector<double> iL(1), oL(1), oR(1);
+      const double *inp[2] = {iL.data(), iL.data()};
+      double *outp[2] = {oL.data(), oR.data()};
+      double gfin = 0, t63 = -1, gPrev = 0, tPrev = 0, ph = 0;
+      const double t0 = 0.05;
+      for (int pass = 0; pass < 2; ++pass) {
+        d.reset(); t63 = -1; gPrev = 0; tPrev = 0; ph = 0;
+        if (pass == 0) gfin = 0;   // OJO: gfin NO se resetea en la 1 (la 0 lo
+                                   // fija; si no, gfin>0.5 muere y t63=9999)
+        for (unsigned n = 0; n < (unsigned)(1.2 * FS); ++n) {
+          double t = (n + 1) / FS;
+          iL[0] = (t > t0 ? 0.3 : 0.0) * std::sin(ph);
+          ph += 2 * M_PI * 1000.0 / FS;
+          if (ph > 2 * M_PI) ph -= 2 * M_PI;
+          d.process(inp, outp, 1, 2, q);
+          double g = d.grDb();
+          if (pass == 0) { if (t >= t0 + 1.0) gfin = g; continue; }
+          if (t > t0 && t63 < 0 && gfin > 0.5 && g >= 0.632 * gfin && gPrev < 0.632 * gfin)
+            t63 = (tPrev - t0) + (t - tPrev) * (0.632 * gfin - gPrev) / (g - gPrev);
+          gPrev = g; tPrev = t;
+        }
+      }
+      return t63 < 0 ? 9999.0 : t63 * 1e6;
+    };
+    double t7 = tau63Us(7), t4 = tau63Us(4), t1 = tau63Us(1);
+    printf("    (tau63 CV @1kHz: at7=%.0f us, at4=%.0f us, at1=%.0f us; spec dial7=20, dial1=800)\n",
+           t7, t4, t1);
+    // el lazo se come ~(1+k)=5.1 del tau del detector: 20 us spec -> ~60 us
+    CHECK(t7 < 150.0, "at=7: tau63 < 150 us (spec 20 us / lazo ~5x)");
+    CHECK(t1 > 2.0 * t7, "ATTACK DIFERENCIA el ataque (at1 > 2x at7) [bug slew 15-dic]");
+    CHECK(t4 > t7 && t1 > t4, "tau63 monotono con el dial (7<4<1)");
+  }
+
   // 9) release re=5: decaimiento del orden del dial (50ms..1.1s x4 slow)
   {
     dml::Dsp d; d.init(FS);

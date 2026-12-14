@@ -71,8 +71,11 @@ CHIRIMBOLO_MEASURE=thd ../dml-chirimbolo/build/chirimbolo-cli build/dml1176.clap
 ## Frontal (congelado en `mockup/index.html` v47)
 
 - **INPUT** y **OUTPUT**: perillas grandes con la escala de puntos y cifras
-  0…48/∞ del frontal ( giro antihorario creciente, como en la foto del
-  aparato; los valores del dial no son dB).
+  0…48/∞ del frontal. **Interacción estándar** (decisión 14-dic): girar a la
+  derecha / rueda arriba = más; el puntero sigue al ratón. (La serigrafía
+  conserva la escala del aparato, que crece al revés: a las 12 h —unity—
+  coinciden; fuera de ahí los números son decorativos. Los valores del dial
+  no son dB).
 - **ATTACK** y **RELEASE**: perillas pequeñas con sus cifras 1–7, sin OFF
   (decisión 14-dic: el attack del aparato no lleva OFF; para «sin
   compresión» se sacan los cuatro botones RATIO).

@@ -331,8 +331,9 @@ struct Editor::Impl {
     lastPaintMs = (long long)nowMs();
   }
 
-  // gesto de arrastre del mockup: v = v0 + s*(y0-y)*max/280; grandes: subir
-  // BAJA (la escala 0..48/oo crece antihorario); pequenos: subir SUBE.
+  // gesto de arrastre del mockup: v = v0 + s*(y0-y)*max/280. Desde 14-dic
+  // SUBIR SUBE en TODAS (horario = mas; ver knobAngle/layout.h). Rueda:
+  // arriba (button 4) = +valor = giro horario, coherente con la regla.
   // `state` = mascara de modificadores X11 del ButtonPress (ctrl/alt en
   // roquers RATIO = aditivo, igual que ctrl-click en el mockup).
   void onButton(double x, double y, int button, bool press, unsigned state) {
@@ -398,7 +399,11 @@ struct Editor::Impl {
     x /= UI_SCALE; y /= UI_SCALE;
     if (dragKnob < 0) return;   // sin hover: el raton quieto NO repinta
     int pid = KNOBS[dragKnob].param;
-    double s = KNOBS[dragKnob].big ? -1 : 1;
+    // 14-dic: SUBE = MAS en todas las perillas (horario = mas, ver
+    // knobAngle en layout.h). Antes las grandes llevaban s=-1 porque el
+    // angulo crecia al levogiro; con el angulo invertido, s=+1 conserva el
+    // seguimiento del puntero al raton que el usuario aprobo.
+    double s = 1;
     double range = dml_max(pid) - dml_min(pid);
     double nv = dragStartV + s * (dragStartY - y) * range / 280.0;
     setVal(pid, nv);

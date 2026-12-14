@@ -324,11 +324,12 @@ function dial(id,cx,cy,rT,rN,big){
 dial("mkIn",145,106,61,61,true); dial("mkOut",364,106,61,61,true);
 dial("mkAt",538,62,37,37,false); dial("mkRe",538,151,37,37,false);
 
-/* ---------- angulos: grandes crecen ANTIHORIO; ATTACK/RELEASE HORARIO ------ */
+/* ---------- angulos (14-dic): TODO horario = MAS (criterio usuario, ya no
+   /* el levogiro fiel al aparato); ATTACK/RELEASE igual que siempre --------- */
 function ang(k){const g=K[k];
   if(k==="at") return -135+45*(Math.max(1,g.v)-1);      /* 1..7, sin OFF */
   if(k==="re") return -135+45*(Math.max(1,g.v)-1);      /* 1..7, sin OFF */
-  return 150-300*(g.v/g.max);}                          /* grandes: CCW */
+  return -150+300*(g.v/g.max);}                         /* grandes: CW = mas */
 function setPtr(k){const g=K[k];const a=ang(k);
   if(g.big){           /* raya en la falda, gira sobre el CENTRO de la copa */
     const e=document.getElementById(g.ptr);
@@ -351,11 +352,10 @@ function dragify(key){
   el.addEventListener("pointerdown",e=>{y0=e.clientY;v0=K[key].v;
     el.setPointerCapture(e.pointerId);});
   el.addEventListener("pointermove",e=>{if(!el.hasPointerCapture(e.pointerId))return;
-    /* subir = giro DEXTROGIRO (como girar el mando a derechas). En las
-       perillas grandes la escala crece al levogiro, asi que subir BAJA el
-       indice; en ATTACK/RELEASE la escala crece al dextrogiro: subir sube.
-       Movimiento CONTINUO (sin saltos). */
-    const s=K[key].big?-1:1;
+    /* 14-dic: subir = dextrogiro = MAS en TODAS (con el angulo invertido,
+       el puntero sigue al raton igual que antes; la doble inversion anula
+       el efecto visual del cambio). Movimiento CONTINUO (sin saltos). */
+    const s=1;
     let v=v0+s*(y0-e.clientY)*K[key].max/280;
     K[key].v=Math.max(K[key].min,Math.min(K[key].max,v));
     setPtr(key);sync();});

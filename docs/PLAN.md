@@ -49,7 +49,8 @@
       (all-in funciona), METER excluyente, aguja animada (rig con senal/GR y
       checkbox «animar»). **Pendiente de decidir por el usuario**: bypass =
       clic en el logo (atenúa el logo) + LED de proceso arriba-derecha.
-      Nota fiel: las perillas grandes suben ANTIHORIO (0 a las 5 h -> ∞ a las
+      Nota fiel (histórica; 14-dic invertido por el usuario: horario = más):
+      las perillas grandes subían ANTIHORIO (0 a las 5 h -> ∞ a las
       7 h), como el aparato.
 - [x] 6. Iterar en el navegador hasta el **OK explícito → CONGELADA** como
       especificación (commits `mockup:`; v47, 17-dic). Sin OK no se toca el plugin.
@@ -78,7 +79,7 @@
 
 | id | nombre | rango | default | notas |
 |---|---|---|---|---|
-| 0 | Input | 0..10 | 5.0 | 0…48/∞ impreso (10=∞); 5.0 ≈ "24" = 12 h unity [MANUAL Step5]; sube antihorario (serigrafía); +input ⇒ +umbral+drive+THD [RESEARCH §2] |
+| 0 | Input | 0..10 | 5.0 | 0…48/∞ impreso (10=∞); 5.0 ≈ "24" = 12 h unity [MANUAL Step5]; **sube horario** (interacción 14-dic; la serigrafía sigue creciendo al levogiro — ver nota); +input ⇒ +umbral+drive+THD [RESEARCH §2] |
 | 1 | Output | 0..10 | 5.0 | make-up solo; no afecta a la compresión [PLUGIN] |
 | 2 | Attack | 1..7 | 4.0 | **sin OFF** (decisión 14-dic; el 0=OFF histórico [MANUAL (3)] queda fuera: sin compresión = sacar los 4 botones); 7=20 µs, 1=800 µs [MANUAL Spec]; sube horario; 1–4 casi indistinguibles [MDPI] |
 | 3 | Release | 1..7 | 4.0 | sin OFF; 7=50 ms, 1=1.1 s [MANUAL Spec]; profesionales usan 5–7 [MDPI Tab3] |

@@ -6,7 +6,8 @@
 // que permite el modo all-buttons-in del aparato).
 
 enum DmlParams {
-  P_INPUT  = 0,   // 0..10, default 5.0 (= "24" del dial, 12 h). Sube ANTIHORIO.
+  P_INPUT  = 0,   // 0..10, default 5.0 (= "24" del dial, 12 h). Sube HORARIO
+                  // (interaccion 14-dic; la serigrafia sigue siendo del aparato).
   P_OUTPUT = 1,   // 0..10, default 5.0. make-up; no afecta a la compresion.
   P_ATTACK = 2,   // 1..7, default 4.0 (12 h en punto, 14-dic). Sin OFF.
   P_RELEASE= 3,   // 1..7, default 4.0 (12 h). 7=50 ms, 1=1.1 s. Sube HORARIO.

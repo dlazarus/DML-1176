@@ -46,14 +46,21 @@ static const KnobUI KNOBS[4] = {
   {P_ATTACK,  538,  62, 28, 21, 0},
   {P_RELEASE, 538, 151, 28, 21, 0},
 };
-// Angulo del puntero segun el mockup ang():
-//  - grandes: v 0..10 -> +150..-150 (la escala 0..48/oo crece ANTIHORIO;
-//    "24"=v5 a las 12 h; v=6.5 default del mockup).
+// Angulo del puntero (mockup ang(), misma convencion):
+//  - grandes DECISION 14-dic: v 0..10 -> -150..+150, o sea MAS = HORARIO
+//    ("girar a la derecha = mas ganancia", criterio del usuario; antes era
+//    fiel al aparato: 0..48/oo crecia ANTIHORIO, +150..-150). OJO: la
+//    serigrafia del frontal conserva la escala del aparato (crece al
+//    levogiro), asi que el puntero ya no "señala" el numero impreso: vale
+//    24 a las 12 h (default) y ahi coincide; fuera de ahi es decorativo.
+//    El arrastre invierte su signo (gui.cpp) para que el puntero siga
+//    siguiendo el raton como antes, y la rueda del host (arriba=+valor)
+//    queda ahora con giro visual horario = mas.
 //  - ATTACK/RELEASE: v 1..7 -> -135+45*(v-1) (sube HORARIO; sin OFF 14-dic).
 static inline double knobAngle(int param, double v) {
   if (param == P_ATTACK || param == P_RELEASE)
     return -135 + 45 * (dml_clamp(v, 1, 7) - 1);
-  return 150 - 300 * (dml_clamp(v, 0, 10) / 10);
+  return -150 + 300 * (dml_clamp(v, 0, 10) / 10);
 }
 // Puntero grande: raya blanca SOLO en la falda: del centro sale un rect de
 // ancho 4 y alto rS-3 (origen de giro = centro de la copa); la parte de

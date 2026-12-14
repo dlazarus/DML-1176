@@ -32,14 +32,20 @@ static double gP[P_N];
 // Corre una senoidal (mono duplicada) con el DSP y devuelve la lectura de la
 // aguja VU asentada. Con targetDbfs != 0 itera la amplitud hasta que el RMS de
 // SALIDA vale ese nivel (para medir calibracion/planicie de forma justa).
+// Tono -> (NIVEL DE PICO de salida en dBFS, ultima lectura de la aguja).
+// CONVENCION 16-dic (decision usuario): DML_VUREF = -18 dBFS es el NIVEL DEL
+// TONO (pico, como lo da el generador de la DAW), no su RMS. Esta sonda devolvia
+// d.rmsDb(), que con esa convencion sale 3,01 dB por debajo y hacia dar +3,07 dB
+// falsos en planicidad y zona muerta. El pico se toma en regimen permanente
+// (el arranque del DSP da un espurio que taparia al tono atenuado).
 static double runTone(const double p[P_N], double amp, double freq, double secs,
-                      double *outRms, double *lastVu) {
+                      double *outPk, double *lastVu) {
   dml::Dsp d; d.init(FS);
   const unsigned N = 64;
   std::vector<double> iL(N), iR(N), oL(N), oR(N);
-  const double *inp[2] = {iL.data(), iR.data()};
+  const double *inp[2] = {iL.data(), iL.data()};
   double *outp[2] = {oL.data(), oR.data()};
-  double ph = 0, t = 0, last = -999;
+  double ph = 0, t = 0, last = -999, pk = 0;
   while (t < secs) {
     for (unsigned i = 0; i < N; ++i) {
       double s = amp * std::sin(ph); ph += 2 * M_PI * freq / FS; t += 1.0 / FS;
@@ -47,8 +53,14 @@ static double runTone(const double p[P_N], double amp, double freq, double secs,
     }
     d.process(inp, outp, N, 2, p);
     last = d.vuDb();
+    if (t > secs - 0.5) {
+      for (unsigned i = 0; i < N; ++i) {
+        double a = std::fabs(oL[i]); if (a > pk) pk = a;
+        a = std::fabs(oR[i]); if (a > pk) pk = a;
+      }
+    }
   }
-  if (outRms) *outRms = d.rmsDb();
+  if (outPk) *outPk = 20 * std::log10(pk > 1e-12 ? pk : 1e-12);
   if (lastVu) *lastVu = last;
   return last;
 }
@@ -131,7 +143,8 @@ int main() {
   }
 
   // --- calibracion + planicie en frecuencia ---------------------------------
-  printf("CALIBRACION/PLANICITUD (salida normalizada a la referencia, lectura en VU):\n");
+  printf("CALIBRACION/PLANICITUD (tono normalizado a la referencia: -18 dBFS DE\n"
+         "  PICO, convencion 16-dic; el RMS de esa senoidal es -21,01 dBFS):\n");
   const double frs[] = {25, 35, 50, 100, 500, 1000, 5000, 10000, 16000};
   double worst35_10 = 0.0, worst25_16 = 0.0;
   for (double f : frs) {
@@ -141,7 +154,7 @@ int main() {
       amp *= std::pow(10.0, (-18.0 - out) / 20.0);
     }
     runTone(gP, amp, f, 1.8, &out, &vu);
-    printf("  f=%7.0f Hz  salida %.2f dBFS  lectura %+.2f VU\n", f, out, vu);
+    printf("  f=%7.0f Hz  tono %.2f dBFS pico  lectura %+.2f VU\n", f, out, vu);
     if (f >= 35 && f <= 10000) worst35_10 = std::max(worst35_10, std::fabs(vu));
     if (f >= 25 && f <= 16000) worst25_16 = std::max(worst25_16, std::fabs(vu));
   }
@@ -150,7 +163,8 @@ int main() {
   ok = ok && (worst35_10 <= 0.25) && (worst25_16 <= 0.55);
 
   // --- zona muerta ----------------------------------------------------------
-  printf("ZONA MUERTA del rectificador (caida extra de la lectura vs nivel ideal):\n");
+  printf("ZONA MUERTA del rectificador (lectura vs ideal, con ideal = nivel del\n"
+         "  tono (pico) + 18):\n");
   double amp0 = 0.2, out = 0, vu = 0;
   for (int it = 0; it < 6; ++it) {
     runTone(gP, amp0, 1000.0, 1.6, &out, &vu);

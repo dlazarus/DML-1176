@@ -138,6 +138,9 @@ static double meterIntegMs(double amp, const double p[P_N]) {
   return hi;
 }
 
+// pico/lineal -> dB (Res::peakEnd y similares del harness son LINEALES)
+static double lin2db_(double v) { return 20 * std::log10(v > 1e-12 ? v : 1e-12); }
+
 static void setDefaults(double p[P_N]) {
   for (int i = 0; i < P_N; ++i) p[i] = dml_default(i);
 }
@@ -652,51 +655,52 @@ int main() {
     CHECK(ig >= 130.0 && ig <= 200.0, "VU: integration time 130..200 ms (VU ~165, no PPM)");
   }
 
-  // 21c) CALIBRACION 0 VU: una senoidal cuya SALIDA este en la referencia
-  //      (DML_VUREF = -18 dBFS RMS, decision usuario 15-dic) debe leer 0.0 VU.
-  //      Antes leiamos -0.92 dB (faltaba el factor de forma 2/pi) [SVI-QA].
+  // 21c) CALIBRACION 0 VU: el TONO DE PRUEBA de 1 kHz cuyo nivel (PICO, como lo
+  //      da el generador de la DAW) este en DML_VUREF = -18 dBFS debe leer
+  //      0.0 VU. Convencion pico == RMS del usuario (16-dic): ver check 21e.
+  //      El factor de forma del VU (2/pi = -0,92 dB [SVI-QA]) se sigue
+  //      llevando al normalizar contra el pico de 0 VU (vuGain_).
   {
     setDefaults(p); p[P_RATIO4] = 0; p[P_METER] = 2;   // modo +4
     double amp = 0.2;
     dml::Dsp d; d.init(FS);
-    double outDb = 0;
-    for (int it = 0; it < 4; ++it) {          // afinar el nivel de SALIDA a -18 dBFS
+    for (int it = 0; it < 4; ++it) {        // afinar el PICO de salida a -18 dBFS
       SigGen sg; sg.amp = amp; sg.freq = 1000.0;
       Res r = run(d, p, sg, 2.0);
-      outDb = r.rmsEnd;
-      amp *= std::pow(10.0, (-18.0 - outDb) / 20.0);
+      // OJO: Res::peakEnd es LINEAL (no dB). Usarlo como dB en el ajuste hizo
+      // que el nivel convergiera a -66 dBFS: error de unidades 16-dic.
+      amp *= std::pow(10.0, (-18.0 - lin2db_(r.peakEnd)) / 20.0);
     }
     SigGen sg; sg.amp = amp; sg.freq = 1000.0;
     Res r = run(d, p, sg, 2.0);
-    printf("    (salida %.2f dBFS -> aguja %.2f VU  [0 VU = -18 dBFS; P_VU=%.2f dBu])\n",
-           r.rmsEnd, r.vuEnd, r.vuEnd + 4.0);
-    CHECK(std::fabs(r.vuEnd) < 0.30, "VU: 0.00 VU exacto con la senoidal de referencia (+/-0.3)");
-    CHECK(std::fabs(r.vuEnd - (r.rmsEnd + 18.0)) < 0.30, "VU: lectura = dBFS + 18 en la referencia");
+    printf("    (tono %.2f dBFS pico / %.2f dBFS RMS -> aguja %.2f VU  [0 VU = -18 dBFS pico; P_VU=%.2f dBu])\n",
+           lin2db_(r.peakEnd), r.rmsEnd, r.vuEnd, r.vuEnd + 4.0);
+    CHECK(std::fabs(r.vuEnd) < 0.30, "VU: 0.00 VU exacto con el tono de referencia (-18 dBFS pico)");
+    CHECK(std::fabs(r.vuEnd - (lin2db_(r.peakEnd) + 18.0)) < 0.30, "VU: lectura = dBFS(pico) + 18");
     all = all && !r.nan;
   }
 
-  // 21e) CONVENCION DEL CERO (regresion del "missing 3 dB", 15-dic). Un VU es
-  //      un instrumento de RMS: 0 VU = +4 dBu = 1,23 V RMS [MANUAL (7)], y el
-  //      PICO de esa senoidal esta 3,01 dB mas alto. Un generador de tono de
-  //      DAW da la AMPLITUD (pico), no el RMS: un tono a -18 dBFS de PICO tiene
-  //      RMS -21 dBFS y DEBE leer ~-3 VU. Si alguien lo "arregla" para que lea
-  //      0, el 0 VU del plugin dejaria de ser +4 dBu y se caen las anclas que
-  //      dependen de ello (+22 dBm = 0 dBFS, techo del limiter en 0 VU, modos
-  //      +8/+4). Medido con sonda 15-dic: pico -18 -> -3,12 VU; pico -15 (RMS
-  //      -18,04) -> -0,04 VU. El -0,1 extra de los niveles bajos es la zona
-  //      muerta del rectificador (check 21d), no un error.
+  // 21e) CONVENCION DEL CERO (DECISION USUARIO 16-dic; revierte la RMS estricta
+  //      del 15-dic). El proyecto toma el nivel del TONO DE PRUEBA como
+  //      pico == RMS: un tono de -18 dBFS (el que da REAPER) CLAVA la aguja en
+  //      0,0 VU. Consecuencia asumida por el usuario: la aguja lee ~3,01 dB por
+  //      ENCIMA del RMS verdadero del tono (un VU estricto -como el del aparato,
+  //      que se alinea con voltimetro de CA: 0 VU = +4 dBu = 1,23 V RMS- leeria
+  //      3 dB mas abajo con el mismo tono). Si alguien vuelve atras sin tocar
+  //      codigo: DML_VUREF=-21. Y ojo: con esta convencion el techo del limiter
+  //      de las curvas Urei (+3,7 dBu) se lee ~+2,7 VU, no -0,3 VU.
   {
     dml::Dsp d; d.init(FS);
     setDefaults(p); p[P_RATIO4] = 0; p[P_METER] = 2;      // lazo OFF, modo +4
-    SigGen sg; sg.amp = 0.12589; sg.freq = 1000.0;        // PICO -18 dBFS
+    SigGen sg; sg.amp = 0.12589; sg.freq = 1000.0;        // tono a -18 dBFS (pico)
     Res r = run(d, p, sg, 3.0);
-    printf("    (pico -18 dBFS = RMS %.2f dBFS -> aguja %.2f VU)\n", r.rmsEnd, r.vuEnd);
-    CHECK(r.vuEnd > -3.7 && r.vuEnd < -2.4, "cero del VU: un PICO -18 dBFS lee -3 VU (el VU lee RMS)");
+    printf("    (tono -18 dBFS pico / RMS %.2f dBFS -> aguja %.2f VU)\n", r.rmsEnd, r.vuEnd);
+    CHECK(r.vuEnd > -0.45 && r.vuEnd < 0.45, "cero del VU: tono de -18 dBFS (pico) lee 0,0 VU");
     dml::Dsp d2; d2.init(FS);
-    SigGen sg2; sg2.amp = 0.17783; sg2.freq = 1000.0;     // PICO -15 = RMS -18 dBFS
+    SigGen sg2; sg2.amp = 0.17783; sg2.freq = 1000.0;     // RMS -18 dBFS (pico -15)
     Res r2 = run(d2, p, sg2, 3.0);
-    printf("    (pico -15 dBFS = RMS %.2f dBFS -> aguja %.2f VU)\n", r2.rmsEnd, r2.vuEnd);
-    CHECK(r2.vuEnd > -0.6 && r2.vuEnd < 0.6, "cero del VU: RMS -18 dBFS (pico -15) lee 0,0 VU");
+    printf("    (tono con RMS -18,0 dBFS = pico -15 -> aguja %.2f VU: +3 sobre el RMS)\n", r2.vuEnd);
+    CHECK(r2.vuEnd > 2.5 && r2.vuEnd < 3.6, "cero del VU: la aguja lee +3 dB sobre el RMS verdadero");
     all = all && !r.nan && !r2.nan;
   }
 
@@ -710,17 +714,19 @@ int main() {
       dml::Dsp d; d.init(FS);
       SigGen sg; sg.amp = amp; sg.freq = 1000.0;
       Res r = run(d, p, sg, 2.5);
-      return std::make_pair(r.vuEnd, r.rmsEnd);
+      // .second = PICO del tono en dB (peakEnd del harness es LINEAL)
+      return std::make_pair(r.vuEnd, lin2db_(r.peakEnd));
     };
-    // nivel de referencia (0 VU) y 20 / 30 dB por debajo
+    // nivel de referencia (0 VU = tono a -18 dBFS DE PICO, convencion 16-dic) y
+    // 20 / 30 dB por debajo
     double amp = 0.2;
     for (int it = 0; it < 4; ++it) {
       dml::Dsp d; d.init(FS);
       SigGen sg; sg.amp = amp; Res r = run(d, p, sg, 2.0);
-      amp *= std::pow(10.0, (-18.0 - r.rmsEnd) / 20.0);
+      amp *= std::pow(10.0, (-18.0 - lin2db_(r.peakEnd)) / 20.0);
     }
     std::pair<double,double> a20 = vuAt(amp / 10.0), a30 = vuAt(amp / 31.623);
-    double lin20 = a20.second + 18.0, lin30 = a30.second + 18.0;   // lectura ideal
+    double lin20 = a20.second + 18.0, lin30 = a30.second + 18.0;   // lectura ideal = pico + 18
     printf("    (zona muerta: -20 dB leen %.1f VU (ideal %.1f, caida %.2f dB); -30 dB leen %.1f VU (ideal %.1f))\n",
            a20.first, lin20, a20.first - lin20, a30.first, lin30);
     CHECK(a20.first - lin20 < -0.8 && a20.first - lin20 > -5.0,

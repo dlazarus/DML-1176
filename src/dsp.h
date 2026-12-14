@@ -294,7 +294,15 @@ public:
     vuPreMs_      = calEnv("DML_VUPRE",     0.0,  0.0, 300.0); // pre-smooth (0 = solo aguja)
     vuF0Hz_       = calEnv("DML_VUF0",      2.1,  0.5, 20.0);  // resonancia del movimiento (norma 2.1 Hz)
     vuZeta_       = calEnv("DML_VUZ",    0.82,  0.30,  1.5);   // amortiguamiento (OS 1.11%) [SVI-QA]
-    vuRefDbfs_    = calEnv("DML_VUREF", -18.0, -60.0,   0.0);  // salida que lee 0 VU en modo +4 (dBFS RMS)
+    // Nivel del TONO DE PRUEBA que lee 0 VU en modo +4, en dBFS de AMPLITUD
+    // (pico), o sea tal y como lo da el generador de tono de la DAW y como lo
+    // lee un medidor de pico. CONVENCION DEL PROYECTO (decision usuario 16-dic,
+    // revierte la RMS estricta del 15-dic): para una senoidal de prueba se toma
+    // el MISMO numero como pico que como RMS, de forma que un tono "a -18 dBFS"
+    // clava la aguja en 0 VU. Consecuencia asumida: sobre material real la aguja
+    // lee ~3,01 dB por ENCIMA del RMS verdadero (un instrumento de RMS puro, y
+    // el del aparato, leeria 3 dB mas abajo con el mismo tono).
+    vuRefDbfs_    = calEnv("DML_VUREF", -18.0, -60.0,   0.0);  // tono que lee 0 VU (dBFS pico)
     // Zona muerta del rectificador, en dB BAJO el pico que corresponde a 0 VU.
     // Los documentos dan el rodillon del oxido de cobre en ~0.2 V y "cuenta lo
     // que esta por encima de ~0.4 V" [WIKI-VU], es decir -19..-13 dB; aplicado
@@ -317,14 +325,17 @@ public:
     vuW_    = 2.0 * M_PI * vuF0Hz_;
     vuDamp_ = 2.0 * vuZeta_ * vuW_;                       // termino de amortiguamiento
     kRms_   = 1.0 - std::exp(-1.0 / (100.0 * 1e-3 * fs)); // RMS diagnostico (tau 100 ms)
-    // Unidades normalizadas del medidor: 1.0 = pico de la senoidal que lee 0 VU.
-    vuRefPk_ = db2lin(vuRefDbfs_) * 1.4142135623730951;   // amplitud pico (dBFS lineal)
+    // Unidades normalizadas del medidor: 1.0 = la senoidal que lee 0 VU.
+    // Sin el sqrt2 de antes: DML_VUREF es ya la AMPLITUD del tono de prueba
+    // (convencion pico == RMS del usuario, 16-dic). Con sqrt2 el 0 caia 3 dB
+    // mas arriba (en RMS -18 = pico -15), que es lo que se cambió.
+    vuRefPk_ = db2lin(vuRefDbfs_);                        // amplitud del tono de 0 VU
     vuTh_    = db2lin(vuThDb_);                           // umbral, en esas unidades
     vuThk_   = db2lin(vuThkDb_);                          // rodilla, en esas unidades
     // Ganancia de calibracion: deja 0 VU EXACTO con una senoidal de 1 kHz a la
     // referencia. Normalizar contra el PICO de 0 VU ya se lleva el factor de
-    // forma del VU (media|RMS de senoidal = 2/pi = -0.92 dB [SVI-QA]) y el sqrt2
-    // pico->RMS, asi que DML_VUFORM queda solo como trim fino (default 0 dB).
+    // forma del VU (media|RMS de senoidal = 2/pi = -0.92 dB [SVI-QA]), asi que
+    // DML_VUFORM queda solo como trim fino (default 0 dB).
     // (Sin esto leiamos 0.92 dB alto: el factor de forma estaba doblemente.)
     vuGain_  = db2lin(vuFormDb_) / rectMeanSine(vuTh_, vuThk_);
     reset();

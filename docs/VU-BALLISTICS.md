@@ -213,40 +213,43 @@ comprimir; nosotros hacemos lo contrario.
 
 ---
 
-## 7. El cero del medidor: RMS vs picos (15-dic, duda del usuario)
+## 7. El cero del medidor: convención del tono de prueba (16-dic)
 
-Pregunta del usuario al probar en REAPER: con un tono de 1 kHz a **−18 dBFS**,
-IN=OUT a las 12 h, sin botones de ratio (lazo OFF) y modo `+4`, la aguja marca
-**−3 VU** aunque la salida sea −18 dBFS. ¿Es correcto? **Sí, es lo esperado.**
+**Estado actual (decisión del usuario, 16-dic):** `0 VU` = **tono de prueba de
+1 kHz a −18 dBFS**, tomando el nivel del tono **como lo da la DAW** (pico; para
+una senoidal se asume el mismo valor como pico que como RMS). En el código es una
+línea: `vuRefPk_ = db2lin(vuRefDbfs_)`, sin el √2 que llevaba antes.
 
-Un vúmetro (el del aparato y el nuestro) responde al **valor medio/RMS**. La
-definición del propio 1176: 0 VU = +4 dBm = **1,23 V RMS** en la salida
-[MANUAL (7)] — y el procedimiento de calibración de Urei se hace con
-**voltímetro de CA** [UREI §5.3.2], no con osciloscopio. La senoidal cuya RMS
-vale +4 dBu tiene su **pico 3,01 dB más alto**.
+### Por qué se cambió
 
-Los generadores de tono de DAW (incluido el de REAPER) especifican la
-**amplitud (pico)**, así que un tono «a −18 dBFS» tiene RMS = **−21 dBFS** y la
-aguja cae a −3. Medido con sonda directa al DSP (`dsp_test` 21e, modo `+4`,
-lazo OFF):
+El 15-dic se había anclado en RMS estricto (0 VU = senoidal con **RMS** −18 dBFS
+= pico −15 dBFS), que es lo que haría el aparato: 0 VU = +4 dBm = **1,23 V RMS**
+[MANUAL (7)], y el procedimiento de calibración de Urei se hace con **voltímetro
+de CA** [UREI §5.3.2]. Al probarlo en REAPER, el generador de tono da la
+**amplitud (pico)**, así que un tono «a −18 dBFS» tiene RMS −21 dBFS y la aguja
+se quedaba en −3. El usuario eligió alinear con el número del tono: **0 VU con
+el tono a −18 dBFS**, y aceptar que la aguja marque +3,01 dB sobre el RMS
+verdadero.
 
-| pico del tono | RMS del tono | aguja |
+### Medido (`dsp_test` 21c/21e y `probe_meter`; IN=OUT 12 h, sin ratio, modo +4)
+
+| tono (pico) | RMS real | aguja |
 |---|---|---|
-| −21 dBFS | −24,03 dBFS | −6,24 VU |
-| −18 dBFS | −21,03 dBFS | −3,12 VU |
-| **−15 dBFS** | **−18,04 dBFS** | **−0,04 VU** |
-| −12 dBFS | −15,05 dBFS | +3,01 VU |
-| −9 dBFS | −12,07 dBFS | +6,03 VU |
+| −21 dBFS | −24,03 dBFS | −3,02 VU |
+| **−18 dBFS** | −21,03 dBFS | **0,00 VU** |
+| −15 dBFS | −18,04 dBFS | +3,03 VU |
+| −12 dBFS | −15,05 dBFS | +6,03 VU |
 
-O sea: `DML_VUREF = −18` está definido en **RMS** (`vuRefPk_ = ref·√2` en el
-código), y el 0 de la aguja cae con un **pico de −15 dBFS**. El −0,1 dB extra de
-los niveles bajos viene de la zona muerta del rectificador (§1), no de un error.
+Planicidad con el cero nuevo: desvío ≤0,06 dB de 35 Hz a 10 kHz (norma ≤0,2) —la
+zona muerta del rectificador sigue dando su caída progresiva hacia −20 VU (§1) y
+no cambia: todo el conjunto se desplaza 3,01 dB.
 
-Por qué NO cambiarlo a «0 VU con pico −18 dBFS»: eso equivaldría a afirmar que
-0 VU = +1 dBu, y rompería las anclas absolutas de `docs/PLAN.md` («Niveles
-finos»): con 0 VU = +4 dBu, la escala digital llena (0 dBFS) = **+22 dBu**, que
-es exactamente el tope de salida documentado del aparato (+22 dBm con ≤0,5 %
-THD), y el techo del limiter de las curvas Urei (+3,7 dBu) cae en 0 VU. Si aun
-así se quiere esa alineación, es un cambio de una variable de entorno, no de
-código: `DML_VUREF=-21` (y conviene reinterpretar entonces la lectura `P_VU` en
-dBu).
+### Lo que hay que recordar con esta convención
+
+- La aguja **no** es una lectura de RMS: para comparar niveles reales (ruido,
+ loudness, medida) están `rmsDb()` y las sondas, que sí son RMS verdaderos.
+- El techo del limiter de las curvas Urei (+3,7 dBu, ancla física) se sigue
+  comprobando en **dBu RMS** en `probe_levels`; en la aguja se lee **≈ +2,7 VU**.
+- `P_VU` (dBu) sigue diciendo +4,0 dBu en 0 VU, o sea está en la misma convención
+  del tono (3 dB por encima del dBu RMS real).
+- Volver a RMS estricto sin recompilar: **`DML_VUREF=-21`**.

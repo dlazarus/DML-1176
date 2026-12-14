@@ -196,8 +196,11 @@ static clap_process_status AP_process(const clap_plugin_t *p, const clap_process
   // P_GR = aguja GR (balistica de norma + bias all-in) en dB POSITIVOS; la GUI
   // le cambia el signo: downscale desde 0 VU [UREI 4.6]. La CV cruda sigue en
   // dsp.grDb() para los probes.
-  // P_VU = nivel de SALIDA en dBu: 0 VU en modo +4 = +4 dBu = -18 dBFS RMS a
-  // 1 kHz (DML_VUREF) [docs/VU-BALLISTICS.md]. El param se topa al rango
+  // P_VU = nivel de SALIDA en dBu: 0 VU en modo +4 = +4 dBu = TONO de -18 dBFS
+  // a 1 kHz (DML_VUREF) [docs/VU-BALLISTICS.md §7]. CONVENCION 16-dic: la
+  // referencia es el nivel del TONO DE PRUEBA (pico, como lo da la DAW), o sea
+  // la aguja y este param van 3,01 dB por encima del RMS verdadero (el RMS real
+  // sigue disponible en dsp.rmsDb() para medir de verdad). El param se topa al rango
   // -60..+20 dBu. Ojo con los mandos de nivel (15-dic): el INPUT al minimo NO
   // es -inf sino un SUELO de -48 dB (DML_INFLOOR, atenuador pasivo); el OUTPUT si es
   // -inf. Ranges medidos: probe_levels (INPUT hasta +27,5 dB de drive, OUTPUT

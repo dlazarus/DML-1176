@@ -293,7 +293,7 @@ ahora **8× `RESULTADO: TODO OK`**) contra las anclas absolutas del aparato.
 
 | Ancla | Valor | Fuente |
 |---|---|---|
-| 0 VU en modo `+4` | +4 dBm ⇒ **−18 dBFS** (decisión usuario) ⇒ 0 dBu = −22 dBFS | [MANUAL (7)] |
+| 0 VU en modo `+4` | +4 dBm ⇒ **tono de −18 dBFS** (decisión usuario; 16-dic: pico ≡ RMS del tono) | [MANUAL (7)] |
 | Unity de mandos | INPUT = OUTPUT = «24» (dial 5) ⇒ ganancia 0 dB | [MANUAL Step 5] |
 | Ganancia interna | 45 dB ±1 | [MANUAL Specifications] |
 | Tope de salida | +22 dBm con ≤0,5 % THD = **+18 dB sobre el 0 VU** = 0 dBFS | [MANUAL Specifications] |
@@ -313,6 +313,7 @@ ganancia ⇒ cuadra a ~1 dB.
 | Salida del OUTPUT sobre «24» | 2,0 dB/dial (tope +10) | **3,6 dB/dial (tope +18)** — `DML_OUTGAIN` | +22 dBm documentado = +18 dB sobre el 0 VU |
 | **Suelo del INPUT al mínimo** | −∞ (silencio) | **−48 dB** (señal fuerte-atenuada, no cero) — `DML_INFLOOR` | *decisión usuario 15-dic revirtiendo el −∞ del 14-dic*: el aparato entra por un **atenuador pasivo puente-T de 600 Ω** [MANUAL Specs], que se cortocircuita pero no se abre; dato de experiencia del usuario: «al mínimo baja unos 45 a 50 dB» (−48 = punto medio y coherente: 27,5 dB en «24» + ~20 dB del tramo bajo del pote). **SOLO el INPUT**: el OUTPUT conserva −∞ |
 | **Ancla absoluta del lazo** | `DML_THR` −20 dBFS (techo del limiter en **−5,5 VU**) | **−14 dBFS (techo medido −0,3 VU = +3,7 dBu)** | el detector es de **picos** (attack 20–800 µs) y el medidor/las curvas están en **RMS**: 3,01 dB + ~1,5 dB de rodilla. Con −14 la **curva Urei queda reproducida a ~1 dB** (tabla abajo). El hook `DML_THR=-20` devuelve el punto de trabajo de la batería aprobada del 14-dic |
+| **Cero del medidor** (16-dic) | `0 VU` = **tono de prueba a −18 dBFS** (pico, como lo da la DAW). `vuRefPk_` pierde el √2: la aguja lee +3,01 dB sobre el RMS verdadero; el techo Urei (+3,7 dBu) se lee ≈ +2,7 VU; revertible con `DML_VUREF=-21` | decisión usuario 16-dic (prueba en REAPER) |
 | Techo de la etapa de salida | `softSat` xs=6, n=2 ⇒ techo **+35 dBFS** (se comía el headroom del host) | **xs=1,05, rodilla dura n=8** (`DML_OUTSAT`/`DML_OUTSATN`) ⇒ techo ~**0 dBFS** | +22 dBm = 0 dBFS con esta convención; la rodilla dura mantiene el ~0,5 % THD del trafo ya calibrado |
 
 ### Verdad de campo (`./build/probe_levels`)

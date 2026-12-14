@@ -18,7 +18,12 @@
 
 static const double FS = 44100.0;
 static const double VUREF = -18.0;          // dBFS que corresponde a 0 VU (modo +4)
-static inline double toVu(double dbfs)  { return dbfs - VUREF; }
+// Lectura de la AGUJA para una senoidal cuyo RMS sea dbfsRms. El medidor
+// responde al valor medio rectificado, y la referencia del proyecto (decision
+// usuario 16-dic) es el NIVEL DEL TONO (pico, como lo da la DAW): 0 VU = tono a
+// -18 dBFS, cuyo RMS es -21,01. O sea la aguja marca 3,01 dB POR ENCIMA del RMS
+// verdadero (con la convencion RMS estricta de antes no habia +3,0103).
+static inline double toVu(double dbfsRms) { return dbfsRms - VUREF + 3.0103; }
 static inline double toDbu(double dbfs) { return dbfs - VUREF + 4.0; }  // 0 VU = +4 dBu
 static inline double dbfsOfDbu(double dbu) { return dbu + VUREF - 4.0; }
 // NIVELES EN RMS (como el medidor y como las curvas Urei): un tono cuyo RMS sea
@@ -64,9 +69,10 @@ static void setRatio(double p[P_N], int which) {   // which: 0 = sin botones
 int main() {
   bool ok = true;
   printf("== probe_levels — mapa de niveles vs anclas del aparato (sr=%.0f, 1 kHz) ==\n", FS);
-  printf("  convencion: 0 VU = %.0f dBFS = +4 dBu (modo +4)  ->  0 dBu = %.0f dBFS\n",
-         VUREF, VUREF - 4.0);
-  printf("  hooks: DML_INGAIN(5.5) DML_OUTGAIN(3.6) DML_THR(-19) DML_OUTSAT(1.05)"
+  printf("  convencion (16-dic): 0 VU = TONO de %.0f dBFS DE PICO (RMS %.2f) = +4 dBu\n"
+         "  en modo +4  ->  0 dBu = %.0f dBFS de pico; la aguja lee +3,01 sobre el RMS\n",
+         VUREF, VUREF - 3.0103, VUREF - 4.0);
+  printf("  hooks: DML_INGAIN(5.5) DML_OUTGAIN(3.6) DML_THR(-14) DML_OUTSAT(1.05)"
          " DML_OUTSATN(8) DML_INFLOOR(-48) DML_VUREF(-18)\n");
 
   double p[P_N];
@@ -129,8 +135,9 @@ int main() {
   // progresiva y mas blanda en ratios bajas [ARP/UREI Fig.1]), asi que se dan
   // dos criterios de rodilla (GR=0,5 y GR=3 dB) como INFO y se comprobara SOLO
   // el techo, que en el modelo es D = thr0_ = -19 dBFS = -1,0 VU.
-  printf("\nRODILLA y TECHO en VU, INPUT=5 OUTPUT=5 (grafico Urei: doblante\n"
-         "  +2,5 dBu = -1,5 VU; techo 12:1/20:1 +3,7 dBu = -0,3 VU):\n");
+  printf("\nRODILLA y TECHO, INPUT=5 OUTPUT=5. Ancla fisica en dBu RMS (grafico\n"
+         "  Urei: doblante +2,5 dBu, techo 12:1/20:1 +3,7 dBu). Aguja en VU con la\n"
+         "  convencion de pico del tono (16-dic): +3,01 sobre esas lecturas RMS):\n");
   const int masks[] = {4, 8, 16, 32};
   const char *nm[] = {"r4", "r8", "r12", "r20"};
   auto levelForGr = [&](int mask, double grWant) {
@@ -156,10 +163,14 @@ int main() {
            " | techo(-6 dBFS in): %6.2f VU (pico %.1f dBFS)\n",
            nm[c], toDbu(i05), toVu(k05.rms), toDbu(i30), toVu(k30.rms),
            toVu(top.rms), top.peak);
-    if (c >= 2) {   // el grafico documenta el techo de 12:1 y 20:1
-      bool t = std::fabs(toVu(top.rms) + 0.3) <= 1.5;
-      printf("       (ancla del grafico: techo -0,3 VU = +3,7 dBu; tolerancia"
-             " +/-1,5) -> %s\n", t ? "OK" : "NO");
+    if (c >= 2) {
+      // El anclaje FISICO se comprueba en dBu RMS (el eje del grafico Urei esta
+      // en RMS): techo +3,7 dBu. La aguja, con la convencion pico == RMS del
+      // tono (16-dic), lo lee ~3 dB mas arriba (+2,7 VU): se informa de las dos.
+      bool t = std::fabs(toDbu(top.rms) - 3.7) <= 1.5;
+      printf("       (ancla: techo +3,7 dBu RMS [grafico Urei]; la aguja lo lee"
+             " %.2f VU con la convencion de pico; tolerancia +/-1,5) -> %s\n",
+             toVu(top.rms), t ? "OK" : "NO");
       ok = ok && t;
     }
   }

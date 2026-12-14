@@ -93,7 +93,7 @@ Anclas absolutas del aparato, todas con fuente y medidas en
 
 | Ancla | Valor en el plugin |
 |---|---|
-| 0 VU en modo `+4` | −18 dBFS RMS a 1 kHz (⇒ 0 dBu = −22 dBFS) |
+| 0 VU en modo `+4` | **tono de −18 dBFS** a 1 kHz (convención pico ≡ RMS del tono, 16-dic; su RMS real es −21 dBFS) |
 | Unity de mandos | INPUT = OUTPUT = «24» (dial 5) ⇒ 0,00 dB (medido −0,02) |
 | Tope del INPUT («∞») | +27,5 dB de **drive** (medido +27,48) |
 | Tope del OUTPUT («∞») | +18 dB sobre el 0 VU = **+22 dBm** (medido +17,98) |
@@ -101,26 +101,29 @@ Anclas absolutas del aparato, todas con fuente y medidas en
 | Techo del limiter (12:1/20:1) | **−0,3 VU** = +3,7 dBu (medido −0,27 / −0,78) — como las curvas Urei 1972/1989 |
 | Techo de la etapa de salida | ~0 dBFS (= +22 dBm), con rodilla dura para no ensuciar el THD |
 
-### El cero del medidor está en **RMS**, no en picos
+### El cero del medidor: `0 VU` = tono de prueba a −18 dBFS
 
-Un VU es un instrumento de valor medio/RMS: en el aparato **0 VU = +4 dBm =
-1,23 V RMS** en la salida (por eso el procedimiento de calibración de Urei se
-hace con voltímetro de CA, no con osciloscopio). La senoidal que lee 0 VU tiene
-su **pico 3,01 dB más alto**. Y los generadores de tono de las DAW dan el
-**pico**, no el RMS. Consecuencia práctica (medida en `dsp_test` 21e):
+**Decisión de proyecto del 16-dic:** la referencia se toma sobre el **nivel del
+tono de prueba tal como lo da la DAW** —para una senoidal se usa el mismo número
+como pico y como RMS—, de forma que un tono de **−18 dBFS clava la aguja en
+0 VU**. Consecuencia asumida: la aguja lee **+3,01 dB por encima del RMS
+verdadero** de la señal (un vúmetro estricto de RMS, como el del aparato —que se
+alinea con voltímetro de CA: 0 VU = +4 dBm = 1,23 V RMS—, leería 3 dB más abajo
+con ese mismo tono). Medido (`dsp_test` 21c/21e, IN=OUT 12 h, sin botones de
+ratio, modo `+4`, 1 kHz):
 
-| tono de prueba (1 kHz, IN=OUT=12 h, sin ratio, modo `+4`) | RMS real | aguja |
+| tono de prueba | su RMS | aguja |
 |---|---|---|
-| −18 dBFS **de pico** (lo que da REAPER al pedir −18) | −21,0 dBFS | **−3,1 VU** ✓ correcto |
-| −15 dBFS **de pico** | −18,0 dBFS | **0,0 VU** ✓ |
-| −12 dBFS de pico | −15,0 dBFS | +3,0 VU |
+| **−18 dBFS** | −21,0 dBFS | **0,00 VU** ✓ |
+| −15 dBFS | −18,0 dBFS | +3,03 VU |
+| −12 dBFS | −15,0 dBFS | +6,01 VU |
+| −21 dBFS | −24,0 dBFS | −3,02 VU |
 
-Es decir: **para alinear el 0 VU en la DAW hay que dar un pico de −15 dBFS** (o
-poner el meter de la pista en modo RMS y buscar −18 dBFS; o leer `P_VU` = +4,0
-dBu). Si el plugin leyera 0 con un pico de −18 dBFS, su 0 VU equivaldría a
-+1 dBu y se caerían las anclas del párrafo de arriba (el tope de +22 dBm en
-0 dBFS y el techo del limiter en 0 VU). El −0,1 dB extra en niveles bajos es la
-zona muerta del rectificador, no un error.
+Dos cosas a saber con esta convención: (1) para alinear, dale el tono **tal cual
+lo da REAPER** (−18 dBFS) y ya; (2) el techo del limiter, que en las curvas Urei
+vale +3,7 dBu y se leía −0,3 VU, ahora **se lee ≈ +2,7 VU** —es la misma señal,
+solo cambia dónde se pone el cero de la aguja. Si alguien prefiere la convención
+RMS estricta, es una variable: `DML_VUREF=-21` (sin tocar código).
 
 A igualdad de dial, con esta calibración el plugin **comprime ~5 dB menos** que
 en la versión de ayer (el umbral absoluto subió 6 dB para que el techo del

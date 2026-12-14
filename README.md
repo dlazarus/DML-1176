@@ -12,7 +12,13 @@ para **Linux (x86‑64)**: un compresor/limitador inspirado en el clásico
 **Universal Audio 1176LN** (el negro, *Limiting Amplifier*), escrito en C++17
 con Cairo y X11 sin ningún framework.
 
-> **Estado: modelo DSP v3 medido, a falta de calibración final a oreja.** El
+> **Estado: v1.0 — calibración cerrada (16-dic-2026).** Ataque y release
+> clavados a spec con criterio tau-63,2 % medido sobre la propia GR: **ATAQUE**
+> 5–816 µs por dial (con la dependencia de frecuencia del aparato: los graves
+> atacan más lento) y **RELEASE** rápida **51 ms → 1.10 s** por dial, con
+> doble constante (×4 tras señal sostenida, *transition time* 120 ms) como
+> describe el manual de UAD; ambos anclados por checks de regresión
+> (`dsp_test` 8b/9b) y verificados con el DML Chirimbolo. El
 > frontal se diseñó en `mockup/index.html` (especificación congelada, v47) y
 > se portó al plugin con el método híbrido (`docs/GUI-METHOD.md`): placa PNG
 > incrustada para los estáticos + vectorial Cairo para los dinámicos (knobs,
@@ -101,6 +107,11 @@ CHIRIMBOLO_MEASURE=thd ../dml-chirimbolo/build/chirimbolo-cli build/dml1176.clap
 - Código: **GPL‑3.0** (ver `LICENSE`).
 - **DML 1176 es un proyecto independiente, educativo y no comercial.** Está
   *inspirado* en el 1176LN; no está afiliado, autorizado ni respaldado por
-  Universal Audio ni por ninguna otra marca. «1176», «Limiting Amplifier» y
-  «Universal Audio» son marcas de sus respectivos propietarios. Las fotos y
-  documentos de referencia viven en `docs/ref/`, fuera del historial de git.
+  Universal Audio ni por ninguna otra marca. «1176», «1176LN», «Limiting
+  Amplifier» y «Universal Audio» son marcas de sus respectivos propietarios.
+  El frontal se serigrafia con la marca **DML-AUDIO** (sin logo ni wordmark de
+  Universal Audio); la leyenda «1176LN LIMITING AMPLIFIER» se conserva como
+  descriptor del aparato que el modelo emula, con la nota de no afiliación de
+  arriba — el mismo criterio que en dml-1073. Si algún titular de marca lo
+  solicita, se retira. Las fotos y documentos de referencia viven en
+  `docs/ref/`, fuera del historial de git.

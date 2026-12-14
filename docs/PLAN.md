@@ -192,8 +192,17 @@ parámetro CLAP expone el índice del dial (fe del frontal), no dB.
       `probe_clicks`, `probe_wav`. Integración con el chirimbolo
       (`~/mygits/dml-chirimbolo/build/chirimbolo-cli`): carga, params,
       respuesta, THD.
-- [ ] 15. Calibración a oreja en REAPER (baterías a ciegas estilo
+- [x] 15. Calibración a oreja en REAPER (baterías a ciegas estilo
       `tools/battery.sh` si hace falta) + verificación objetiva con chirimbolo.
+      **CERRADO 16-dic-2026**: ataque y release clavados a spec en criterio
+      tau63 (dial a dial, ±4%; tablas DML_ATKTAB/DML_RELTAB + fix del
+      cronómetro sustain; checks dsp_test 8b/9b), oreja del usuario OK
+      ("me suena bien"; preferencia de tiempos rápidos → la lenta se queda
+      en ×4 pese a que [COX] sugiere ~7× en un Rev D), batería a ciegas de 12
+      recetas pasada sin quejas ("el gusto se ve usando en mezclas"),
+      chirimbolo OK sobre el `.clap` instalado. Difiere a iteraciones de uso:
+      vúmetro (problema aún no concretado por el usuario) y smoke del flush()
+      con transport parada.
       **Andamiaje listo (18-dic)**: `tools/battery.sh` (11 recetas clásicas,
       OUT compensado para empatar RMS, BLIND=1 a ciegas; con pista propia o
       con la pista sintética; WAVs verificados con ffprobe). La verificación
@@ -204,14 +213,16 @@ parámetro CLAP expone el índice del dial (fe del frontal), no dB.
 
 ## FASE 6 — Publicación
 
-- [ ] 16. README final (disclaimer de marca estilo 1073; decidir serigrafías/
+- [x] 16. README final (disclaimer de marca estilo 1073; decidir serigrafías/
       logo tras revisar legal), `docs/PLAN.md` al día, `./build.sh install` →
       `~/.clap/dml1176.clap`; bump + tag + release cuando esté presentable.
-      **Avanzado (18-dic)**: README actualizado a v3; decisión de marca =
-      SE MANTIENEN serigrafías/logo con el disclaimer educativo (precedente:
-      dml‑1073 publicado con frontal Neve y el mismo patrón); PLAN al día;
-      install verificado. Queda: bump DML_VERSION + regrabar placa, tag
-      anotado v0.1.0, repo remoto + release — tras la calibración (15).
+      **CERRADO 16-dic-2026**: README con estado v1.0 (cifras medidas) y
+      sección "Licencia y marcas" (no afiliación Universal Audio; frontal
+      serografiado DML-AUDIO sin logo UA —decisión de marca previa—; la
+      leyenda «1176LN LIMITING AMPLIFIER» queda como descriptor, retirable a
+      solicitud; mismo criterio que dml-1073). Bump DML_VERSION 0.1.0 → 1.0
+      (casa: 1073 va por v1.1), build 6x TODO OK, install verificado,
+      tag anotado **v1.0** + release en GitHub.
 
 ## Comandos rápidos
 

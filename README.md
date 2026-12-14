@@ -182,8 +182,13 @@ CHIRIMBOLO_MEASURE=thd ../dml-chirimbolo/build/chirimbolo-cli build/dml1176.clap
 - **ATTACK** y **RELEASE**: perillas pequeñas con sus cifras 1–7, sin OFF
   (decisión 14-dic: el attack del aparato no lleva OFF; para «sin
   compresión» se sacan los cuatro botones RATIO).
-- **RATIO**: cuatro botones basculantes 4 / 8 / 12 / 20, pulsables de forma
-  independiente (incluido el mítico *«all buttons in»*).
+- **RATIO**: cuatro botones basculantes 4 / 8 / 12 / 20. Clic normal = **solo
+  ese** (clic en el único pulsado los suelta todos → sin limitación);
+  **Ctrl-clic / Alt-clic es aditivo**, y **dos o más botones pulsados = el mítico
+  *«all buttons in»***: se marcan los cuatro y se aplica su modo (ratio ~16,5,
+  ataque con lag, ×3 de distorsión y aguja de GR descansando en máximo). Desde
+  ahí, pulsar un botón vuelve al modo normal con ese solo. No hay combinaciones
+  intermedias (decisión del usuario; `DML_SNAPALL=0` las recupera como «max-ratio»).
 - **Medidor** ámbar con aguja: doble escala VU/GR, arco rojo, conmutador
   **METER** (GR / +8 / +4 / OFF). En `GR` la aguja **arranca en 0 VU y cae**
   al comprimir (como en el aparato); en `+8`/`+4` lee la salida y `+8` marca

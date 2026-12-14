@@ -598,6 +598,37 @@ int main() {
     CHECK(needle > cv + 5.0, "all-in: aguja GR sesgada hacia maximo");
   }
 
+  // 20c) REGLA DE COMBINACIONES (DECISION USUARIO 16-dic): pulsar DOS o MAS
+  //      botones de ratio, sean cuales sean, = ALL BUTTONS IN (el DSP convierte
+  //      la mascara a los 4: dml_ratio_snap en params.h). No hay oferta de
+  //      ratios intermedias. Se comprueba que 4+20 y 8+12 dan EXACTAMENTE lo
+  //      mismo que los 4 (misma GR y misma distorsion) y que UN boton seguido
+  //      sigue siendo su modo normal. La retirada de la hipotesis "max-ratio"
+  //      es reversible con DML_SNAPALL=0 (entonces 4+20 = 20:1 solo).
+  {
+    struct Comb { double gr, thd; };
+    auto combo = [&](int b4, int b8, int b12, int b20) {
+      dml::Dsp d; d.init(FS);
+      setDefaults(p);
+      p[P_RATIO4] = b4; p[P_RATIO8] = b8; p[P_RATIO12] = b12; p[P_RATIO20] = b20;
+      p[P_INPUT] = 6; p[P_ATTACK] = 7; p[P_RELEASE] = 5;
+      std::vector<double> y = capture(d, p, 0.25, 100.0, 3.0);
+      return Comb{ d.grDb(), thdOf(y, 100.0, FS) };
+    };
+    Comb all = combo(1, 1, 1, 1), c420 = combo(1, 0, 0, 1),
+         c812 = combo(0, 0, 1, 1), s20 = combo(0, 0, 0, 1);
+    printf("    (combinaciones: all-in GR=%.2f THD=%.1f%% | 4+20 GR=%.2f THD=%.1f%%"
+           " | 8+12 GR=%.2f THD=%.1f%% | 20 solo GR=%.2f THD=%.1f%%)\n",
+           all.gr, all.thd * 100, c420.gr, c420.thd * 100,
+           c812.gr, c812.thd * 100, s20.gr, s20.thd * 100);
+    CHECK(std::fabs(c420.gr - all.gr) < 0.05 && std::fabs(c420.thd - all.thd) < 0.01,
+          "combinacion 4+20 = all-in (misma GR y THD que los 4 botones)");
+    CHECK(std::fabs(c812.gr - all.gr) < 0.05 && std::fabs(c812.thd - all.thd) < 0.01,
+          "combinacion 8+12 = all-in");
+    CHECK(std::fabs(s20.gr - all.gr) > 0.2 || s20.thd < 0.5 * all.thd,
+          "un boton seguido NO es all-in (20:1 conserva su modo)");
+  }
+
   // 22a) taper log del INPUT: al minimo, atenuacion FUERTE pero NO silencio
   //      (decision usuario 15-dic, revierte el "-inf" que se asumio el 14-dic).
   //      Suelo DML_INFLOOR = -48 dB, del dato de experiencia del usuario ("al

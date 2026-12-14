@@ -88,6 +88,11 @@ static const RockUI ROCKS[8] = {
 static inline int rock_down(const double* p, int i) {
   int id = ROCKS[i].param;
   if (id == P_METER) return (int)(p[P_METER] + 0.5) == i - 4;
+  // 16-dic (decision usuario): 2+ roquers de ratio = ALL IN -> se pintan los 4
+  // pulsados, aunque el estado del host/automatizacion solo traiga dos. Asi la
+  // placa nunca muestra una combinacion que el DSP no esta aplicando (ver
+  // dml_ratio_snap en params.h y el snap en Dsp::process).
+  if (dml_is_ratio(id) && dml_ratio_snap(dml_ratio_mask(p)) == 60) return 1;
   return p[id] > 0.5;
 }
 

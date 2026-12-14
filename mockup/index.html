@@ -376,10 +376,17 @@ function paintRocks(){
     b.classList.toggle("down",+b.dataset.m===mode));
 }
 /* RATIO excluyente por defecto (igual que METER): un clic deja SOLO ese
-   ratio. Ctrl/Cmd/Alt-clic = aditivo, para montar el «all buttons in». */
+   ratio. Ctrl/Cmd/Alt-clic = aditivo. REGLA 16-dic del usuario (igual que
+   src/gui.cpp y el DSP): no hay oferta de combinaciones intermedias —
+   2 o mas botones (sean cuales sean) = «ALL BUTTONS IN», marcando los 4;
+   desde all-in, un clic en un boton vuelve al modo normal con ese solo. */
+const nbits=m=>[4,8,16,32].filter(b=>m&b).length;
 document.querySelectorAll(".rock[data-r]").forEach(b=>
   b.onclick=e=>{const bit=+b.dataset.r;
-    if(e.ctrlKey||e.metaKey||e.altKey) ratio^=bit; else ratio=bit;
+    if(ratio===60) ratio=bit;                              // all-in -> uno solo
+    else if(e.ctrlKey||e.metaKey||e.altKey){
+      const m=ratio^bit; ratio=nbits(m)>=2?60:m;           // 2+ -> all-in
+    } else ratio=(ratio===bit)?0:bit;
     paintRocks();sync();});
 document.querySelectorAll(".rock[data-m]").forEach(b=>
   b.onclick=()=>{mode=+b.dataset.m;paintRocks();sync();});

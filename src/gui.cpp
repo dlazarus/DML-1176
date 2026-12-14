@@ -371,17 +371,27 @@ struct Editor::Impl {
         if (ROCKS[r].param == P_METER) {
           setVal(P_METER, r - 4);
         } else {
-          // fiel al mockup: clic normal = exclusivo; ctrl/alt = aditivo
-          // (permite montar el all-buttons-in). Clic en el UNICO pulsado lo
-          // suelta: el hardware permite dejar los 4 fuera (ratio=0 = sin
-          // limitacion; lo define el DSP del paso 11).
+          // Fiel al mockup. Regla de 16-dic (decision usuario), sin oferta de
+          // combinaciones intermedias:
+          //   * clic normal = EXCLUSIVO (deja solo ese); clic en el UNICO
+          //     pulsado lo suelta -> ratio=0, sin limitacion [DSP del paso 11].
+          //   * Ctrl/Alt-clic = aditivo; si el resultado tiene 2+ botones,
+          //     se convierte en ALL BUTTONS IN (los 4 marcados).
+          //   * Estando en all-in, un clic en un boton (con o sin Ctrl) vuelve
+          //     al modo normal con ese boton como unico seleccionado.
           int bit = 32 >> r;                        // r0=20 r1=12 r2=8 r3=4
           bool additive = state & (ControlMask | Mod1Mask);
           double p[P_N];
           for (int i = 0; i < P_N; ++i) p[i] = val(i);
-          int mask = dml_ratio_mask(p);
-          if (additive) mask ^= bit;
-          else mask = (mask == bit) ? 0 : bit;
+          int mask = dml_ratio_snap(dml_ratio_mask(p));   // all-in si hay 2+
+          if (mask == 60) {
+            mask = bit;                             // all-in -> un boton solo
+          } else if (additive) {
+            int m2 = mask ^ bit;
+            mask = (dml_ratio_bits(m2) >= 2) ? 60 : m2;   // 2+ = all-in
+          } else {
+            mask = (mask == bit) ? 0 : bit;
+          }
           setVal(P_RATIO4,  (mask & 4)  ? 1 : 0);
           setVal(P_RATIO8,  (mask & 8)  ? 1 : 0);
           setVal(P_RATIO12, (mask & 16) ? 1 : 0);

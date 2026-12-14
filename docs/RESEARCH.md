@@ -139,6 +139,20 @@
   raises the threshold level" [MANUAL (5) y ARP §2.1 citando el mismo].
 - **La rodilla también depende del ratio**: alta ratio = rodilla dura; baja =
   rodilla suave (características de transferencia Urei 1989, Fig. 1 [ARP]).
+- **Combinaciones de botones — RESUELTA POR DECISIÓN DEL USUARIO (16-dic)**: no
+  hace falta más oferta de compresiones. **Pulsar dos o más botones de ratio,
+  sean cualesquiera, equivale al «all buttons in»** (el estado se convierte a los
+  4 y la placa marca los 4); desde ahí, pulsar un solo botón vuelve al modo
+  normal con ese botón único. El espacio de estados es, por tanto: 0 botones =
+  sin limitación | 1 botón = su ratio | 2–4 botones = all-in. Implementado en
+  `dml_ratio_snap()` (params.h) y se aplica en el DSP (`Dsp::process`), en la GUI
+  (clic y pintado de roquers) y en el mockup; reversible con `DML_SNAPALL=0`.
+  Medido en `dsp_test` 20c: 4+20 y 8+12 dan **exactamente** lo mismo que los 4
+  (GR 5,65 dB y THD 20,4 % a 100 Hz) y distinto de 20 solo (8,80 dB / 2,7 %).
+  Así se retira la hipótesis «max-ratio» (que no tenía fuente dura: ningún
+  documento describe ratios intermedias con 2 o 3 botones; los contactos del
+  roker cierran en paralelo las trayectorias de realimentación del FET
+  [PLUGIN «All Button Mode»]).
 - **Ratios medidas** (build rev F, a 0 dBu, Δin/Δout) [MASON §9]:
   4→**5.1**, 8→**8.2**, 12→**11.5**, 20→**20.5** (las curvas del clon
   coinciden con las del manual UREI original).
@@ -318,9 +332,9 @@ feedback al detector).
   update "por cruce" (τ real ~18 s). Corregido: f=500/t[ms], τ 50 ms por
   cruce, y el reloj de cruces entra en el stream de estado.
 - Lo que sigue siendo hipótesis (probes paso 14): exponente SATF=0.5 (¿lineal
-  en 1/f o menos?), el mapa multi-botón
-  (sigue max-ratio, DML_MULTIR), y el notch ~1,5 kHz del all-buttons (no
-  modelado: sin fuente dura; ver §5 original).
+  en 1/f o menos?) y el notch ~1,5 kHz del all-buttons (no modelado: sin fuente
+  dura; ver §5 original). El mapa multi-botón dejó de ser hipótesis el 16-dic:
+  por decisión del usuario 2+ botones = all-in (ver §2 RATIO).
 
 ## 5. Pendientes (fase 4/5 de DSP)
 

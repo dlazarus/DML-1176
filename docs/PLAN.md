@@ -347,7 +347,26 @@ los presets viejos hay que subir INPUT ~1 división. Comprobado sin regresión:
 las tablas de tau por dial no se han tocado ni un byte. Chirimbolo:
 `RESULTADO: OK`.
 
-## Comandos rápidos
+## Combinaciones de los botones de ratio (16-dic)
+
+Decisión del usuario: **no hace falta más oferta de compresiones**, así que
+**pulsar dos o más botones de ratio —sean los que sean— activa directamente el
+modo `all buttons in`** y marca los cuatro como pulsados; desde ahí, pulsar un
+único botón vuelve al modo normal con ese botón como único seleccionado.
+
+- Estado posible: `0` botones = sin limitación · `1` botón = su ratio ·
+  `2..4` botones = all-in (eff 16,5 + lag de ataque + THD ×3 + aguja de GR
+  sesgada + bias de umbral [PLUGIN «All Button Mode»; ARP §2.2]).
+- Implementación: `dml_ratio_snap()` en `src/params.h`, aplicado en
+  `Dsp::process` (vale también si el host o la automatización dejan 2 botones),
+  en el pintado de roquers (`layout.h:rock_down`) y en el gesto de clic
+  (`gui.cpp`), más el mockup. Reversible sin recompilar: **`DML_SNAPALL=0`**
+  (recupera la hipótesis antigua «max-ratio», `DML_MULTIR`).
+- Medido (`dsp_test` 20c): 4+20 y 8+12 dan **exactamente** lo mismo que los 4
+  (GR 5,65 dB · THD 20,4 % a 100 Hz) y distinto de «20 solo» (8,80 dB · 2,7 %).
+  La hipótesis del mapa multi-botón queda retirada de `docs/RESEARCH.md`.
+
+
 
 - Maqueta: `file://…/dml-1176/mockup/index.html` (navegador; autoescala; la
   aguja ya lleva la balística de norma y la zona muerta del rectificador).

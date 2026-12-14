@@ -383,14 +383,20 @@ public:
       if (!haveP_) { for (int i = 0; i < P_N; ++i) lastP_[i] = p[i]; haveP_ = true; }
       if (pchg) guardSmp_ = (int)(2.0e-3 * fs_);
     }
-    const int mask = dml_ratio_mask(p);
+    // 16-dic (decision usuario): 2+ botones de ratio = ALL IN. dml_ratio_snap
+    // convierte cualquier combinacion en la mascara de los 4, asi que el modelo
+    // del all-buttons (eff 16,5, lag, THD x3, aguja sesgada, bias de umbral) es
+    // el unico que existe para multi-boton, venga el estado de la GUI o de la
+    // automatizacion del host. DML_SNAPALL=0 revive la hipotesis max-ratio.
+    const int mask = dml_ratio_snap(dml_ratio_mask(p));
     const double eff = effRatio(mask, multirX_);
     // umbral: sube con el ratio [MANUAL (5)]: thr0 + THROCT*log2(eff/eff4)
     double thr = thr0_;
     if (eff > 0.0) thr += thrPerOct_ * std::log2(eff / 5.1);
     // all-buttons: "cambian los bias de todo el circuito" [PLUGIN]. El lag de
     // transitorios es MULTIPLICATIVO (verificado en dsp_test), no solo el
-    // plateau de ratio 16.5 [ARP §2.2].
+    // plateau de ratio 16.5 [ARP §2.2]. Con la regla de 16-dic, 2+ botones
+    // llegan aqui como mask == 60.
     const bool allin = (mask == 60);
     thr += allin ? allinThr_ : 0.0;
     // ganancia por dial: 5 = "24" = 12 h = unity [MANUAL Step 5]; taper log

@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdlib>   // getenv/atoi (hook DML_SNAPALL, ver dml_ratio_snap)
 // Especificacion de params CLAP del DML 1176 — congelada en docs/PLAN.md
 // (paso 8) con fuentes en docs/RESEARCH.md. El param expone el INDICE DEL
 // DIAL (fe del frontal), no dB: los valores del dial "no son dB" [UAD
@@ -79,4 +80,31 @@ static const ParamDef PARAM_DEFS[P_N] = {
 static inline int dml_ratio_mask(const double p[P_N]) {
   return (p[P_RATIO4] ? 4 : 0) | (p[P_RATIO8] ? 8 : 0) |
          (p[P_RATIO12] ? 16 : 0) | (p[P_RATIO20] ? 32 : 0);
+}
+
+// --- regla de COMBINACIONES de los roquers RATIO (decision usuario 16-dic) ---
+// No hace falta mas oferta de compresiones: PULSAR DOS O MAS BOTONES (sean
+// cuales sean) = "ALL BUTTONS IN", y se marcan los 4 como pulsados. Desde alli,
+// pulsar UN boton vuelve al modo normal con ese boton como unico seleccionado.
+// O sea el espacio de estados es: 0 botones = sin limitacion | 1 boton = su
+// ratio | 2..4 botones = all-in (eff 16,5 + lag de ataque + THD x3 + aguja
+// sesgada + bias de umbral [PLUGIN "All Button Mode", ARP 2 2]).
+// Coherente con el aparato: los contactos del roker ciernen en paralelo las
+// trayectorias de realimentacion del FET; NO hay fuente dura de que el aparato
+// de ratios intermedias con 2 6 3 botones, asi que se retira la hipotesis
+// antigua "max-ratio" (effRatio/DML_MULTIR sigue viva si se desactiva esto).
+// Reversion sin recompilar: DML_SNAPALL=0.
+static inline int dml_ratio_bits(int mask) {
+  return ((mask >> 2) & 1) + ((mask >> 3) & 1) + ((mask >> 4) & 1) + ((mask >> 5) & 1);
+}
+static inline bool dml_snap_all() {
+  static int v = -1;
+  if (v < 0) {
+    const char *e = std::getenv("DML_SNAPALL");
+    v = (e && *e) ? (std::atoi(e) != 0 ? 1 : 0) : 1;
+  }
+  return v == 1;
+}
+static inline int dml_ratio_snap(int mask) {
+  return (dml_snap_all() && dml_ratio_bits(mask) >= 2) ? 60 : mask;
 }

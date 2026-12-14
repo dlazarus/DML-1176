@@ -333,7 +333,7 @@ int main(int argc, char **argv) {
   // --- GUI --------------------------------------------------------------------
   CHECK(gui->is_api_supported(pl, CLAP_WINDOW_API_X11, false), "gui: X11 soportada");
   uint32_t gw, gh;
-  CHECK(gui->get_size(pl, &gw, &gh) && gw == 1080 && gh == 200, "gui: tamano 1080x200");
+  CHECK(gui->get_size(pl, &gw, &gh) && gw == 1200 && gh == 222, "gui: tamano 1200x222");
   auto render = (int (*)(const char *, const double *))dlsym(lib, "dml1176_render_png");
   CHECK(render != nullptr, "simbolo dml1176_render_png");
   if (render) {

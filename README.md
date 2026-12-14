@@ -35,7 +35,7 @@ con Cairo y X11 sin ningún framework.
   **all-buttons-in** sube la distorsión ×3, añade lag al ataque y deja la
   aguja del medidor cerca de máximo.
 - **Bypass sin clics** y cambios de parámetros sin clics (inercia del CV).
-- Ventana X11 embebible de 1080×200 (formato 2U fiel) con aguja de balística
+- Ventana X11 embebible de 1200×222 (formato 2U fiel) con aguja de balística
   VU clásica.
 
 ## Verdad de campo

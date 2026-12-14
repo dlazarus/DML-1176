@@ -14,6 +14,35 @@
 > `mockup/index.html`. Método de GUI heredado: `docs/GUI-METHOD.md`
 > (portado de DML‑206xqp).
 
+## ✅ Plan concluido — v0.2.0 publicada (16-dic-2026)
+
+Decisión del usuario: *«de momento podemos dar el plan por concluido y el plugin
+como totalmente operativo, ahora solo será ir usándolo y valorar si en algún
+momento hay que modificar algo»*. No queda **ninguna** tarea de ingeniería
+abierta; el único trabajo por delante es el uso real.
+
+- **Publicado**: release **v0.2.0** (completa, ya no prerelease)
+  <https://github.com/dlazarus/dml-1176/releases/tag/v0.2.0> — tag anotado
+  `v0.2.0` sobre `2607119`, `main` = `origin/main`. Lleva adjunto el binario
+  `dml1176.clap` (Linux x86‑64, compilado en Arch/glibc 2.44) y las notas salen de
+  **`CHANGELOG.md`**. `v0.1.0` queda como preview histórica.
+- **Cerrado en esta versión**: vúmetro a norma **IEC 60268‑17** y fiel al aparato
+  (GR *downscale*, cero alineado con el tono de prueba: `0 VU` = −18 dBFS); mandos
+  de nivel a spec (INPUT +27,5 dB de drive, OUTPUT +22 dBm = 0 dBFS, suelo del
+  INPUT al mínimo −48 dB, techo del limiter desde el 0,983 del INPUT como las
+  curvas Urei); y la regla de los roquers **2+ botones de ratio = `all buttons
+  in`**.
+- **Verdad de campo con la que se cierra**: `./build.sh` → **8× `RESULTADO: TODO
+  OK`**; `./build/probe_meter`, `./build/probe_levels`, `./build/probe_times`,
+  `./build/probe_response`, `./build/probe_clicks`, `./build/probe_wav` → OK;
+  **Chirimbolo `RESULTADO: OK`** sobre `~/.clap/dml1176.clap`; smoke del `flush()`
+  **PASADO en REAPER 7.84**.
+- **Si algún día hay que tocar algo**: primero los hooks sin recompilar
+  (`DML_THR`, `DML_RELSLOW`, `DML_RELTRANS`, `DML_ATKTAB`, `DML_RELTAB`,
+  `DML_ALLIN_EFF`, `DML_VUREF`, `DML_VUF0`, `DML_VUZ`, `DML_VUTH`, `DML_SNAPALL`,
+  `DML_INGAIN`, `DML_OUTGAIN`, `DML_INFLOOR`, `DML_OUTSAT`/`DML_OUTSATN`) y las
+  anclas con fuente en `docs/RESEARCH.md` y `docs/VU-BALLISTICS.md`.
+
 ## Decisiones de proyecto (aprobadas al arrancar)
 
 - Formato: CLAP, Linux x86‑64, mismo andamiaje que dml‑1073 y dml‑206xqp.
@@ -236,7 +265,7 @@ parámetro CLAP expone el índice del dial (fe del frontal), no dB.
       (casa: 1073 va por v1.1), build 6x TODO OK, install verificado,
       tag anotado **v1.0** + release en GitHub. **RE-NOMBRADO el mismo día a v0.1.0** (decisión del usuario: es la primera pública y quedan fallos claros —vúmetro, smoke del flush, gustos—; la release queda marcada como prerelease).
 
-## Medidor re-ajustado a norma (15-dic) — fase abierta
+## Medidor re-ajustado a norma (15-dic) — CERRADO
 
 Pendiente nº1 del handoff (14-dic) resuelto. Investigación con citas duras en
 **`docs/VU-BALLISTICS.md`**; aquí solo el resumen de lo cambiado y su medida.
@@ -283,7 +312,7 @@ Pendiente nº1 del handoff (14-dic) resuelto. Investigación con citas duras en
 - **Siguiente paso acordado**: calibración fina de niveles (qué da 0 VU con
   las manoplas del aparato y su relación con los dBu del host), y luego gusto.
 
-## Niveles finos (15-dic) — fase 18 en curso
+## Niveles finos (15/16-dic) — fase 18 CERRADA
 
 Segunda ronda del handoff (el usuario: *«la aguja va bien, pero faltaría ajustar
 niveles mejor»*). Sonda nueva **`test/probe_levels.cpp`** (gate de `build.sh`;

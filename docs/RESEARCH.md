@@ -111,6 +111,9 @@
     [PLUGIN] advierte de que lenta y transition TIME varian entre
     revisiones (Bluestripe/AE vs Blackface). Palancas sin recompilar:
     DML_RELSLOW (hoy 4; 6-8 acercaria al ratio medido) y DML_RELTRANS (120 ms).
+  - DECISION FINAL (16-dic, oreja del usuario): se mantiene x4 — "me suena
+    bien"; preferencia de tiempos RAPIDOS en este aparato. Cox queda como
+    referencia, no como objetivo.
   - Wikipedia [WIKI-1176] corrobora la formulacion exacta: "The release time
     is program-dependent: it is quicker after transients to obtain a more
     consistent level, but it slows down after sustained and heavy compression

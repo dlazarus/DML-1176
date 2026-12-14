@@ -318,10 +318,22 @@ int main(int argc, char **argv) {
   printf("    (continuidad post-load: max dif %.2e)\n", maxDiff);
   CHECK(maxDiff < 1e-3, "load: nucleo DSP continuo (sin bombeo al reabrir)");
 
+  // --- regression REAPER 14-dic: param por FLUSH sin process -------------------
+  // Con el transporte parado, REAPER entrega el PARAM_VALUE via params.flush();
+  // get_value debe reflejarlo YA (antes fallaba: lectura 0.5 tras set 0.7).
+  {
+    InQueue iq = {}; iq.n = 1; fillEv(iq.evs[0], P_INPUT, 7.0);
+    clap_input_events_t iqSelf = {&iq, InQueue::size, InQueue::get};
+    params->flush(pl, &iqSelf, &OUTQ);
+    double vIn = 0;
+    CHECK(params->get_value(pl, P_INPUT, &vIn) && vIn == 7.0,
+          "flush(): param aplicado SIN process() (set en REAPER con transporte parado)");
+  }
+
   // --- GUI --------------------------------------------------------------------
   CHECK(gui->is_api_supported(pl, CLAP_WINDOW_API_X11, false), "gui: X11 soportada");
   uint32_t gw, gh;
-  CHECK(gui->get_size(pl, &gw, &gh) && gw == 864 && gh == 160, "gui: tamano 864x160");
+  CHECK(gui->get_size(pl, &gw, &gh) && gw == 1200 && gh == 222, "gui: tamano 1200x222");
   auto render = (int (*)(const char *, const double *))dlsym(lib, "dml1176_render_png");
   CHECK(render != nullptr, "simbolo dml1176_render_png");
   if (render) {

@@ -103,6 +103,26 @@ static bool AP_start(const clap_plugin_t *p) { ((MyPlugin *)p->plugin_data)->run
 static void AP_stop(const clap_plugin_t *p) { ((MyPlugin *)p->plugin_data)->running = false; }
 static void AP_reset(const clap_plugin_t *p) { ((MyPlugin *)p->plugin_data)->dsp.reset(); }
 
+// Aplica eventos PARAM_VALUE de la cola entrante del host. La spec CLAP dice
+// que el host manda automatizacion "during process() or flush()"
+// [clap/ext/params.h:23,52,63]: REAPER usa flush() al mudar un param con el
+// transporte parado. Sin consumir `in` en flush, el valor no llegaba hasta el
+// siguiente bloque de audio (bicho visto en REAPER 7.84, 14-dic: set 0.7 ->
+// lectura 0.5; la GUI y el save guardaban el valor viejo).
+static void applyInEvents(MyPlugin *m, const clap_input_events_t *in) {
+  if (!in) return;
+  uint32_t n = in->size(in);
+  for (uint32_t i = 0; i < n; ++i) {
+    const clap_event_header_t *h = in->get(in, i);
+    if (!h) continue;
+    if (h->space_id == CLAP_CORE_EVENT_SPACE_ID && h->type == CLAP_EVENT_PARAM_VALUE) {
+      const clap_event_param_value_t *ev = (const clap_event_param_value_t *)h;
+      if (ev->param_id < P_N && !dml_is_read((int)ev->param_id))
+        m->values[ev->param_id].store(ev->value);
+    }
+  }
+}
+
 static void emitQueue(const clap_output_events_t *out,
                       std::vector<std::pair<clap_id, double>> &q) {
   if (out && out->try_push) {
@@ -130,19 +150,7 @@ static clap_process_status AP_process(const clap_plugin_t *p, const clap_process
   MyPlugin *m = (MyPlugin *)p->plugin_data;
 
   // 1) Eventos de parametro entrantes (automatizacion del host)
-  const clap_input_events_t *in = pr->in_events;
-  if (in) {
-    uint32_t n = in->size(in);
-    for (uint32_t i = 0; i < n; ++i) {
-      const clap_event_header_t *h = in->get(in, i);
-      if (!h) continue;
-      if (h->space_id == CLAP_CORE_EVENT_SPACE_ID && h->type == CLAP_EVENT_PARAM_VALUE) {
-        const clap_event_param_value_t *ev = (const clap_event_param_value_t *)h;
-        if (ev->param_id < P_N && !dml_is_read((int)ev->param_id))
-          m->values[ev->param_id].store(ev->value);
-      }
-    }
-  }
+  applyInEvents(m, pr->in_events);
 
   // 2) Cambios hechos por la GUI -> cola de salida del host
   {
@@ -280,9 +288,10 @@ static bool PR_textToValue(const clap_plugin_t *, clap_id id, const char *text, 
   return true;
 }
 
-static void PR_flush(const clap_plugin_t *p, const clap_input_events_t * /*in*/,
+static void PR_flush(const clap_plugin_t *p, const clap_input_events_t *in,
                      const clap_output_events_t *out) {
   MyPlugin *m = (MyPlugin *)p->plugin_data;
+  applyInEvents(m, in);   // el host pudo mandar automatizacion por aqui (ver arriba)
   std::lock_guard<std::mutex> g(m->qm);
   emitQueue(out, m->queue);
   if (m->editor) m->editor->wake();

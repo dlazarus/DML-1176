@@ -22,8 +22,11 @@
 // ---------------------------------------------------------------------------
 
 static const double DESIGN_W = 1080, DESIGN_H = 200;
-static const double UI_SCALE = 0.8;                 // ventana 864x160
-static const int WIN_W = 864, WIN_H = 160;
+// 14-dic: 0.8 (864x160) se vio pequeno en REAPER; el usuario elivio el tamano
+// del mockup a 80% de navegador (~1259px) y lo redondeamos a 1200 ancho.
+// Escala 10/9 sobre el diseno 1080x200; ratio 5.405 ~ 5.4 (2U fiel).
+static const double UI_SCALE = 1200.0 / 1080.0;     // ventana 1200x222
+static const int WIN_W = 1200, WIN_H = 222;
 static const int PLATE_SCALE = 2;                   // plate.png es 2x del diseno
 
 // Angulo de reloj: 0 = 12 h, POSITIVO = horario (como el pt() del mockup:

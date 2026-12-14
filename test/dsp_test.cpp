@@ -310,6 +310,46 @@ int main() {
     CHECK(tDecay > 0.05 && tDecay < 3.0, "re=5: decaimiento entre 50 ms y 3 s");
   }
 
+  // 9b) tau63 RAPIDO por dial clavado a spec [MANUAL 50..1100 ms] (16-dic,
+  //     tabla DML_RELTAB). Protocolo limpio (sonda relcalib.cpp): tono de
+  //     110 ms con GR asentada -> cronometro sustain 110 < DML_RELTRANS 120
+  //     y CONGELADO al cortar (fix: la presencia usa la ENTRADA BRUTA; el
+  //     trafo retenia ~12 ms y cruzaba el umbral al cortar). t63 = tiempo
+  //     tras el corte hasta GR <= 36.8% de la de partida. Ata los extremos:
+  //     si alguien mueve la tabla o la congelacion, salta.
+  {
+    auto relT63 = [&](int dial) {
+      dml::Dsp d; d.init(FS);
+      double q[P_N]; setDefaults(q);
+      q[P_INPUT] = 8; q[P_ATTACK] = 7; q[P_RELEASE] = dial;
+      const double t0 = 0.05, tOff = t0 + 0.110;
+      std::vector<double> iL(1), oL(1), oR(1);
+      const double *inp[2] = {iL.data(), iL.data()};
+      double *outp[2] = {oL.data(), oR.data()};
+      double ph = M_PI / 2.0, gPrev = 0, tPrev = 0, g0 = 0, t63 = -1;
+      bool got0 = false;
+      for (unsigned n = 0; (double)n / FS < tOff + 12.0; ++n) {
+        double t = (n + 1) / FS;
+        iL[0] = (t > t0 && t <= tOff) ? 0.3 * std::sin(ph) : 0.0;
+        ph += 2 * M_PI * 1000.0 / FS; if (ph > 2 * M_PI) ph -= 2 * M_PI;
+        d.process(inp, outp, 1, 2, q);
+        double g = d.grDb();
+        if (t > tOff) {
+          if (!got0) { g0 = g; gPrev = g; tPrev = t; got0 = true; }
+          if (t63 < 0 && g <= 0.368 * g0 && gPrev > 0.368 * g0)
+            t63 = (tPrev - tOff) + (t - tPrev) * (gPrev - 0.368 * g0) / (gPrev - g);
+          gPrev = g; tPrev = t;
+        }
+      }
+      return t63 * 1e3;
+    };
+    double r7 = relT63(7), r1 = relT63(1);
+    printf("    (tau63 release rapido: dial7=%.0f ms (spec 50), dial1=%.0f ms (spec 1100))\n", r7, r1);
+    CHECK(r7 > 35.0 && r7 < 65.0, "release dial 7: tau63 rapido en 35..65 ms (spec 50)");
+    CHECK(r1 > 850.0 && r1 < 1350.0, "release dial 1: tau63 rapido en 0.85..1.35 s (spec 1100)");
+    CHECK(r1 > 4.0 * r7, "release: dial1 > 4x dial7 (escalera real)");
+  }
+
   // 10) program-dependent: transitorio corto suelta MAS rapido que sostenido
   {
     // burst de 5 ms vs tono de 2 s, mismo nivel; medir GR 100 ms despues

@@ -132,6 +132,30 @@
 > (DML_ENVCH/DML_ATKLK, ALLINTHD 3->4) queda en el historial git (cec72ae) por
 > si se quisiera retomar: exigiria un rectificador+CV con fuga de release
 > propia para no reproducir el artefacto.
+>
+> **16-dic-2026 — RELEASE: tau63 medido clavado a spec (50 ms..1.1 s) + fix
+> del cronometro sustain**. Dos hallazgos con la sonda honesta (GR asentada
+> tras tono de 110 ms, corte, t63 = caer al 36.8%): (a) la relacion entre la
+> CONSTANTE tauR del mapa log y el t63 MEDIDO no es proporcional (0.54x en
+> dials rapidos, ~1.0x en lentos: la GR cae lineal en dB y la rodilla recorta
+> el recorrido) -> dial 7 medía 27 ms con constantes spec. Solución: **tabla
+> DML_RELTAB** por dial (defaults 1040/658/428/272/183/128/88 ms, Newton 3
+> rondas con relcalib.cpp) -> medido 1101/657/392/232/142/87/51 vs spec
+> 1100/657/393/234/140/84/50 (**±4%**). (b) **Bug del cronometro de la doble
+> constante**: tras el corte, la envolvente de entrada residual sumaba al
+> cronometro y el transformador (HPF 25 Hz, tau ~6 ms) retenia ~12 ms mas:
+> cualquier sonido >~90-120 ms cruzaba DML_RELTRANS al cortar y soltaba a
+> ritmo LENTO x4 — la constante rapida casi no existia en material real. Fix:
+> congelar con la ENTRADA BRUTA (criterio del manual: senal presente al
+> cortar; el NIVEL lo sigue decidiendo la envolvente post-trafo vs DML_SIN).
+> Consecuencia audible: los transitorios cortos sueltan ahora ~4x antes que
+> las sostenidas (antes, casi todo era lento). La lenta x4 (DML_RELSLOW)
+> sigue siendo hipotesis [RESEARCH §5]: medidos ~142..1701 ms sostenidos
+> (t50); pendiente de oido. Nuevo check dsp_test 9b ata los extremos rapidos
+> (dial 7: 35..65 ms; dial 1: 0.85..1.35 s) + escalera >4x. Colateral:
+> chirimbolo sanity default -0.65 dB (tauR dial 4 234->272: el peak-hold del
+> detector descarga mas lento y el equilibrio es algo mas profundo);
+> probe_response intacto (anclajes UREI ±0.02 dB).
 
 Reglas de mapeo mando→modelo: se fijarán en fase 4/5 desde
 `docs/SCHEMATIC-NOTES.md` (índices del dial no son dB [PLUGIN "Input"]); el

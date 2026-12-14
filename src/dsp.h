@@ -181,6 +181,26 @@ public:
     }
     relMinMs_     = calEnv("DML_RELMIN",  50.0, 10.0, 200.0);
     relMaxMs_     = calEnv("DML_RELMAX",  1100.0, 500.0, 4000.0);
+    // 16-dic: tabla tauR por dial (orden 1..7), ver proceso(). Hook
+    // DML_RELTAB="t1,..,t7" (ms); sin ella: fallback log si se mueven
+    // DML_RELMIN/MAX; si no, defaults calibrados.
+    {
+      const char *tab = getenv("DML_RELTAB");
+      if (tab) {
+        char *end = nullptr;
+        for (int i = 0; i < 7; ++i) {
+          double v = strtod(tab, &end);
+          if (end == tab) break;
+          if (v >= 5.0 && v <= 8000.0) relTabMs_[i] = v;
+          tab = (end && *end == ',') ? end + 1 : end;
+        }
+      } else if (getenv("DML_RELMIN") || getenv("DML_RELMAX")) {
+        for (int i = 0; i < 7; ++i) {
+          double g = ((double)i) / 6.0;                   // dial 1=lento..7=rapido
+          relTabMs_[i] = relMaxMs_ * std::pow(relMinMs_ / relMaxMs_, g);
+        }
+      }
+    }
     // --- paso 13: trafo/THD y medidores ------------------------------------
     thdX_         = calEnv("DML_THD",       1.0,  0.0, 8.0);   // escala general THD
     satXs_        = calEnv("DML_SATXS",     3.0,  0.1, 60.0);  // trafo (xs=3 -> ~0.5% THD @-10.5dBFS/1k)
@@ -264,13 +284,18 @@ public:
     if (atDial > 7) atDial = 7;
     int reDial = (int)(p[P_RELEASE] + 0.5); if (reDial < 1) reDial = 1;
     if (reDial > 7) reDial = 7;
-    // tau del detector: TABLA calibrada por dial (ver init). El release sigue
-    // log puro (sus extremos SI son spec-fiel: burst medido 24..559 ms).
+    // tau del detector: TABLA calibrada por dial (ver init). Release: TABLA
+    // DML_RELTAB por dial (16-dic): la relacion entre la CONSTANTE tauR (RC
+    // de descarga de la envolvente, dominio lineal) y el tau63 MEDIDO sobre la
+    // GR no es proporcional (0.54x en dials rapidos, ~1.0x en lentos: la GR
+    // cae lineal en dB y la rodilla/rodape recortan el recorrido), asi que el
+    // log puro con extremos 50/1100 clavaba dial 1 (1171) pero dejaba dial 7
+    // en 27 ms (spec 50). La tabla deja el t63 MEDIDO (rapida, GR asentada,
+    // sonda relcalib.cpp) = spec [MANUAL 50..1100 ms] dial a dial.
     double atkMs;
     {
       atkMs = atkTabUs_[atDial - 1] * 1e-3;               // ms
-      double g = ((double)reDial - 1.0) / 6.0;             // 0=lento..1=rapido
-      relTauMs_ = relMaxMs_ * std::pow(relMinMs_ / relMaxMs_, g);     // ms
+      relTauMs_ = relTabMs_[reDial - 1];                  // ms (tabla calibrada)
     }
     if (allin) atkMs *= allinAtkX_;
     const double k = eff > 0.0 ? eff - 1.0 : 0.0;          // lazo: slope=1/(1+k)
@@ -421,7 +446,21 @@ public:
       // al faltar la senal, toda release seria rapida (verificado: la
       // sostenida caia identica al burst). Se rearma solo cuando la GR ha
       // caido a 0 y no hay senal (el aparato "se olvida" tras soltar).
-      if (dDrive_ > dSusOn_) aboveMs_ += dtMs;
+      // 16-dic: CONGELAR al faltar la senal. Antes el cronometro seguia
+      // sumando con la envolvente residual (dDrive_ decae en ~20 ms): todo
+      // sonido de >~90-120 ms cruzaba el umbral DML_RELTRANS DURANTE la
+      // release y se pasaba a la lenta x4 -> la constante RAPIDA no se usaba
+      // casi nunca en material real (sonda rel63b: t63 "rapido" medido ~4x el
+      // mapa). El criterio del manual es cuanto LLEVA comprimida AL CORTAR:
+      // gate en la senal INSTANTANEA (driveNow), no en la envolvente.
+      // Presencia de senal = ENTRADA BRUTA (l/r), no xl: el transformador
+      // (HPF 25 Hz, tau ~6 ms) retiene ~12 ms de decaimiento tras el corte y
+      // seguia contando (110 ms de tono -> cronometro 122 -> se pasaba de
+      // DML_RELTRANS justo al cortar; medido 16-dic). El NIVEL lo sigue
+      // decidendo la envolvente post-trafo (dDrive_ vs DML_SUSIN), que es el
+      // criterio del manual; la PRESENCIA es que haya senal en la entrada.
+      if (dDrive_ > dSusOn_ && (std::fabs(l) > 1e-4 || std::fabs(r) > 1e-4))
+        aboveMs_ += dtMs;
       if (gmax < 0.05 && dDrive_ <= dSusOn_) aboveMs_ = 0.0;
       gmax_ = gmax;
 
@@ -500,6 +539,11 @@ private:
   // tau detector por dial 1..7 (DML_ATKTAB). Default: dial 1 calibrado a spec
   // honesta 800 us (medido 816); dials 2..7 = log spec como la version buena.
   double atkTabUs_[7] = {3016, 433, 234, 126, 68, 37, 20};
+  // tauR (constante de descarga) por dial 1..7; defaults CALIBRADADOS 16-dic
+  // (Newton 3 rondas, sonda relcalib.cpp: t63 MEDIDO rapida con GR asentada =
+  // spec [MANUAL] +-4%: 1101/657/392/232/142/87/51 para 1100/657/393/234/140/
+  // 84/50). DML_RELTAB="t1,..,t7" (ms) para recalibrar sin recompilar.
+  double relTabMs_[7] = {1040, 658, 428, 272, 183, 128, 88};
   double thdX_ = 1.0, satXs_ = 3.0, satFExp_ = 0.5, outSatXs_ = 6.0, hpHz_ = 25.0;
   double allinAtkX_ = 2.5, allinThdX_ = 3.0, allinThr_ = 0.0, allinMeter_ = 8.0;
   double vuPreMs_ = 25.0, vuF0Hz_ = 3.2, grUpMs_ = 25.0, grDnMs_ = 150.0;

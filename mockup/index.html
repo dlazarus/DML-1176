@@ -265,8 +265,8 @@ body.plate #rig{display:none}
   <label>animar <input id="sAni" type="checkbox"></label>
   <label>in <input id="sIn" type="range" min="0" max="10" step="0.1" value="6.5"></label>
   <label>out <input id="sOut" type="range" min="0" max="10" step="0.1" value="5.5"></label>
-  <label>attack <input id="sAt" type="range" min="1" max="7" step="1" value="3"></label>
-  <label>release <input id="sRe" type="range" min="1" max="7" step="1" value="5"></label>
+  <label>attack <input id="sAt" type="range" min="1" max="7" step="1" value="4"></label>
+  <label>release <input id="sRe" type="range" min="1" max="7" step="1" value="4"></label>
   <div class="note" id="st"></div>
 </div>
 </div>
@@ -292,9 +292,9 @@ const K={
   out:{cx:364,cy:106,rS:52,rC:25,sk:"skOut",cp:"cpOut",kn:"knobOut",ptr:"ptrOut",dot:null,
        big:true, v:Q.has("out")?+Q.get("out"):5.5, max:10, min:0},
   at :{cx:538,cy:62,rS:28,rC:21,sk:"skAt",cp:"cpAt",kn:"knobAt",ptr:null,dot:"dtAt",
-       big:false,v:Q.has("at")?Math.max(1,+Q.get("at")):3, max:7, min:1},
+       big:false,v:Q.has("at")?Math.max(1,+Q.get("at")):4, max:7, min:1},
   re :{cx:538,cy:151,rS:28,rC:21,sk:"skRe",cp:"cpRe",kn:"knobRe",ptr:null,dot:"dtRe",
-       big:false,v:Q.has("re")?+Q.get("re"):5, max:7, min:1},
+       big:false,v:Q.has("re")?Math.max(1,+Q.get("re")):4, max:7, min:1},
 };
 const D2R=Math.PI/180;
 const pt=(cx,cy,r,deg)=>[cx+r*Math.sin(deg*D2R), cy-r*Math.cos(deg*D2R)];

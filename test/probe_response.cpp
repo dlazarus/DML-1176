@@ -36,6 +36,10 @@ int main() {
   printf("== probe_response (sr=%.0f, 1 kHz, INPUT=5 OUTPUT=5 AT=3 RE=5) ==\n", FS);
   double p[P_N];
   for (int i = 0; i < P_N; ++i) p[i] = dml_default(i);
+  // tiempos FIJOS AT=3 RE=5 (lo que dice el encabezado de arriba): el probe
+  // mide invariantes del modelo, no la politica de defaults de la UI (que
+  // 14-dic paso a 4/4 "a las 12 h" y movia las pendientes si heredara el default)
+  p[P_ATTACK] = 3; p[P_RELEASE] = 5;
 
   const double amps[] = {0.0032, 0.01, 0.032, 0.1, 0.18, 0.32, 0.57, 1.0, 1.8};
   const int masks[] = {4, 8, 16, 32, 60};
@@ -109,6 +113,7 @@ int main() {
   double prev = -1;
   for (int dial = 0; dial <= 10; ++dial) {
     for (int i = 0; i < P_N; ++i) p[i] = dml_default(i);
+    p[P_ATTACK] = 3; p[P_RELEASE] = 5;   // idem: tiempos fijos del probe
     p[P_INPUT] = dial;
     double grv, rms; steady(p, 0.316, 1000.0, grv, rms);
     printf("%6.2f", grv);

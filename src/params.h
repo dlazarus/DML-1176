@@ -8,7 +8,7 @@
 enum DmlParams {
   P_INPUT  = 0,   // 0..10, default 5.0 (= "24" del dial, 12 h). Sube ANTIHORIO.
   P_OUTPUT = 1,   // 0..10, default 5.0. make-up; no afecta a la compresion.
-  P_ATTACK = 2,   // 0..7, default 3.0. 0=OFF (sin GR, solo color). Sube HORARIO.
+  P_ATTACK = 2,   // 1..7, default 3.0. SIN OFF (decision 14-dic). Sube HORARIO.
   P_RELEASE= 3,   // 1..7, default 5.0. Sin OFF. 7=50 ms, 1=1.1 s. Sube HORARIO.
   P_RATIO4 = 4,   // bool; default true
   P_RATIO8 = 5,   // bool; default false
@@ -39,7 +39,7 @@ static inline double dml_default(int id) {
   }
 }
 static inline double dml_min(int id) {
-  if (id == P_RELEASE) return 1.0;
+  if (id == P_ATTACK || id == P_RELEASE) return 1.0;
   if (id == P_VU) return -60.0;
   return 0.0;
 }
@@ -58,7 +58,7 @@ struct ParamDef { const char *name; double min, max, def; int stepped; int read;
 static const ParamDef PARAM_DEFS[P_N] = {
   /*P_INPUT  */ {"INPUT",    0,  10, 5, 0, 0},
   /*P_OUTPUT */ {"OUTPUT",   0,  10, 5, 0, 0},
-  /*P_ATTACK */ {"ATTACK",   0,   7, 3, 0, 0},
+  /*P_ATTACK */ {"ATTACK",   1,   7, 3, 0, 0},
   /*P_RELEASE*/ {"RELEASE",  1,   7, 5, 0, 0},
   /*P_RATIO4 */ {"RATIO 4",  0,   1, 1, 1, 0},
   /*P_RATIO8 */ {"RATIO 8",  0,   1, 0, 1, 0},

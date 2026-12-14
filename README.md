@@ -73,8 +73,9 @@ CHIRIMBOLO_MEASURE=thd ../dml-chirimbolo/build/chirimbolo-cli build/dml1176.clap
 - **INPUT** y **OUTPUT**: perillas grandes con la escala de puntos y cifras
   0…48/∞ del frontal ( giro antihorario creciente, como en la foto del
   aparato; los valores del dial no son dB).
-- **ATTACK** y **RELEASE**: perillas pequeñas con sus cifras y la posición
-  OFF del attack.
+- **ATTACK** y **RELEASE**: perillas pequeñas con sus cifras 1–7, sin OFF
+  (decisión 14-dic: el attack del aparato no lleva OFF; para «sin
+  compresión» se sacan los cuatro botones RATIO).
 - **RATIO**: cuatro botones basculantes 4 / 8 / 12 / 20, pulsables de forma
   independiente (incluido el mítico *«all buttons in»*).
 - **Medidor** ámbar con aguja: doble escala VU/GR, arco rojo, conmutador

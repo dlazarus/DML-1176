@@ -49,11 +49,10 @@ static const KnobUI KNOBS[4] = {
 // Angulo del puntero segun el mockup ang():
 //  - grandes: v 0..10 -> +150..-150 (la escala 0..48/oo crece ANTIHORIO;
 //    "24"=v5 a las 12 h; v=6.5 default del mockup).
-//  - ATTACK: v<1 (OFF) -> -160; v 1..7 -> -135+45*(v-1) (sube HORARIO).
-//  - RELEASE: igual sin OFF (v 1..7).
+//  - ATTACK/RELEASE: v 1..7 -> -135+45*(v-1) (sube HORARIO; sin OFF 14-dic).
 static inline double knobAngle(int param, double v) {
-  if (param == P_ATTACK)  return v < 1 ? -160 : -135 + 45 * (v - 1);
-  if (param == P_RELEASE) return -135 + 45 * (dml_clamp(v, 1, 7) - 1);
+  if (param == P_ATTACK || param == P_RELEASE)
+    return -135 + 45 * (dml_clamp(v, 1, 7) - 1);
   return 150 - 300 * (dml_clamp(v, 0, 10) / 10);
 }
 // Puntero grande: raya blanca SOLO en la falda: del centro sale un rect de

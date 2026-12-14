@@ -80,7 +80,7 @@
 |---|---|---|---|---|
 | 0 | Input | 0..10 | 5.0 | 0…48/∞ impreso (10=∞); 5.0 ≈ "24" = 12 h unity [MANUAL Step5]; sube antihorario (serigrafía); +input ⇒ +umbral+drive+THD [RESEARCH §2] |
 | 1 | Output | 0..10 | 5.0 | make-up solo; no afecta a la compresión [PLUGIN] |
-| 2 | Attack | 0..7 | 3.0 | 0=OFF (sin GR, solo color [MANUAL (3)]); 7=20 µs, 1=800 µs [MANUAL Spec]; sube horario; 1–4 casi indistinguibles [MDPI] |
+| 2 | Attack | 1..7 | 3.0 | **sin OFF** (decisión 14-dic; el 0=OFF histórico [MANUAL (3)] queda fuera: sin compresión = sacar los 4 botones); 7=20 µs, 1=800 µs [MANUAL Spec]; sube horario; 1–4 casi indistinguibles [MDPI] |
 | 3 | Release | 1..7 | 5.0 | sin OFF; 7=50 ms, 1=1.1 s [MANUAL Spec]; profesionales usan 5–7 [MDPI Tab3] |
 | 4–7 | Ratio4 / Ratio8 / Ratio12 / Ratio20 | bool | 4=true, resto false | independientes (permiten all-buttons = los 4 true); ratio real ~5.1/8.2/11.5/20.5 medidos [MASON]; umbral y rodilla suben con el ratio [MANUAL/ARP] |
 | 8 | MeterMode | 0 GR / 1 +8 / 2 +4 / 3 OFF | 0 | en el plugin OFF = apaga SOLO el medidor (el aparato apaga el aparato) [MANUAL (7)] |
@@ -94,6 +94,13 @@
 > estado pasa a 11 params + 20 doubles (saves antiguos incompatibles — sin
 > usuarios aún, v0.1.0 sin tag). El mockup v47 conserva el LED como histórico: no se
 > re-exporta la placa (el LED era 100% vectorial, no horneado — verificado).
+>
+> **14-dic-2026 — ATTACK sin OFF**: rango 1..7 (antes 0..7 con 0=OFF). El
+> ataque del aparato real no lleva OFF. Cambios: params min 1; fuera el texto
+> "OFF" y su parsing (se RECHAZA "OFF" al cargar); fuera el ángulo -160 y el
+> tooltip; en el DSP fuera `atkOff` (sin compresión = máscara de roquers 0);
+> tests que usaban OFF para aislar el trafo usan ahora ratio 0; la placa se
+> RE-EXPORTÓ sin la serigrafía OFF (v48 del mockup, chromium).
 
 Reglas de mapeo mando→modelo: se fijarán en fase 4/5 desde
 `docs/SCHEMATIC-NOTES.md` (índices del dial no son dB [PLUGIN "Input"]); el

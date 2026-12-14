@@ -183,14 +183,15 @@ int main() {
     CHECK(s20 < s4, "ratio 20 tiene menor pendiente que ratio 4");
   }
 
-  // 6) ATTACK OFF = sin GR (pero pasa senal)
+  // 6) sin botones (mask 0) = sin GR pero pasa senal. Desde 14-dic (ATTACK
+  //    sin OFF) es la UNICA via "sin compresion", igual que el aparato
   {
     dml::Dsp d; d.init(FS);
-    setDefaults(p); p[P_INPUT] = 10; p[P_ATTACK] = 0;
+    setDefaults(p); p[P_INPUT] = 10; p[P_RATIO4] = 0;
     SigGen sg; sg.amp = 0.5;
     Res r = run(d, p, sg, 1.0);
-    CHECK(r.grEnd == 0.0, "ATTACK OFF: GR 0 exacto");
-    CHECK(r.rmsEnd > -40, "ATTACK OFF: sigue pasando senal (color)");
+    CHECK(r.grEnd == 0.0, "ratio 0: GR 0 exacto");
+    CHECK(r.rmsEnd > -40, "ratio 0: sigue pasando senal (color)");
     all = all && !r.nan;
   }
 
@@ -301,13 +302,13 @@ int main() {
   CHECK(all, "sin NaN en ninguna corrida");
 
   // === paso 13: transformador + THD =========================================
-  // 14) color del trafo a 1 kHz, SIN compresion (ATTACK=OFF): spec "0.5% THD
-  //     limitando" [MANUAL Specifications] -> calibrado ~0.5% a -10.5 dBFS.
-  //     Con OFF el lazo no distorsiona: la THD mide SOLO el trafo+salida.
+  // 14) color del trafo a 1 kHz, SIN compresion (ratio 0; antes ATTACK=OFF):
+  //     spec "0.5% THD limitando" [MANUAL Specifications] -> calibrado ~0.5%
+  //     a -10.5 dBFS. Sin botones el lazo no distorsiona: THD SOLO trafo+salida.
   double thd1k = 0;
   {
     dml::Dsp d; d.init(FS);
-    setDefaults(p); p[P_INPUT] = 5; p[P_ATTACK] = 0;   // dial 5 = unity
+    setDefaults(p); p[P_INPUT] = 5; p[P_RATIO4] = 0;   // dial 5 unity, lazo OFF
     std::vector<double> y = capture(d, p, 0.3, 1000.0, 2.5);
     thd1k = thdOf(y, 1000.0, FS);
     printf("    (color trafo: THD 1k@0.3=%.2f%%)\n", thd1k * 100);
@@ -318,7 +319,7 @@ int main() {
   //     THD(60 Hz) >> THD(1 kHz) con misma excitacion y sin GR.
   {
     dml::Dsp d; d.init(FS);
-    setDefaults(p); p[P_INPUT] = 5; p[P_ATTACK] = 0;
+    setDefaults(p); p[P_INPUT] = 5; p[P_RATIO4] = 0;
     std::vector<double> y = capture(d, p, 0.3, 60.0, 3.0);
     double t60 = thdOf(y, 60.0, FS);
     printf("    (trafo: THD 60Hz=%.1f%% vs 1k=%.2f%%; ratio %.0fx)\n",
@@ -330,7 +331,7 @@ int main() {
   //     multiplica la excitacion del trafo por ~2.5 -> THD x ~6.
   {
     dml::Dsp d; d.init(FS);
-    setDefaults(p); p[P_INPUT] = 9; p[P_ATTACK] = 0;
+    setDefaults(p); p[P_INPUT] = 9; p[P_RATIO4] = 0;
     std::vector<double> y = capture(d, p, 0.3, 1000.0, 2.5);
     double t9 = thdOf(y, 1000.0, FS);
     printf("    (INPUT 9: THD=%.1f%% vs INPUT 5: %.2f%%)\n", t9 * 100, thd1k * 100);
@@ -381,7 +382,7 @@ int main() {
     double tAll = 0, t12 = 0;
     for (int allin = 1; allin >= 0; --allin) {
       dml::Dsp d; d.init(FS);
-      setDefaults(p); p[P_INPUT] = 6; p[P_ATTACK] = 0;   // OFF: solo trafo/bias
+      setDefaults(p); p[P_INPUT] = 6;   // 14-dic: sin OFF; lazo activo (all-in vs r12)
       p[P_RATIO4] = p[P_RATIO8] = p[P_RATIO20] = 0;
       p[P_RATIO12] = 1;
       if (allin) p[P_RATIO4] = p[P_RATIO8] = p[P_RATIO20] = 1;
@@ -410,7 +411,7 @@ int main() {
   //     silencio — sube en ~300 ms, sobretiro < 0.8 dB, estabiliza < 0.3 dB.
   {
     dml::Dsp d; d.init(FS);
-    setDefaults(p); p[P_ATTACK] = 0;          // sin GR: paso limpio de nivel
+    setDefaults(p); p[P_RATIO4] = 0;          // ratio 0: paso limpio de nivel
     SigGen sg; sg.amp = 0.0; sg.amp2 = 0.3; sg.atSec = 0.1;
     const unsigned N = 64; unsigned nb = (unsigned)(2.5 * FS / N);
     std::vector<double> iL(N), iR(N), oL(N), oR(N);

@@ -71,7 +71,7 @@ int main() {
   run("OUTPUT 0->10", A, F, S, [](double *p, double t) { if (t > 0.6) p[P_OUTPUT] = 10; });
   run("ATTACK 0->7", A, F, S, [](double *p, double t) { if (t > 0.6) p[P_ATTACK] = 7; });
   run("ATTACK OFF(7->0)", A, F, S, [](double *p, double t) {
-    if (t > 0.3) p[P_ATTACK] = 7; if (t > 0.6) p[P_ATTACK] = 0; });
+    if (t > 0.3) p[P_ATTACK] = 7; if (t > 0.6) p[P_ATTACK] = 1; });
   run("RATIO 4->20", A, F, S, [](double *p, double t) {
     if (t > 0.6) { p[P_RATIO4] = 0; p[P_RATIO20] = 1; } });
   run("ALL-IN on/off", A, F, S, [](double *p, double t) {

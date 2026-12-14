@@ -219,10 +219,9 @@ const char *widgetTip(char buf[48], const double *v, int kind, int idx) {
   if (kind == 0) {                       // perilla
     int pid = KNOBS[idx].param;
     double val = v[pid];
-    if (pid == P_ATTACK)
-      snprintf(buf, 48, val < 1 ? "ATTACK: OFF" : "ATTACK: %d", (int)(val + 0.5));
-    else if (pid == P_RELEASE)
-      snprintf(buf, 48, "RELEASE: %d", (int)(val + 0.5));
+    if (pid == P_ATTACK || pid == P_RELEASE)
+      snprintf(buf, 48, "%s: %d", pid == P_ATTACK ? "ATTACK" : "RELEASE",
+               (int)(val + 0.5));
     else
       snprintf(buf, 48, "%s: %.1f", pid == P_INPUT ? "INPUT" : "OUTPUT", val);
   } else if (kind == 1) {                // rocker

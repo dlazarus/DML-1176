@@ -11,9 +11,10 @@
 //    curva del manual UREI 1989 [RESEARCH §6] sin rodilla artificial: la
 //    suavidad sale del propio lazo + el softplus de la comparadora.
 //  * El umbral SUBE con el ratio [MANUAL (5)].
-//  * ATTACK 20..800 us, lo mas rapido a tope horario (v=7) [MANUAL]; OFF
-//    (v<1) = sin compresion, solo color [MANUAL Step 8] (el color llega en
-//    el paso 13: trafo + THD). Dependencia del ataque con la frecuencia:
+//  * ATTACK 20..800 us, lo mas rapido a tope horario (v=7) [MANUAL]. El OFF
+//    historico (v<1 = sin compresion [MANUAL Step 8]) SE RETIRO 14-dic por
+//    decision del usuario: 1..7; el "sin compresion" es sacar los 4 botones
+//    (mask 0). Dependencia del ataque con la frecuencia:
 //    lore sin cita dura [RESEARCH §5]; se modela con factor (f/F0)^-G sobre
 //    la frecuencia estimada por cruces por cero, y se calibrara en el probe
 //    probe_times (paso 14). Hooks DML_ATTF / DML_ATTF0.
@@ -180,7 +181,6 @@ public:
                unsigned n, int nch, const double *p) {
     const int mask = dml_ratio_mask(p);
     const double eff = effRatio(mask, multirX_);
-    const bool atkOff = p[P_ATTACK] < 1.0;                 // OFF = sin GR
     // umbral: sube con el ratio [MANUAL (5)]: thr0 + THROCT*log2(eff/eff4)
     double thr = thr0_;
     if (eff > 0.0) thr += thrPerOct_ * std::log2(eff / 5.1);
@@ -303,7 +303,7 @@ public:
       double floorW = 0.127 * W;
       double gtl = k * (softplus(lin2db(dL_) - thr, W) - floorW);
       double gtr = k * (softplus(lin2db(dR_) - thr, W) - floorW);
-      if (atkOff || mask == 0) gtl = gtr = 0.0;
+      if (mask == 0) gtl = gtr = 0.0;   // sin botones dentro: sin GR (color)
       if (gtl < 0.0) gtl = 0.0; if (gtl > 40.0) gtl = 40.0;
       if (gtr < 0.0) gtr = 0.0; if (gtr > 40.0) gtr = 40.0;
       // INERCIA DE LA CV (paso 14): el lazo de arriba es algebraico, pero el

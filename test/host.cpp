@@ -217,8 +217,11 @@ int main(int argc, char **argv) {
   CHECK(params->get_value(pl, P_METER, &dv) && dv == 0, "default METER=GR");
 
   char txt[64];
-  CHECK(params->value_to_text(pl, P_ATTACK, 0, txt, sizeof txt) && !strcmp(txt, "OFF"),
-        "text: ATTACK 0 -> 'OFF'");
+  double offv = 0;
+  CHECK(params->value_to_text(pl, P_ATTACK, 1, txt, sizeof txt) && !strcmp(txt, "1"),
+        "text: ATTACK 1 -> '1' (OFF fuera, decision 14-dic)");
+  CHECK(!params->text_to_value(pl, P_ATTACK, "OFF", &offv),
+        "text: ATTACK 'OFF' ahora RECHAZADO (rango 1..7)");
   CHECK(params->value_to_text(pl, P_METER, 2, txt, sizeof txt) && !strcmp(txt, "+4"),
         "text: METER 2 -> '+4'");
   double tv;

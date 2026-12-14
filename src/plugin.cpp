@@ -254,8 +254,7 @@ static bool PR_valueToText(const clap_plugin_t *, clap_id id, double v, char *bu
       // los numeros del dial "son algo arbitrarios; no estan calibrados en
       // dB" [PLUGIN "Input"]: se muestra el indice del dial
       snprintf(buf, cap, "%.1f", v); break;
-    case P_ATTACK: snprintf(buf, cap, v < 1 ? "OFF" : "%d", (int)(v + 0.5)); break;
-    case P_RELEASE: snprintf(buf, cap, "%d", (int)(v + 0.5)); break;
+    case P_ATTACK: case P_RELEASE: snprintf(buf, cap, "%d", (int)(v + 0.5)); break;
     case P_RATIO4: case P_RATIO8: case P_RATIO12: case P_RATIO20:
       snprintf(buf, cap, "%s", v > 0.5 ? "in" : "out"); break;
     case P_METER: snprintf(buf, cap, "%s",
@@ -269,7 +268,6 @@ static bool PR_valueToText(const clap_plugin_t *, clap_id id, double v, char *bu
 
 static bool PR_textToValue(const clap_plugin_t *, clap_id id, const char *text, double *out) {
   if (id >= P_N || !text || !out) return false;
-  if (id == P_ATTACK && (!strcasecmp(text, "off") || !strcasecmp(text, "0"))) { *out = 0; return true; }
   if (id == P_METER) {
     const char *const L[4] = {"GR", "+8", "+4", "OFF"};
     for (int i = 0; i < 4; ++i)

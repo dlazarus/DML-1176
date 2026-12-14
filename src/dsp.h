@@ -11,9 +11,7 @@
 //    curva del manual UREI 1989 [RESEARCH §6] sin rodilla artificial: la
 //    suavidad sale del propio lazo + el softplus de la comparadora.
 //  * El umbral SUBE con el ratio [MANUAL (5)].
-//  * ATTACK 20..800 us, lo mas rapido a tope horario (v=7) [MANUAL]. Desde
-//    15-dic es el tau de carga de la CV (RC del pote attack): tau63 medido de
-//    la GR con tono desde el pico = tauA del dial. El OFF
+//  * ATTACK 20..800 us, lo mas rapido a tope horario (v=7) [MANUAL]. El OFF
 //    historico (v<1 = sin compresion [MANUAL Step 8]) SE RETIRO 14-dic por
 //    decision del usuario: 1..7; el "sin compresion" es sacar los 4 botones
 //    (mask 0). Dependencia del ataque con la frecuencia:
@@ -152,11 +150,35 @@ public:
     multirX_      = calEnv("DML_MULTIR",  0.0,  0.0, 4.0);
     atkMinUs_     = calEnv("DML_ATKMIN",  20.0, 5.0, 200.0);
     atkMaxUs_     = calEnv("DML_ATKMAX",  800.0, 200.0, 5000.0);
-    // 15-dic: carga del rectificador (lazo de detector) en ms; TOPOLOGIA del
-    // aparato: el rectificador es RAPIDO y el tiempo de ATTACK es la RC de
-    // carga del condensador CV (pote attack). DML_ENVCH default 20 us.
-    envChMs_      = calEnv("DML_ENVCH",   0.020, 0.001, 2.0);
-    loopX_        = calEnv("DML_ATKLK",   4.0,   1.0, 12.0);   // divisor real del lazo (arriba)
+    // 15-dic (2): tau del DETECTOR por dial (orden 1..7): TABLA calibrada.
+    // dial 1 = 3016 us para que el tau63 MEDIDO honesto (63.2%, tono DESDE EL
+    // PICO a 100 Hz con ATTF=0, sonda calib.cpp) = spec 800 us [MANUAL]: la
+    // division del lazo (~3.7 aqui) exige tauA mayor. Dials 2..7 = mapeo log
+    // spec INTACTO: calibrarlos todos al spec honesto enlentecia el ataque
+    // medio 2-4x, cambiaba el caracter aprobado a oreja (77806c2) y movia el
+    // anclaje UREI de probe_response. Y el dial 7 honesto queda ~5 us (mas
+    // rapido que spec): forzar 20 us exige enlentecer el detector ~175 us y
+    // degrada la captura de transitorios (la queja del usuario 15-dic) -> se
+    // deja libre, como el aparato: superrapido.
+    // Hook DML_ATKTAB="t1,..,t7" (us); sin ella: si se mueven DML_ATKMIN/MAX
+    // se regenera el fallback log; si no, se mantiene la tabla de defaults.
+    {
+      const char *tab = getenv("DML_ATKTAB");
+      if (tab) {
+        char *end = nullptr;
+        for (int i = 0; i < 7; ++i) {
+          double v = strtod(tab, &end);
+          if (end == tab) break;
+          if (v >= 5.0 && v <= 5000.0) atkTabUs_[i] = v;
+          tab = (end && *end == ',') ? end + 1 : end;
+        }
+      } else if (getenv("DML_ATKMIN") || getenv("DML_ATKMAX")) {
+        for (int i = 0; i < 7; ++i) {
+          double fr = ((double)i) / 6.0;                  // dial 1=lento..7=rapido
+          atkTabUs_[i] = atkMaxUs_ * std::pow(atkMinUs_ / atkMaxUs_, fr);
+        }
+      }
+    }
     relMinMs_     = calEnv("DML_RELMIN",  50.0, 10.0, 200.0);
     relMaxMs_     = calEnv("DML_RELMAX",  1100.0, 500.0, 4000.0);
     // --- paso 13: trafo/THD y medidores ------------------------------------
@@ -166,10 +188,7 @@ public:
     outSatXs_     = calEnv("DML_OUTSAT",    6.0,  0.2, 60.0);  // satura el final (OUTPUT distorsiona)
     hpHz_         = calEnv("DML_HP",       25.0,  0.0, 200.0); // HPF del trafo (20 Hz ±1 dB [MANUAL])
     allinAtkX_    = calEnv("DML_ALLINATK",  2.5,  1.0, 8.0);   // lag de transitorios all-in
-    allinThdX_    = calEnv("DML_ALLINTHD",  4.0,  1.0, 20.0);  // "distorsion radical" all-in
-    // (15-dic: 3->4 tras la topologia de ataque CV; el ataque spec-fiel es mas
-    // lento que el lazo viejo y quita modulacion intra-ciclo; con 4 la THD
-    // all-in a 100 Hz queda en ~11.6% = "sube radicalmente" [PLUGIN/ARP])
+    allinThdX_    = calEnv("DML_ALLINTHD",  3.0,  1.0, 20.0);  // "distorsion radical" all-in
     allinThr_     = calEnv("DML_ALLINTHR",  0.0, -12.0, 12.0); // bias de umbral all-in (tuneable)
     allinMeter_   = calEnv("DML_ALLINMTR",  8.0,  0.0, 20.0);  // medidor GR "descansa en maximo"
     vuPreMs_      = calEnv("DML_VUPRE",    25.0,  1.0, 300.0); // pre-smooth del rectificador VU
@@ -245,26 +264,15 @@ public:
     if (atDial > 7) atDial = 7;
     int reDial = (int)(p[P_RELEASE] + 0.5); if (reDial < 1) reDial = 1;
     if (reDial > 7) reDial = 7;
-    // mapeos log dial->tiempo (extremos = spec MANUAL; hooks DML_ATKMIN/MAX
-    // y DML_RELMIN/MAX dejan mover los extremos sin recompilar)
+    // tau del detector: TABLA calibrada por dial (ver init). El release sigue
+    // log puro (sus extremos SI son spec-fiel: burst medido 24..559 ms).
     double atkMs;
     {
-      double f = ((double)atDial - 1.0) / 6.0;             // 0=lento..1=rapido
-      atkMs = atkMaxUs_ * std::pow(atkMinUs_ / atkMaxUs_, f) * 1e-3;  // ms
+      atkMs = atkTabUs_[atDial - 1] * 1e-3;               // ms
       double g = ((double)reDial - 1.0) / 6.0;             // 0=lento..1=rapido
       relTauMs_ = relMaxMs_ * std::pow(relMinMs_ / relMaxMs_, g);     // ms
     }
     if (allin) atkMs *= allinAtkX_;
-    // 15-dic: ESCALADO por la DIVISION REAL del lazo (DML_ATKLK). Con
-    // detector rapido, la CV integradora ve un target que cae a la vez que
-    // sube: el lazo divide el tau de la CV por un factor ~3.3..4.0 medido
-    // (sonda /tmp/atk63/tau63r: r4 4.0, r8 3.7, r12 3.5, r20 3.3, all-in 3.6
-    // a GR~14 dB; NO es 1+k porque la rodilla suave baja la pendiente).
-    // Multiplicar tauA por ese factor deja el tau63 MEDIDO de la GR = spec
-    // del dial (20..800 us [MANUAL]) a ratio 4, y ~10-20% mas lento en
-    // ratios altas -> "lower ratios will maintain the fastest attack times"
-    // [PLUGIN "Attack"] sin anadir terminos artificialies.
-    atkMs *= loopX_;
     const double k = eff > 0.0 ? eff - 1.0 : 0.0;          // lazo: slope=1/(1+k)
     // rodilla: mas suave en ratios bajas (UREI Fig.1: "blanda->dura al subir
     // ratio" [ARP]); W = 3 + 8/eff => 4.6 dB en 4:1, 4.0 en 20:1
@@ -332,13 +340,7 @@ public:
       }
       timeSinceCross_ += dtMs;
 
-      // ataque efectivo con dependencia de frecuencia (hook DML_ATTF).
-      // 15-dic: kAtk goberna ahora la RAMA DE ATAQUE DE LA CV (RC de carga
-      // del condensador CV, pote attack del aparato), no la carga del
-      // detector: tau63 medido de la GR = tauA del dial (spec 20..800 us).
-      // El lazo algebraico INSTANTANEO dividia el tau del detector por (1+k)
-      // y el dial 1 se quedaba en ~430 us (spec 800) [sonda tau63 15-dic,
-      // criterio: 63.2% con tono arrancando EN EL PICO, /tmp/atk63].
+      // ataque efectivo con dependencia de frecuencia (hook DML_ATTF)
       double atkEffMs = atkMs;
       if (atfExp_ > 0.0) {
         double fx = std::pow(fEst_ / atfF0_, -atfExp_);
@@ -346,7 +348,6 @@ public:
         atkEffMs = atkMs * fx;
       }
       const double kAtk = 1.0 - std::exp(-1.0 / (atkEffMs * 1e-3 * fs_));
-      const double kEnv = 1.0 - std::exp(-1.0 / (envChMs_ * 1e-3 * fs_));
 
       // release: doble constante program-dependent [PLUGIN]
       double relMs = relTauMs_;
@@ -354,13 +355,11 @@ public:
       const double kRel = 1.0 - std::exp(-1.0 / (relMs * 1e-3 * fs_));
 
       // --- detector sobre la SALIDA (feedback) por canal --------------------
-      // 15-dic: el rectificador CARGA RAPIDO (kEnv, DML_ENVCH ~20 us) y
-      // descarga con tauR (el peak-hold del lazo). El tiempo de ataque ya no
-      // esta aqui: vive en la rama de ataque de la CV (abajo), como en el
-      // aparato (el pote attack es la RC de carga del condensador CV).
+      // envolvente asimetrica sobre |out|; si sube, carga con tauA; si baja,
+      // descarga con tauR. (La carga es la que cierra el lazo.)
       double al = std::fabs(outl), ar = std::fabs(outr);
-      dL_ += (al > dL_ ? kEnv : kRel) * (al - dL_);
-      dR_ += (ar > dR_ ? kEnv : kRel) * (ar - dR_);
+      dL_ += (al > dL_ ? kAtk : kRel) * (al - dL_);
+      dR_ += (ar > dR_ ? kAtk : kRel) * (ar - dR_);
 
       // --- lazo algebraico: g = k * softplus(d_dB - thr) --------------------
       // se descuenta el valor del softplus 2W bajo el umbral (0.127W): la
@@ -388,11 +387,6 @@ public:
       // release del spec (50 ms => ~0.25 dB/ms) y solo pantalla clicks.
       // DML_CVSLEW dB/muestra; >=100 lo apaga del todo.
       double dl = gtl - gL_, dr = gtr - gR_;
-      // RAMA DE ATAQUE (dl>0): la CV carga con tauA del dial -> el tau63 de
-      // la GR ES el tauA del frontal (20..800 us spec [MANUAL]). Antes de
-      // 15-dic la CV era algebraica y el lazo dividia el tau por (1+k).
-      if (dl > 0.0) dl *= kAtk;
-      if (dr > 0.0) dr *= kAtk;
       if (guardSmp_ > 0) {
         if (dl > cvslew_) dl = cvslew_;
         if (dr > cvslew_) dr = cvslew_;
@@ -503,12 +497,13 @@ private:
   double atfExp_ = 0.5, atfF0_ = 1000.0;
   double relSlowX_ = 4.0, relTransMs_ = 120.0, multirX_ = 0.0;
   double atkMinUs_ = 20.0, atkMaxUs_ = 800.0, relMinMs_ = 50.0, relMaxMs_ = 1100.0;
+  // tau detector por dial 1..7 (DML_ATKTAB). Default: dial 1 calibrado a spec
+  // honesta 800 us (medido 816); dials 2..7 = log spec como la version buena.
+  double atkTabUs_[7] = {3016, 433, 234, 126, 68, 37, 20};
   double thdX_ = 1.0, satXs_ = 3.0, satFExp_ = 0.5, outSatXs_ = 6.0, hpHz_ = 25.0;
   double allinAtkX_ = 2.5, allinThdX_ = 3.0, allinThr_ = 0.0, allinMeter_ = 8.0;
   double vuPreMs_ = 25.0, vuF0Hz_ = 3.2, grUpMs_ = 25.0, grDnMs_ = 150.0;
   double cvslew_ = 0.6;   // slew del CV dB/muestra (DML_CVSLEW)
-  double envChMs_ = 0.020; // carga del rectificador, ms (DML_ENVCH)
-  double loopX_ = 4.0;     // division de tau que aplica el lazo (DML_ATKLK)
   int guardSmp_ = 0;      // muestras restantes de guardia tras cambio de param
   bool haveP_ = false;    // lastP_ inicializado
   double lastP_[P_N] = {0};

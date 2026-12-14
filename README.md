@@ -16,9 +16,10 @@ con Cairo y X11 sin ningún framework.
 
 > **Estado: v0.1.0 — primera publicación (preview).** Es 0.1.0 y no 1.0 a
 > propósito: queda **en claro** — el comportamiento del vúmetro pendiente de
-> corregir, la lectura de parámetros al insertar con la transport parada
-> (flush) sin smoke en REAPER, y el ajuste de gusto que irá saliendo con el
-> uso real en mezclas. Lo que sí está cerrado es la calibración temporal:
+> corregir y el ajuste de gusto que irá saliendo con el uso real en mezclas.
+> Cerrado ya: el smoke del flush (lectura de parámetros con el transporte
+> parado) **PASADO en REAPER 7.84** el 14-dic (ver `test/test-reaper-dml1176.rpp`
+> y `test/smoke_flush.lua`); y la calibración temporal:
 > ataque y release clavados a spec con criterio tau-63,2 % medido sobre la propia GR: **ATAQUE**
 > 5–816 µs por dial (con la dependencia de frecuencia del aparato: los graves
 > atacan más lento) y **RELEASE** rápida **51 ms → 1.10 s** por dial, con

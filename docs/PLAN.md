@@ -203,6 +203,18 @@ parámetro CLAP expone el índice del dial (fe del frontal), no dB.
       chirimbolo OK sobre el `.clap` instalado. Difiere a iteraciones de uso:
       vúmetro (problema aún no concretado por el usuario) y smoke del flush()
       con transport parada.
+      **Smoke del flush() PASADO (14-dic, REAPER 7.84)**: `test/test-reaper-dml1176.rpp`
+      (track con el CLAP, STATE de defaults) + `test/smoke_flush.lua` (ReaScript:
+      `TrackFX_SetParamNormalized(t,0,0,0.8)` con transporte parado → ok=true; el
+      `<STATE>` que el PROPIO plugin graba en el `.rpp` al guardar guarda INPUT=8; la
+      pestaña Param de REAPER lista 8.0 y, al cerrar y reabrir la GUI (Param→UI), la
+      perilla INPUT lee 8). Semántica aprendida: la lectura inmediata de REAPER
+      (`TrackFX_GetParamNormalized`) devuelve el caché del host (0.5) — REAPER entrega
+      los eventos por `flush()` en idle/save, no sincrónico; el fix de `PR_flush`
+      (`applyInEvents`) es lo que hace que el valor llegue al motor y se guarde (antes
+      del fix el STATE grababa el valor viejo: es el bug de la mañana, "set 0.7 → read
+      0.5"). Ejecución: Actions → "ReaScript: Run ReaScript (EEL2 or Lua)..." → el
+      fichero (OJO: "Run last" cachea el contenido de la última carga, no relee).
       **Andamiaje listo (18-dic)**: `tools/battery.sh` (11 recetas clásicas,
       OUT compensado para empatar RMS, BLIND=1 a ciegas; con pista propia o
       con la pista sintética; WAVs verificados con ffprobe). La verificación

@@ -24,7 +24,9 @@
 #define C_TICK       0xc9c7bf
 #define C_SCREW      0x33343a
 #define C_SCREW_SLOT 0x101116
-#define C_DOT_RING   0xe8e6de   // aro del circulito ATTACK/RELEASE
+#define C_DOT_RING   0x141416   // aro del circulito ATTACK/RELEASE: NEGRO
+                                // como el aparato original (decision 14-dic;
+                                // antes 0xe8e6de claro)
 // roquers
 #define C_ROCK_HI    0x5d5e64
 #define C_ROCK_FACE  0x34353b

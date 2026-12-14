@@ -76,8 +76,8 @@ struct MyPlugin : UiSink {
 
   // ---- UiSink (hilo GUI) ---------------------------------------------------
   double value(int id) override { return values[id].load(); }
-  double meterVu() override { return dsp.vuDb(); }   // lectura benigna del DSP
-  double meterGr() override { return dsp.grMeterDb(); }  // aguja (paso 13), no CV cruda
+  double meterVu() override { return dsp.vuDbu(); }  // nivel de SALIDA en dBu (aguja +4/+8)
+  double meterGr() override { return dsp.grMeterDb(); }  // aguja GR (dB +, la GUI la pinta abajo)
 
   void setValueFromGui(int id, double v) override {
     values[id].store(v);
@@ -193,11 +193,14 @@ static clap_process_status AP_process(const clap_plugin_t *p, const clap_process
 
   // 5) Lecturas del medidor como params READONLY (la GUI las lee del DSP
   //    directamente; el host las sondea via get_value)
-  // paso 13: P_GR = aguja del medidor (balistica + bias all-in), topada al
-  // rango del param; la CV cruda sigue disponible via dsp.grDb() (probes)
+  // P_GR = aguja GR (balistica de norma + bias all-in) en dB POSITIVOS; la GUI
+  // le cambia el signo: downscale desde 0 VU [UREI 4.6]. La CV cruda sigue en
+  // dsp.grDb() para los probes.
+  // P_VU = nivel de SALIDA en dBu: 0 VU en modo +4 = +4 dBu = -18 dBFS RMS a
+  // 1 kHz (DML_VUREF) [docs/VU-BALLISTICS.md]. Con el taper log, dial 0 = -inf
+  // (el param se topa al rango -60..+20 dBu).
   m->values[P_GR].store(dml_clamp(m->dsp.grMeterDb(), 0.0, dml_max(P_GR)));
-  m->values[P_VU].store(dml_clamp(m->dsp.vuDb(), dml_min(P_VU), dml_max(P_VU)));
-  // (con el taper log, dial 0 = -inf: el param P_VU se topa a su rango -60..12)
+  m->values[P_VU].store(dml_clamp(m->dsp.vuDbu(), dml_min(P_VU), dml_max(P_VU)));
   return CLAP_PROCESS_CONTINUE;
 }
 
@@ -261,7 +264,7 @@ static bool PR_valueToText(const clap_plugin_t *, clap_id id, double v, char *bu
     case P_METER: snprintf(buf, cap, "%s",
                            (const char *const[]){"GR", "+8", "+4", "OFF"}[(int)(v + 0.5) & 3]); break;
     case P_GR: snprintf(buf, cap, "%.1f dB", v); break;
-    case P_VU: snprintf(buf, cap, "%.1f dB", v); break;
+    case P_VU: snprintf(buf, cap, "%.1f dBu", v); break;
     default: return false;
   }
   return true;

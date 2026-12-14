@@ -29,7 +29,8 @@ static void steady(const double p[P_N], double amp, double freq,
     d.process(inp, outp, N, 2, p);
   }
   grOut = d.grDb();
-  rmsOut = d.vuDb();
+  rmsOut = d.rmsDb();   // RMS VERDADERO: la aguja del medidor ya no vale como
+                        // medida de nivel (balistica 300 ms + zona muerta)
 }
 
 int main() {

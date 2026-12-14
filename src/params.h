@@ -19,8 +19,12 @@ enum DmlParams {
   // (P_BYPASS existio con id 9: ELIMINADO 14-dic por decision del usuario —
   //  el aparato no tiene LED y el bypass lo gestiona el host/REAPER. GR/VU
   //  suben a 9/10; el stream de estado cambia (11 params + 20 doubles).)
-  P_GR     = 9,   // lectura 0..20 dB — NO automatable
-  P_VU     = 10,  // lectura dB — NO automatable
+  P_GR     = 9,   // lectura 0..20 dB de GR — NO automatable (la GUI la pinta
+                  // hacia ABAJO desde 0 VU: [UREI 4.6] downscale, 1:1 dB)
+  P_VU     = 10,  // lectura en dBu de SALIDA — NO automatable. Convencion
+                  // (docs/VU-BALLISTICS.md): 0 VU en modo +4 = +4 dBm =
+                  // DML_VUREF (-18 dBFS RMS, 1 kHz). Modo +8 = la misma
+                  // salida lee 4 dB mas abajo [UREI 3.3.1].
   P_N      = 11
 };
 
@@ -36,12 +40,13 @@ static inline double dml_default(int id) {
     case P_ATTACK: return 4.0;   // 12 h en punto (14-dic: default a las 12h)
     case P_RELEASE:return 4.0;   // 12 h en punto
     case P_RATIO4: return 1.0;   // el aparato "normal": solo dentro el 4
-    default:       return 0.0;
+    case P_VU:    return -60.0;  // sin señal aun: aguja en el tope (dBu)
+    default:      return 0.0;
   }
 }
 static inline double dml_min(int id) {
   if (id == P_ATTACK || id == P_RELEASE) return 1.0;
-  if (id == P_VU) return -60.0;
+  if (id == P_VU) return -60.0;   // dBu (la zona muerta del VU real deja -inf abajo)
   return 0.0;
 }
 static inline double dml_max(int id) {
@@ -49,8 +54,8 @@ static inline double dml_max(int id) {
     case P_INPUT: case P_OUTPUT: return 10.0;
     case P_ATTACK: case P_RELEASE: return 7.0;
     case P_METER: return 3.0;
-    case P_GR: return 20.0;   // el modelo topa en 40, la escala del cristal acaba en 100 (10 dB)
-    case P_VU: return 12.0;
+    case P_GR: return 20.0;   // la escala del cristal acaba en -20 VU = 20 dB de GR
+    case P_VU: return 20.0;   // dBu de salida (0 VU +4 = +4 dBu; margen hasta +20 dBu)
     default: return 1.0;         // booleans
   }
 }
@@ -67,7 +72,7 @@ static const ParamDef PARAM_DEFS[P_N] = {
   /*P_RATIO20*/ {"RATIO 20", 0,   1, 0, 1, 0},
   /*P_METER  */ {"METER",    0,   3, 0, 1, 0},
   /*P_GR     */ {"GR",       0,  20, 0, 0, 1},
-  /*P_VU     */ {"VU",     -60,  12, 0, 0, 1},
+  /*P_VU     */ {"VU",     -60,  20, -60, 0, 1}, // dBu de salida (def: tope)
 };
 
 // bitmask del estado de los 4 roquers (4,8,16,32 = 4,8,12,20; 60 = all-in)

@@ -24,7 +24,9 @@ int main() {
 
   double pv[P_N];
   for (int i = 0; i < P_N; ++i) pv[i] = def[i];
-  pv[P_VU] = -6.0;   // como el rig del mockup: lvl -6, gr 3
+  // Rig de preview (docs/VU-BALLISTICS.md): P_VU son dBu de salida, o sea
+  // -2 dBu = -6 VU en modo +4; P_GR = 3 dB de GR = aguja en -3 VU (cae).
+  pv[P_VU] = -2.0;
   pv[P_GR] = 3.0;
   rc |= dml1176_render_png("build/gui_preview.png", pv);
 

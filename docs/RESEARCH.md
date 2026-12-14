@@ -167,8 +167,10 @@
   short/abierto del lazo de bypass.
 - En GR mode con all-buttons "el medidor se comporta extrañamente — es normal
   en el hardware" [PLUGIN "Meter Function"].
-- Mockup actual: GR mapeado lineal 0…10 dB → −50°…0° del arco (hipótesis; ver
-  §5).
+- ~~Mockup actual: GR mapeado lineal 0…10 dB → −50°…0° del arco~~ **CORREGIDO
+  15-dic**: la aguja arranca en 0 VU y cae 1 dB por dB de GR (tope en −20);
+  `+8`/`+4` leen la salida con 0 VU en +8/+4 dBm y `OFF` aparca la aguja bajo
+  el −20 [UREI §4.6/§5.3.3, §3.3.1]. Ver `docs/VU-BALLISTICS.md` §3.
 
 ## 3. Specificaciones del aparato (reissue) [MANUAL Specifications]
 
@@ -274,14 +276,26 @@ feedback al detector).
   al dial 1), THD ×3 (DML_ALLINTHD; 9,1% vs 1,5% en 12 solo a 100 Hz),
   aguja GR +8 dB de sesgo (DML_ALLINMTR; "descansando en máximo") y umbral
   DML_ALLINTHR=0 default (la fuente no dice dirección del bias de umbral).
-- **Balística VU** (hipótesis, sin cita dura en docs/ref — patrón ANSI
-  C96.2): media del valor ABSOLUTO (rectificada) con pre-smooth 25 ms +
-  aguja = resonador de 2º orden en dominio LINEAL (f0 3,2 Hz, ζ 0,707):
-  ~300 ms al 99%, sobretiro ~4% del paso (0,4 dB medido). VU senoidal lee
-  −0,9 dB bajo RMS (factor de forma media|RMS de senoidal), como un VU real.
-- **Balística GR** (hipótesis): lectura = CV del lazo con inercia de aguja
-  (sube τ~25 ms, vuelve τ~150 ms). `grDb()` sigue dando la CV cruda para los
-  probes; la GUI y P_GR usan la aguja.
+- **Balística (VU y GR = la misma)** — RESUELTA 15-dic con fuentes duras y
+  re-ajustada: ver **`docs/VU-BALLISTICS.md`**. El aparato lleva *«a standard
+  VU meter»* [MANUAL (6)], o sea UN galvanómetro: IEC 60268-17 / IEEE 152 /
+  ASA C16.5 [SVI-QA][SVI-MEAS][FIDLER][WIKI-VU] piden 99% en **300 ms ±10%**,
+  **igual en bajada**, sobretiro **1,0–1,5%** y resonancia **2,1 Hz ±10%**.
+  El modelo (resonador 2º orden f0 2,1 Hz, ζ 0,82) mide **T99 314/308 ms,
+  sobretiro 1,11% (0,096 dB) e "integration time" 182 ms** (la tabla
+  ITU-T J.15 da ~165 ms al VU: valida el modelo). Antes: 195 ms y 3,55%.
+  VU en dominio LINEAL con **zona muerta** del rectificador (replicada) y
+  calibración **0 VU = senoidal a −18 dBFS RMS** (la normalización al pico de
+  0 VU ya incluye el factor de forma 2/π: antes se leía −0,92 dB de más).
+- **GR** — RESUELTA 15-dic: la aguja es **lineal en dB de GR** (el trim de
+  *tracking* calibra 1 dB GR = 1 división VU: 10 dB → **−10 VU** [UREI §5.3.3,
+  AXT VR54/VR55, MASON §1.4]) y **cae desde 0 VU**: *«Zero gain reduction is
+  indicated by a quiescent current through the VU meter. When limiting occurs
+  … the current in the VU meter is reduced … **the needle deflects
+  downscale**»* [UREI §4.6]. Sin GR la aguja está en 0 VU; sin corriente (OFF)
+  en el tope mecánico «justo debajo del −20 VU» [hoja de calibración Urei].
+  Hasta 15-dic lo hacíamos **al revés** (0 dB GR abajo-izquierda, 0-10 dB
+  estirados al arco) y con τ asimétricas 25/150 ms (sin base: mismo metal).
 - **Bicho gordo corregido** (hallazgo del probe THD): el estimador de
   frecuencia por cruces calculaba f en kHz pero el guard estaba en Hz →
   fEst_ nunca se actualizaba y la dependencia de ataque con la frecuencia
@@ -289,7 +303,7 @@ feedback al detector).
   update "por cruce" (τ real ~18 s). Corregido: f=500/t[ms], τ 50 ms por
   cruce, y el reloj de cruces entra en el stream de estado.
 - Lo que sigue siendo hipótesis (probes paso 14): exponente SATF=0.5 (¿lineal
-  en 1/f o menos?), la forma exacta de la balística, el mapa multi-botón
+  en 1/f o menos?), el mapa multi-botón
   (sigue max-ratio, DML_MULTIR), y el notch ~1,5 kHz del all-buttons (no
   modelado: sin fuente dura; ver §5 original).
 
@@ -298,8 +312,11 @@ feedback al detector).
 - Lectura a fondo del esquema [GYRAF]/[AXT]: red RC de attack/release, acoplamiento
   del detector, y **por qué el ataque depende de la frecuencia de la señal**
   (lore del 1176; falta cita dura — buscar en esquema + papers de Moore).
-- Qué equivale la escala GR 0–100 en dB (hipótesis: 100 ≈ 10 dB; comprobar
-  con el plugin UAD o con el procedimiento de calibración de [MASON]).
+- ~~Qué equivale la escala GR 0–100 en dB~~ **RESUELTO 15-dic**: la fila de
+  puntos 0…100 del cristal es el **% de desvío a fondo de escala** del vúmetro
+  (100 cae bajo el 0 VU — ver docs/ref/vumeter*.jpg), NO una escala de dB. El
+  GR se lee en la fila VU de arriba, 1 dB : 1 división, tope en −20 [UREI
+  §5.3.3]. Ver `docs/VU-BALLISTICS.md`.
 - El "notch ~1.5 kHz" que se oye en all-buttons: no aparece en estas fuentes;
   buscar en [ARP] §6/§7 o papers de Moore; si no, modelar como coloración
   ancha + distorsión y validar a oído.

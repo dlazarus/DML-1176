@@ -120,15 +120,22 @@ static const double VU_ANG[10] = {-40.56,-31.0,-23.05,-15.0,-5.5,
 static const double VU_DB[10]  = {-20,-10,-7,-5,-3,-1,0,1,2,3};
 // marcas menores (sin cifras): -2 = angulo 0 exacto
 static const double VU_MIN[9] = {-35.8,-27.0,-19.0,-10.25,0,10.25,19.0,27.0,35.8};
-// Puntos GR (horneados en placa): angulos desde el eje. Numerados 0..100:
-static const double GR_ANG[6] = {-42.35,-36.5,-25.7,-11.7,1.0,15.0}; // 0 20 40 60 80 100
+// Puntos 0..100 (horneados en placa): son el **% de desvio a fondo de escala**
+// del vúmetro, NO una escala de dB de GR [FOTO docs/ref/vumeter*.jpg: 100 cae
+// bajo el 0 VU]. El GR se lee en la escala VU de arriba (1 dB GR = 1 division),
+// ver docs/VU-BALLISTICS.md. La tabla queda aqui solo como registro geometrico.
+[[maybe_unused]] static const double GR_PCT_ANG[6] = {-42.35,-36.5,-25.7,-11.7,1.0,15.0}; // 0 20 40 60 80 100 %
+
 // banda roja: del 0 VU (15°) al +3 (40.56°), del arco hasta r+9.5
 static const double RED_A0 = 15.0, RED_A1 = 40.56, RED_W = 9.5;
 
-// Angulo de la aguja (transcripcion de needleAng() del mockup).
-//  mode 0 GR: grDb 0..10 dB -> 0..100 de la escala GR
-//  mode 1/2 VU: lectura vuDb referenciada a -8 / -4
-//  mode 3 OFF: reposo en el extremo izquierdo del arco
+// Angulo de la aguja (transcrito del mockup) — docs/VU-BALLISTICS.md:
+//  mode 0 GR : la aguja CAE desde 0 VU (aguja en -GR dB) [UREI 4.6 "the needle
+//              deflects downscale"], 1 dB GR = 1 division VU [UREI 5.3.3/AXT]
+//  mode 1 +8 : 0 VU = +8 dBm -> aguja = vuDbu - 8
+//  mode 2 +4 : 0 VU = +4 dBm -> aguja = vuDbu - 4  (misma salida: 4 dB mas
+//              arriba que en +8 [UREI 3.3.1: "push +8, the indication drops 4 dB"])
+//  mode 3 OFF: sin corriente -> tope mecanico, justo debajo del -20 [cal Urei]
 static inline double piecewise(double x, const double* xs, const double* ys, int n) {
   if (x <= xs[0]) return ys[0];
   if (x >= xs[n - 1]) return ys[n - 1];
@@ -137,12 +144,9 @@ static inline double piecewise(double x, const double* xs, const double* ys, int
                      return ys[i - 1] + f * (ys[i] - ys[i - 1]); }
   return ys[n - 1];
 }
-static inline double needleAngle(int mode, double vuDb, double grDb) {
-  if (mode == 3) return ARC_AL;
-  if (mode == 0) {
-    static const double xs[6] = {0,20,40,60,80,100};
-    return piecewise(dml_clamp(grDb, 0, 10) * 10, xs, GR_ANG, 6);
-  }
-  double v = vuDb - (mode == 1 ? -8 : -4);
-  return piecewise(v, VU_DB, VU_ANG, 10);
+static inline double needleAngle(int mode, double vuDbu, double grDb) {
+  if (mode == 3) return ARC_AL;                       // OFF: aparcada en el tope
+  double v = (mode == 0) ? -dml_clamp(grDb, 0.0, 20.0)
+                         : vuDbu - (mode == 1 ? 8.0 : 4.0);
+  return piecewise(v, VU_DB, VU_ANG, 10);             // abajo de -20: clamp al tope
 }

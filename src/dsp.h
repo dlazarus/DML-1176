@@ -44,15 +44,31 @@
 //    ya distorsiona — dsp_test lo verifica a 60 Hz. HPF DML_HP ~25 Hz
 //    (respuesta del trafo; spec 20 Hz-20 kHz ±1 dB [MANUAL]). OUTPUT (make-up)
 //    satura suave el final: "Output subido tambien aumenta distorsion".
-//  * BALISTICA VU: media del valor ABSOLUTO (rectificada) con pre-smooth
-//    25 ms + aguja como resonador de 2º orden (f0 3.2 Hz, zeta 0.707) en
-//    dominio LINEAL: ~300 ms para el 99% y sobretiro ~4% del paso (≈0.4 dB),
-//    que es la balistica VU clasica (ANSI C96.2 style). Sin cita dura en
-//    docs/ref: hipotesis anotada [RESEARCH §5].
-//  * BALISTICA GR: la lectura sigue la CV del lazo con inercia de la aguja
-//    del medidor (sube con ~25 ms, vuelve con ~150 ms; hipotesis, ver
-//    [RESEARCH §5]). grDb() sigue devolviendo la CV cruda (probes); la GUI y
-//    P_GR usan grMeterDb().
+//  * BALISTICA (unica, VU y GR — docs/VU-BALLISTICS.md): el aparato lleva
+//    "a standard VU meter" [MANUAL (6)], o sea UN solo galvanometro para los
+//    dos modos. Norma IEC 60268-17 / IEEE 152 / ASA C16.5 [SVI-QA][FIDLER]:
+//    99% en 300 ms +/-10%, MISMO tiempo en bajada, sobretiro 1.0-1.5%
+//    (0.08-0.13 dB) y resonancia del movimiento 2.1 Hz +/-10%. Modelo:
+//    resonador de 2º orden (f0 DML_VUF0=2.1 Hz, zeta DML_VUZ=0.82) -> medido
+//    T99 305 ms, OS 1.3%, "integration time" ~175 ms (la tabla ITU-J15 da
+//    ~165 ms al VU: validacion cruzada). Pre-smooth DML_VUPRE (0 = off).
+//  * RECTIFICADOR con ZONA MUERTA: el VU real es media-respondedor, pero a
+//    los rectificadores de oxido de cobre solo les cuenta la parte de la
+//    senal por encima de ~0.4 V, siendo 1.736 V el pico de 0 VU [WIKI-VU].
+//    Rodilla suave (soft-max) DML_VUTH/DML_VUTHK, en dB bajo el pico de 0 VU;
+//    default -40/-40 -> ~1.9 dB de caida en -20 VU y clava hacia -35 dB (la
+//    escala impresa acaba en -20; ver el bloque de calibracion del medidor).
+//    Calibracion: normalizar contra el PICO de 0 VU (DML_VUREF=-18 dBFS RMS,
+//    decision usuario 15-dic) ya incluye el factor de forma 2/pi (+0.92 dB) y
+//    el sqrt2; DML_VUFORM es solo un trim fino. Ojo: el medidor lee BAJO en
+//    niveles bajos a proposito (no es un bug, y NO
+//    sirve para medir niveles: para eso esta Dsp::rmsDb(), que es RMS real).
+//  * GR: la aguja es lineal en dB de GR (el trim de tracking calibra 1 dB GR
+//    = 1 division VU [UREI 5.3.3][AXT][MASON]) y CAE desde 0 VU: "Zero gain
+//    reduction is indicated by a quiescent current... the current in the VU
+//    meter is reduced... the needle deflects downscale" [UREI 4.6]. Mismo
+//    resonador que el VU (misma balistica arriba/abajo); grDb() sigue dando
+//    la CV cruda para los probes y grMeterDb() la aguja (GR dB positivos).
 // Todos los numeros calibrables tienen hook DML_* (getenv en init) para
 // calibrar sin recompilar (patron 206xqp).
 // ---------------------------------------------------------------------------
@@ -211,20 +227,44 @@ public:
     allinThdX_    = calEnv("DML_ALLINTHD",  3.0,  1.0, 20.0);  // "distorsion radical" all-in
     allinThr_     = calEnv("DML_ALLINTHR",  0.0, -12.0, 12.0); // bias de umbral all-in (tuneable)
     allinMeter_   = calEnv("DML_ALLINMTR",  8.0,  0.0, 20.0);  // medidor GR "descansa en maximo"
-    vuPreMs_      = calEnv("DML_VUPRE",    25.0,  1.0, 300.0); // pre-smooth del rectificador VU
-    vuF0Hz_       = calEnv("DML_VUF0",      3.2,  0.5, 20.0);  // aguja VU (~300 ms al 99%)
-    grUpMs_       = calEnv("DML_GRUP",     25.0,  1.0, 500.0); // aguja GR sube
-    grDnMs_       = calEnv("DML_GRDN",    150.0,  5.0, 2000.0); // aguja GR vuelve
+    // Medidor: balistica de norma + rectificador con zona muerta
+    // (docs/VU-BALLISTICS.md; probes: test/probe_meter.cpp)
+    vuPreMs_      = calEnv("DML_VUPRE",     0.0,  0.0, 300.0); // pre-smooth (0 = solo aguja)
+    vuF0Hz_       = calEnv("DML_VUF0",      2.1,  0.5, 20.0);  // resonancia del movimiento (norma 2.1 Hz)
+    vuZeta_       = calEnv("DML_VUZ",    0.82,  0.30,  1.5);   // amortiguamiento (OS 1.11%) [SVI-QA]
+    vuRefDbfs_    = calEnv("DML_VUREF", -18.0, -60.0,   0.0);  // salida que lee 0 VU en modo +4 (dBFS RMS)
+    // Zona muerta del rectificador, en dB BAJO el pico que corresponde a 0 VU.
+    // Los documentos dan el rodillon del oxido de cobre en ~0.2 V y "cuenta lo
+    // que esta por encima de ~0.4 V" [WIKI-VU], es decir -19..-13 dB; aplicado
+    // como rodilla DURA clava la aguja por debajo de -15 VU, incompatible con
+    // la propia escala impresa (-20..+3) y con leer -20 VU con 20 dB de GR
+    // [UREI 5.3.3]. En el 1176 el medidor lo mueve un AMPLIFICADOR (IC1), asi
+    // que el rodillon queda donde el diseno lo pone: default rodilla SUAVE
+    // (-40/-40) -> caida ~1.9 dB en -20 VU, ~3.7 en -25, clava hacia -35.
+    // DML_VUTH=-34 DML_VUTHK=-40 = version dura (caida ~3.5 dB en -20 VU).
+    vuThDb_       = calEnv("DML_VUTH",  -40.0, -80.0,   0.0);
+    vuThkDb_      = calEnv("DML_VUTHK", -40.0, -80.0,   0.0);
+    vuFormDb_     = calEnv("DML_VUFORM",   0.0,  -3.0,   3.0);  // trim fino de calibracion (ver abajo)
     cvslew_       = calEnv("DML_CVSLEW",    0.6,  0.01, 200.0); // slew del bus CV (dB/muestra)
     dSusOn_       = db2lin(calEnv("DML_SUSIN", -14.0, -50.0, 0.0)); // entrada "alta" p/ release lenta
     kDr_          = 1.0 - std::exp(-1.0 / (calEnv("DML_SUSDR", 20.0, 2.0, 500.0) * 1e-3 * fs));
     // constantes derivadas
     const double dtC = 1.0 / fs;
     hpA_    = hpHz_ > 0 ? 1.0 / (1.0 + 2.0 * M_PI * hpHz_ * dtC) : 1.0;
-    kVuPre_ = 1.0 - std::exp(-1.0 / (vuPreMs_ * 1e-3 * fs));
+    kVuPre_ = vuPreMs_ > 0 ? 1.0 - std::exp(-1.0 / (vuPreMs_ * 1e-3 * fs)) : 0.0;
     vuW_    = 2.0 * M_PI * vuF0Hz_;
-    kGrUp_  = 1.0 - std::exp(-1.0 / (grUpMs_ * 1e-3 * fs));
-    kGrDn_  = 1.0 - std::exp(-1.0 / (grDnMs_ * 1e-3 * fs));
+    vuDamp_ = 2.0 * vuZeta_ * vuW_;                       // termino de amortiguamiento
+    kRms_   = 1.0 - std::exp(-1.0 / (100.0 * 1e-3 * fs)); // RMS diagnostico (tau 100 ms)
+    // Unidades normalizadas del medidor: 1.0 = pico de la senoidal que lee 0 VU.
+    vuRefPk_ = db2lin(vuRefDbfs_) * 1.4142135623730951;   // amplitud pico (dBFS lineal)
+    vuTh_    = db2lin(vuThDb_);                           // umbral, en esas unidades
+    vuThk_   = db2lin(vuThkDb_);                          // rodilla, en esas unidades
+    // Ganancia de calibracion: deja 0 VU EXACTO con una senoidal de 1 kHz a la
+    // referencia. Normalizar contra el PICO de 0 VU ya se lleva el factor de
+    // forma del VU (media|RMS de senoidal = 2/pi = -0.92 dB [SVI-QA]) y el sqrt2
+    // pico->RMS, asi que DML_VUFORM queda solo como trim fino (default 0 dB).
+    // (Sin esto leiamos 0.92 dB alto: el factor de forma estaba doblemente.)
+    vuGain_  = db2lin(vuFormDb_) / rectMeanSine(vuTh_, vuThk_);
     reset();
   }
 
@@ -234,7 +274,8 @@ public:
     timeSinceCross_ = 0.0;
     aboveMs_ = 0.0; dDrive_ = 0.0;
     ginSm_ = 0.0; goutSm_ = 0.0;
-    vuSm_ = 0.0; vuPos_ = 0.0; vuVel_ = 0.0; grMeter_ = 0.0; gmax_ = 0.0;
+    vuSm_ = 0.0; vuPos_ = 0.0; vuVel_ = 0.0; grPos_ = 0.0; grVel_ = 0.0; gmax_ = 0.0;
+    rmsSm_ = 0.0;
     guardSmp_ = 0; haveP_ = false;
     hpY1L_ = hpX1L_ = hpY1R_ = hpX1R_ = 0.0;
   }
@@ -471,27 +512,38 @@ public:
       const double ol = yl, orr = yr;   // sin bypass en el plugin (lo gestiona el host)
       out[0][i] = ol; out[1][i] = orr;
 
-      // --- medidores (balistica del aparato, paso 13) ------------------------
-      // VU: media del valor ABSOLUTO (rectificada) con pre-smooth + aguja de
-      // 2º orden en dominio LINEAL (f0 3.2 Hz, zeta 0.707): ~300 ms al 99%,
-      // sobretiro ~4% del paso (0.4 dB). Hipotesis [RESEARCH §5].
-      double rect = 0.5 * (std::fabs(ol) + std::fabs(orr));
-      vuSm_ += kVuPre_ * (rect - vuSm_);
-      vuVel_ += dtS * (vuW_ * vuW_ * (vuSm_ - vuPos_) - 1.414 * vuW_ * vuVel_);
+      // --- medidores: UN galvanometro, balistica de norma -------------------
+      // VU (+8/+4): el movimiento se alimenta de la media rectificada de la
+      // SALIDA, con la zona muerta del oxido de cobre [WIKI-VU] y la ganancia
+      // de factor de forma (0 VU = senoidal a DML_VUREF). Dominio LINEAL.
+      double rect = vuGain_ * 0.5 * (vuRect(ol) + vuRect(orr));
+      if (kVuPre_ > 0.0) vuSm_ += kVuPre_ * (rect - vuSm_); else vuSm_ = rect;
+      vuVel_ += dtS * (vuW_ * vuW_ * (vuSm_ - vuPos_) - vuDamp_ * vuVel_);
       vuPos_ += dtS * vuVel_;
-      if (vuPos_ < 0.0) { vuPos_ = 0.0; if (vuVel_ < 0.0) vuVel_ = 0.0; }  // tope
-      // GR: lectura = CV del lazo con inercia (sube ~25 ms, vuelve ~150 ms),
-      // y en all-in el sesgo "descansando en maximo" [PLUGIN All Button].
+      if (vuPos_ < 0.0) { vuPos_ = 0.0; if (vuVel_ < 0.0) vuVel_ = 0.0; }  // tope mecanico
+      // GR: la aguja es lineal en dB (tracking 1:1 [UREI 5.3.3]) y DEFLUYE
+      // hacia abajo desde 0 VU [UREI 4.6]; aqui se guarda el GR en dB
+      // POSITIVOS (la GUI le cambia el signo). Misma f0/zeta: mismo metal.
+      // En all-in, el sesgo "descansando en maximo" [PLUGIN All Button].
       double grTgt = gmax + (allin ? allinMeter_ : 0.0);
-      grMeter_ += (grTgt > grMeter_ ? kGrUp_ : kGrDn_) * (grTgt - grMeter_);
-      if (grMeter_ < 0.0) grMeter_ = 0.0;
+      if (grTgt < 0.0) grTgt = 0.0;
+      grVel_ += dtS * (vuW_ * vuW_ * (grTgt - grPos_) - vuDamp_ * grVel_);
+      grPos_ += dtS * grVel_;
+      if (grPos_ < 0.0) { grPos_ = 0.0; if (grVel_ < 0.0) grVel_ = 0.0; }
+      // RMS verdadero de la salida: SOLO diagnostico (probes/checks de nivel);
+      // la aguja NO sirve para medir niveles (zona muerta + 300 ms).
+      rmsSm_ += kRms_ * (0.5 * (ol * ol + orr * orr) - rmsSm_);
     }
   }
 
   // --- lecturas para el plugin/medidor -------------------------------------
   double grDb() const { return gmax_; }             // CV cruda 0..40 dB (probes)
-  double grMeterDb() const { return grMeter_; }     // aguja GR (GUI / P_GR)
-  double vuDb() const { return lin2db(vuPos_ > 0 ? vuPos_ : 1e-12); }
+  double grMeterDb() const { return grPos_; }       // aguja GR (GUI / P_GR), dB POSITIVOS
+  double vuDb() const { return lin2db(vuPos_ > 0 ? vuPos_ : 1e-12); }  // dB relativos a 0 VU
+  // P_VU: nivel de salida en dBu (0 VU en modo +4 = +4 dBm = DML_VUREF dBFS)
+  double vuDbu() const { return vuDb() + 4.0; }
+  // RMS verdadero (diagnostico de nivel en probes/tests; NO es la aguja)
+  double rmsDb() const { return lin2db(std::sqrt(rmsSm_ > 1e-24 ? rmsSm_ : 1e-24)); }
   double envDb() const { return lin2db(dL_ > dR_ ? dL_ : dR_); }  // depuración
   double freqEst() const { return fEst_; }
   double slowRelActive() const { return aboveMs_ > relTransMs_ ? 1.0 : 0.0; }
@@ -501,18 +553,39 @@ public:
   // fEst_ con tau de 50 ms por cruce, y sin el la continuidad post-load se
   // pierde en ~50 ms — dsp_test check 12 lo pillo con 6.75e-06 de diff)
   struct State { double dL, dR, gL, gR, fEst, aboveMs, ginSm, goutSm,
-                       vuSm, vuPos, vuVel, grMeter, hpY1L, hpX1L, hpY1R, hpX1R,
-                       crossT, lastPos, crossSet, dDrive; };
+                       vuSm, vuPos, vuVel, grPos, hpY1L, hpX1L, hpY1R, hpX1R,
+                       crossT, lastPos, crossSet, dDrive, grVel, rmsSm; };
   State save() const { return {dL_, dR_, gL_, gR_, fEst_, aboveMs_, ginSm_, goutSm_,
-                               vuSm_, vuPos_, vuVel_, grMeter_, hpY1L_, hpX1L_, hpY1R_, hpX1R_,
+                               vuSm_, vuPos_, vuVel_, grPos_, hpY1L_, hpX1L_, hpY1R_, hpX1R_,
                                timeSinceCross_, lastSignPos_ ? 1.0 : 0.0, crossTauSet_ ? 1.0 : 0.0,
-                               dDrive_}; }
+                               dDrive_, grVel_, rmsSm_}; }
   void load(const State &s) { dL_=s.dL; dR_=s.dR; gL_=s.gL; gR_=s.gR; fEst_=s.fEst;
     aboveMs_=s.aboveMs; ginSm_=s.ginSm; goutSm_=s.goutSm;
-    vuSm_=s.vuSm; vuPos_=s.vuPos; vuVel_=s.vuVel; grMeter_=s.grMeter;
+    vuSm_=s.vuSm; vuPos_=s.vuPos; vuVel_=s.vuVel; grPos_=s.grPos; grVel_=s.grVel; rmsSm_=s.rmsSm;
     hpY1L_=s.hpY1L; hpX1L_=s.hpX1L; hpY1R_=s.hpY1R; hpX1R_=s.hpX1R;
     timeSinceCross_=s.crossT; lastSignPos_=s.lastPos>0.5; crossTauSet_=s.crossSet>0.5;
     dDrive_=s.dDrive; }
+
+  // --- rectificador del medidor (VU) ---------------------------------------
+  // Rodilla suave del rectificador de oxido de cobre: soft-max(0, x). Por
+  // encima del umbral conduce casi en lineal; por debajo, casi nada
+  // [WIKI-VU: "la parte de la senal por encima de ~0.4 V", 0 VU = 1.736 V].
+  static double vuKnee(double x, double k) {
+    return 0.5 * (x + std::sqrt(x * x + k * k)) - 0.5 * k;
+  }
+  // Media de la curva de rectificacion sobre UN ciclo de senoidal con pico 1.0
+  // (determinista): da la ganancia que pone 0 VU exacto a la referencia.
+  static double rectMeanSine(double th, double k) {
+    const int N = 4096;
+    double acc = 0.0;
+    for (int i = 0; i < N; ++i) acc += vuKnee(std::fabs(std::sin(2.0 * M_PI * i / N)) - th, k);
+    return acc / N;
+  }
+  // rectificacion normalizada (1.0 = pico de 0 VU) con zona muerta
+  double vuRect(double x) const {
+    double v = std::fabs(x) / vuRefPk_;
+    return vuKnee(v - vuTh_, vuThk_);
+  }
 
 private:
   double fs_ = 44100.0;
@@ -525,8 +598,9 @@ private:
   double aboveMs_ = 0.0; double relTauMs_ = 141.0;
   // ramps
   double ginSm_ = 0.0, goutSm_ = 0.0;
-  // medidores (paso 13: balistica de agujas)
-  double vuSm_ = 0.0, vuPos_ = 0.0, vuVel_ = 0.0, grMeter_ = 0.0;
+  // medidores: un galvanometro (VU en lineal, GR en dB) + RMS diagnostico
+  double vuSm_ = 0.0, vuPos_ = 0.0, vuVel_ = 0.0, grPos_ = 0.0, grVel_ = 0.0;
+  double rmsSm_ = 0.0;
   // transformador de entrada: estado del HPF por canal
   double hpY1L_ = 0.0, hpX1L_ = 0.0, hpY1R_ = 0.0, hpX1R_ = 0.0;
   // calibrables via env (init)
@@ -546,7 +620,8 @@ private:
   double relTabMs_[7] = {1040, 658, 428, 272, 183, 128, 88};
   double thdX_ = 1.0, satXs_ = 3.0, satFExp_ = 0.5, outSatXs_ = 6.0, hpHz_ = 25.0;
   double allinAtkX_ = 2.5, allinThdX_ = 3.0, allinThr_ = 0.0, allinMeter_ = 8.0;
-  double vuPreMs_ = 25.0, vuF0Hz_ = 3.2, grUpMs_ = 25.0, grDnMs_ = 150.0;
+  double vuPreMs_ = 0.0, vuF0Hz_ = 2.1, vuZeta_ = 0.82;
+  double vuRefDbfs_ = -18.0, vuThDb_ = -40.0, vuThkDb_ = -40.0, vuFormDb_ = 0.0;
   double cvslew_ = 0.6;   // slew del CV dB/muestra (DML_CVSLEW)
   int guardSmp_ = 0;      // muestras restantes de guardia tras cambio de param
   bool haveP_ = false;    // lastP_ inicializado
@@ -555,7 +630,8 @@ private:
   double kDr_ = 0.107;    // decaimiento 20 ms de la envolvente de drive
   double dDrive_ = 0.0;   // envolvente |entrada| (post-ganancia INPUT)
   // constantes derivadas de los hooks (init)
-  double hpA_ = 0.99646, kVuPre_ = 0.00902, vuW_ = 20.1, kGrUp_ = 0.00377, kGrDn_ = 0.00063;
+  double hpA_ = 0.99646, kVuPre_ = 0.0, vuW_ = 13.19, vuDamp_ = 21.6, kRms_ = 0.00226;
+  double vuRefPk_ = 0.178, vuTh_ = 0.01, vuThk_ = 0.01, vuGain_ = 1.5708;
   double gmax_ = 0.0;
 };
 

@@ -236,11 +236,61 @@ parámetro CLAP expone el índice del dial (fe del frontal), no dB.
       (casa: 1073 va por v1.1), build 6x TODO OK, install verificado,
       tag anotado **v1.0** + release en GitHub. **RE-NOMBRADO el mismo día a v0.1.0** (decisión del usuario: es la primera pública y quedan fallos claros —vúmetro, smoke del flush, gustos—; la release queda marcada como prerelease).
 
+## Medidor re-ajustado a norma (15-dic) — fase abierta
+
+Pendiente nº1 del handoff (14-dic) resuelto. Investigación con citas duras en
+**`docs/VU-BALLISTICS.md`**; aquí solo el resumen de lo cambiado y su medida.
+
+- **Qué se usó**: IEC 60268-17 / IEEE Std 152-1991 / ASA C16.5 (por McKnight,
+  MRL), Fidler, Wikipedia VU/PPM (tabla ITU-T J.15), manual Urei 1176LN
+  original (§3.3.1/3.3.2, §4.6, §5.3.3/5.3.4), manual UA reissue (§(6)(7)),
+  hoja de calibración AXT y procedimientos de Mason.
+- **Balística única** (un solo galvanómetro para VU y GR): resonador 2º orden
+  `DML_VUF0=2.1 Hz`, `DML_VUZ=0.82`, pre-smooth `DML_VUPRE=0` (antes 3,2 Hz,
+  ζ 0,707 y 25 ms). Medido con `probe_meter`: **T99 subida 314 ms / bajada
+  308 ms, sobretiro 1,11% (0,096 dB), integration time 182 ms**. Norma: 300 ms
+  ±10% en ambas direcciones, sobretiro 1,0–1,5%, VU ~165 ms. Checks atados en
+  `dsp_test` 21/21b/22.
+- **Calibración**: `0 VU = senoidal 1 kHz con la SALIDA a −18 dBFS RMS`
+  (`DML_VUREF`, decisión del usuario 15-dic). La normalización contra el pico
+  de 0 VU ya se lleva el factor de forma (2/π = +0,92 dB) y el √2, así que
+  `DML_VUFORM` queda como trim fino. Medido: **−18,00 dBFS → −0,00 VU**.
+  Planicidad: desvío ≤0,10 dB de 35 Hz a 10 kHz (norma ≤0,2).
+- **Zona muerta del rectificador** (replicada a pedido del usuario): rodilla
+  suave `DML_VUTH/DML_VUTHK` (−40/−40 dB bajo el pico de 0 VU). Cae −1,9 dB en
+  −20 VU, −3,7 en −25, clavada hacia −35. Los documentos dan el rodillón en
+  0,2–0,4 V [WIKI-VU] (= −19…−13 dB), pero como rodilla DURA clavaba la aguja
+  por debajo de −15 VU, incompatible con leer −20 VU con 20 dB de GR
+  [UREI §5.3.3]: en el 1176 el medidor lo mueve un amplificador (IC1), así que
+  el rodillón queda donde el diseño lo pone. Con `DML_VUTH=-34` sale la versión
+  dura (−3,5 dB en −20 VU); con `DML_VUTH=-80`, sin zona muerta.
+- **Dirección y escala del GR (el fallo de fidelidad)**: la aguja **arranca en
+  0 VU y CAE** al comprimir [UREI §4.6: *“the needle deflects downscale”*],
+  **1 dB GR = 1 división VU** con tope abajo en −20 [UREI §5.3.3 / AXT /
+  Mason: 10 dB GR → −10 VU]. Antes subía desde abajo-izquierda y estiraba
+  0–10 dB al arco entero. `P_GR` conserva dB positivos; `needleAngle()` les
+  cambia el signo. La fila de puntos 0…100 del cristal es el **% de escala**,
+  no dB [FOTO].
+- **Modos** [UREI §3.3.1, UA §(7)]: `+4` → 0 VU = +4 dBm de salida; `+8` → la
+  misma salida lee **4 dB más abajo**; `OFF` → la aguja al tope mecánico
+  (bajo −20). `P_VU` pasa a reportar **dBu de salida** (rango −60…+20).
+- **Nada tocado en el lazo DSP**: solo la rama del medidor. La batería
+  completa pasó sin tocar ningún check de sonido (ratios, pendientes,
+  transitorios, THD) y el Chirimbolo sigue en `RESULTADO: OK`.
+- **Añadido**: `test/probe_meter.cpp` (sonda de norma: paso, integration time,
+  calibración, planicidad, curva de zona muerta) y checks nuevos en `dsp_test`
+  (21, 21b, 21c, 21d, 22, 22b). La batería es ahora **7x `RESULTADO: TODO OK`**.
+- **Siguiente paso acordado**: calibración fina de niveles (qué da 0 VU con
+  las manoplas del aparato y su relación con los dBu del host), y luego gusto.
+
 ## Comandos rápidos
 
-- Maqueta: `file://…/dml-1176/mockup/index.html` (navegador; autoescala).
-- `./build.sh` — compila y pasa la batería (dsp_test + 4 probes + mini‑host);
-  6x `RESULTADO: TODO OK`. `./build.sh install` → `~/.clap/dml1176.clap`.
+- Maqueta: `file://…/dml-1176/mockup/index.html` (navegador; autoescala; la
+  aguja ya lleva la balística de norma y la zona muerta del rectificador).
+- `./build.sh` — compila y pasa la batería (dsp_test + 5 probes + mini‑host);
+  7x `RESULTADO: TODO OK`. `./build.sh install` → `~/.clap/dml1176.clap`.
+- Medidor: `timeout 120 ./build/probe_meter` (balística/calibración/zona
+  muerta). Sin recompilar: `DML_VUZ`, `DML_VUF0`, `DML_VUREF`, `DML_VUTH`.
 - `./tools/battery.sh [pista.wav] [outdir]` — batería de escucha a ciegas
   (BLIND=1 baraja; la clave queda en INDEX.txt de /tmp/dml-bateria).
 - `./tools/export_plate.sh` — placa 2× desde el mockup congelado (Chromium).

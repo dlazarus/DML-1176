@@ -15,10 +15,11 @@ para **Linux (x86‑64)**: un compresor/limitador inspirado en el clásico
 con Cairo y X11 sin ningún framework.
 
 > **Estado: v0.1.0 — primera publicación (preview).** Es 0.1.0 y no 1.0 a
-> propósito: queda **en claro** — el comportamiento del vúmetro pendiente de
-> corregir y el ajuste de gusto que irá saliendo con el uso real en mezclas.
-> Cerrado ya: el smoke del flush (lectura de parámetros con el transporte
-> parado) **PASADO en REAPER 7.84** el 14-dic (ver `test/test-reaper-dml1176.rpp`
+> propósito: quedan pendientes el ajuste de gusto que irá saliendo con el uso
+> real en mezclas y la calibración fina de niveles del medidor.
+> Cerrado ya: el **vúmetro**, que estaba mal (ver abajo, «Medidor ajustado a
+> norma»); el smoke del flush (lectura de parámetros con el transporte parado)
+> **PASADO en REAPER 7.84** el 14-dic (ver `test/test-reaper-dml1176.rpp`
 > y `test/smoke_flush.lua`); y la calibración temporal:
 > ataque y release clavados a spec con criterio tau-63,2 % medido sobre la propia GR: **ATAQUE**
 > 5–816 µs por dial (con la dependencia de frecuencia del aparato: los graves
@@ -45,26 +46,58 @@ con Cairo y X11 sin ningún framework.
 - **Transformador de entrada** modelado (saturación con flujo ∝ 1/f + HPF):
   el "grit" emerge al limitar graves (THD medida con el DML Chirimbolo:
   ~1.6 % a 1 kHz, ~15 % a 60 Hz en settings agresivos) y el modo
-  **all-buttons-in** sube la distorsión ×3, añade lag al ataque y deja la
-  aguja del medidor cerca de máximo.
+  **all-buttons-in** sube la distorsión ×3, añade lag al ataque y deja la aguja
+  del medidor **clavada en el máximo de GR** (en el aparato «resting at
+  maximum»: la aguja descansa caída hacia el final de escala).
 - Cambios de parámetros sin clics (inercia del CV). (14-dic: el **bypass es
   del host** —botón Bypass de REAPER—, no del plugin: el aparato no tiene
   LED ni conmutador de bypass; el plugin tampoco.)
-- Ventana X11 embebible de 1200×222 (formato 2U fiel) con aguja de balística
-  VU clásica.
+- Ventana X11 embebible de 1200×222 (formato 2U fiel) con **medidor ajustado a
+  norma** (ver siguiente sección).
+
+## Medidor ajustado a norma (15-dic)
+
+El vúmetro del 1176 es **un vúmetro normal** (*«a standard VU meter»*, manual
+UA): un solo galvanómetro al que van a parar tanto el nivel de salida (modos
+`+8`/`+4`) como la reducción de ganancia (`GR`). La investigación completa,
+con citas, está en **[`docs/VU-BALLISTICS.md`](docs/VU-BALLISTICS.md)**; lo
+que se corrigió:
+
+| Cosa | Antes | Ahora (medido) |
+|---|---|---|
+| Balística (IEC 60268-17: 99 % en 300 ms ±10 %, igual bajando) | 195 ms | **T99 314 ms subiendo / 308 ms bajando** |
+| Sobretiro de la aguja (norma 1,0–1,5 %) | 3,55 % (0,30 dB) | **1,11 % (0,096 dB)** |
+| «Integration time» (burst 5 kHz a −2 dB; VU ≈ 165 ms) | 117 ms | **182 ms** |
+| Dirección del GR | subía desde abajo | **cae desde 0 VU** — *«the needle deflects downscale»* (manual Urei §4.6) |
+| Escala del GR | 0–10 dB = arco entero | **1 dB de GR = 1 división VU** (calibración Urei §5.3.3: 10 dB → −10 VU) |
+| Lectura de una senoidal de referencia | −0,92 dB | **0,00 VU con la salida a −18 dBFS RMS** (1 kHz) |
+| Zona muerta del rectificador | no existía | **replicada**: −1,9 dB a −20 VU, clavada hacia −35 dB |
+
+Detalles: `P_VU` reporta ahora el nivel de salida en **dBu** (`0 VU` en modo
+`+4` = +4 dBm = −18 dBFS; el modo `+8` lee 4 dB más abajo, como en el aparato).
+`P_GR` sigue siendo la reducción en dB positivos y la aguja la pinta hacia
+abajo. Hooks para seguir ajustando sin recompilar: `DML_VUF0` (2,1 Hz),
+`DML_VUZ` (0,82), `DML_VUPRE`, `DML_VUREF` (−18 dBFS), `DML_VUTH`/`DML_VUTHK`
+(zona muerta) y `DML_VUFORM` (trim de calibración). Todo esto va **solo por la
+rama del medidor**: el lazo de compresión no se ha tocado.
+
+> Consecuencia útil: el vúmetro **no es un instrumento de medida** —tiene
+> 300 ms de inercia, zona muerta y lee los picos del programa 6–10 dB por
+> debajo del pico real. Para medir niveles están `rmsDb()` y las sondas.
 
 ## Verdad de campo
 
 ```bash
-./build.sh            # -> 6x "RESULTADO: TODO OK" (bateria DSP + 4 probes
+./build.sh            # -> 7x "RESULTADO: TODO OK" (bateria DSP + 5 probes
                       #    + mini-host CLAP)
 ./build.sh install    # -> ~/.clap/dml1176.clap
 ```
 
 Sondas de medición incluidas (tablas CSV a stdout, con invariantes):
-`build/probe_response` (GR vs nivel × ratio), `build/probe_times` (ataques y
-releases reales por dial), `build/probe_clicks` (peor salto en cambios
-calientes), `build/probe_wav` (pistas de prueba a `build/wav_*.wav`).
+`build/probe_meter` (balística, calibración, planicidad y zona muerta del
+medidor), `build/probe_response` (GR vs nivel × ratio), `build/probe_times`
+(ataques y releases reales por dial), `build/probe_clicks` (peor salto en
+cambios calientes), `build/probe_wav` (pistas de prueba a `build/wav_*.wav`).
 
 Batería de escucha a ciegas para calibrar a oreja:
 
@@ -99,7 +132,11 @@ CHIRIMBOLO_MEASURE=thd ../dml-chirimbolo/build/chirimbolo-cli build/dml1176.clap
 - **RATIO**: cuatro botones basculantes 4 / 8 / 12 / 20, pulsables de forma
   independiente (incluido el mítico *«all buttons in»*).
 - **Medidor** ámbar con aguja: doble escala VU/GR, arco rojo, conmutador
-  **METER** (GR / +8 / +4 / OFF). (Sin LED de bypass: decisión 14-dic.)
+  **METER** (GR / +8 / +4 / OFF). En `GR` la aguja **arranca en 0 VU y cae**
+  al comprimir (como en el aparato); en `+8`/`+4` lee la salida y `+8` marca
+  4 dB más abajo. `OFF` la aparca en el tope mecánico, bajo el −20. La fila de
+  puntos 0…100 del cristal es el **% de desvío** del vúmetro, no una escala de
+  dB. (Sin LED de bypass: decisión 14-dic.)
 - Ventana horizontal (2U fiel, 5.4:1). Las serigrafías son reproducción de
   las originales: se mantienen como homenaje educativo, con el mismo criterio
   que en dml-1073 (ver "Licencia y marcas").

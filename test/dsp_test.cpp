@@ -8,6 +8,7 @@
 #include <vector>
 #include "params.h"
 #include "dsp.h"
+#include "layout.h"   // needleAngle(): la direccion/escala de la aguja tambien se testea
 
 static int fails = 0;
 static void CHECK(bool ok, const char *what) {
@@ -17,7 +18,10 @@ static void CHECK(bool ok, const char *what) {
 
 static const double FS = 44100.0;
 
-struct Res { double grEnd, rmsEnd, maxJump; bool nan; };
+// rmsEnd = RMS VERDADERO de la salida (Dsp::rmsDb): los checks de nivel se
+// miden con RMS, NO con la aguja (la aguja tiene balistica de 300 ms y zona
+// muerta: es un medidor, no un instrumento de medida). vuEnd = aguja VU.
+struct Res { double grEnd, rmsEnd, vuEnd, peakEnd, maxJump; bool nan; };
 
 // procesa un bloque de senal con params fijos
 struct SigGen {
@@ -41,19 +45,97 @@ static Res run(dml::Dsp &d, const double p[P_N], SigGen &sg, double secs) {
   std::vector<double> iL(N), iR(N), oL(N), oR(N);
   const double *inp[2] = {iL.data(), iR.data()};
   double *outp[2] = {oL.data(), oR.data()};
-  Res r{0, 0, 0, false};
+  Res r{0, 0, 0, 0, 0, false};
   double prev = 0;
   for (unsigned b = 0; b < nblk; ++b) {
     sg.fill(iL.data(), iR.data(), N);
     d.process(inp, outp, N, 2, p);
+    double pk = 0;
     for (unsigned i = 0; i < N; ++i) {
       double dj = std::fabs(outp[0][i] - prev); prev = outp[0][i];
       if (dj > r.maxJump) r.maxJump = dj;
+      if (std::fabs(outp[0][i]) > pk) pk = std::fabs(outp[0][i]);
       if (std::isnan(outp[0][i]) || std::isnan(outp[1][i])) r.nan = true;
     }
+    r.peakEnd = pk;                      // pico del ULTIMO bloque (silencio real)
   }
-  r.grEnd = d.grDb(); r.rmsEnd = d.vuDb();
+  r.grEnd = d.grDb(); r.rmsEnd = d.rmsDb(); r.vuEnd = d.vuDb();
   return r;
+}
+
+// --- utilidades de balistica del medidor (docs/VU-BALLISTICS.md) -----------
+// Enciende una senoidal en onSec y la corta en cutSec; devuelve T99 de subida
+// y de bajada (ms) y el sobretiro del paso, en % y dB. La aguja es LINEAL, asi
+// que el 99% se mide en lineal (ref - 0.0865 dB).
+struct MeterStep { double t99up = -1, t99dn = -1, osPct = 0, osDb = 0, refDb = -999; };
+static MeterStep meterStep(double amp, double freq, double onSec, double cutSec,
+                           const double p[P_N]) {
+  dml::Dsp d; d.init(FS);
+  const unsigned N = 64;
+  std::vector<double> iL(N), iR(N), oL(N), oR(N);
+  const double *inp[2] = {iL.data(), iR.data()};
+  double *outp[2] = {oL.data(), oR.data()};
+  std::vector<double> ts, vs;
+  double ph = 0, t = 0;
+  const double total = cutSec + 2.5;
+  while (t < total) {
+    for (unsigned i = 0; i < N; ++i) {
+      double a = (t >= onSec && t < cutSec) ? amp : 0.0;
+      double s = a * std::sin(ph); ph += 2 * M_PI * freq / FS; t += 1.0 / FS;
+      iL[i] = s; iR[i] = s;
+    }
+    d.process(inp, outp, N, 2, p);
+    ts.push_back(t); vs.push_back(d.vuDb());
+  }
+  MeterStep m;
+  size_t iOn = 0, iCut = 0;
+  while (iOn < ts.size() && ts[iOn] < onSec) ++iOn;
+  while (iCut < ts.size() && ts[iCut] < cutSec) ++iCut;
+  if (iCut >= vs.size() || iCut <= iOn + 4) return m;
+  m.refDb = vs[iCut - 1];                       // valor asentado justo antes del corte
+  double peak = -1e9;
+  for (size_t i = iOn; i < iCut; ++i) if (vs[i] > peak) peak = vs[i];
+  m.osDb = peak - m.refDb;
+  m.osPct = (std::pow(10.0, m.osDb / 20.0) - 1.0) * 100.0;
+  const double t99lin = m.refDb - 0.0865;       // 99% del paso, en dB
+  for (size_t i = iOn; i < iCut; ++i)
+    if (vs[i] >= t99lin) { m.t99up = (ts[i] - onSec) * 1000.0; break; }
+  for (size_t i = iCut; i < vs.size(); ++i)
+    if (vs[i] <= m.refDb - 40.0) { m.t99dn = (ts[i] - cutSec) * 1000.0; break; }
+  return m;
+}
+
+// "Integration time" de norma: duracion de un burst de 5 kHz que hace la
+// aguja leer 2 dB por debajo de la lectura en regimen de la misma senal
+// continua (definicion IEC 60268-10, via IEC/Wikipedia: al VU le salen ~165 ms).
+static double meterIntegMs(double amp, const double p[P_N]) {
+  dml::Dsp d0; d0.init(FS);
+  auto peakFor = [&](double durMs) {
+    dml::Dsp d; d.init(FS);
+    const unsigned N = 64;
+    std::vector<double> iL(N), iR(N), oL(N), oR(N);
+    const double *inp[2] = {iL.data(), iR.data()};
+    double *outp[2] = {oL.data(), oR.data()};
+    double ph = 0, t = 0, pk = -1e9;
+    while (t < 1.2) {
+      for (unsigned i = 0; i < N; ++i) {
+        double a = (t < durMs * 1e-3) ? amp : 0.0;
+        double s = a * std::sin(ph); ph += 2 * M_PI * 5000.0 / FS; t += 1.0 / FS;
+        iL[i] = s; iR[i] = s;
+      }
+      d.process(inp, outp, N, 2, p);
+      if (d.vuDb() > pk) pk = d.vuDb();
+    }
+    return pk;
+  };
+  double ref = peakFor(1e9);                    // burst interminable = regimen
+  double lo = 0.0, hi = 700.0;
+  for (int it = 0; it < 26; ++it) {
+    double mid = 0.5 * (lo + hi);
+    if (peakFor(mid) <= ref - 2.0) lo = mid; else hi = mid;
+  }
+  (void)d0;
+  return hi;
 }
 
 static void setDefaults(double p[P_N]) {
@@ -509,8 +591,8 @@ int main() {
     setDefaults(p); p[P_INPUT] = 0;
     SigGen sg; sg.amp = 0.5;
     Res r = run(d, p, sg, 0.5);
-    printf("    (INPUT 0: RMS final %.1f dB)\n", r.rmsEnd);
-    CHECK(r.rmsEnd < -140.0, "INPUT 0: silencio (-inf)");
+    printf("    (INPUT 0: pico final %.3g, RMS %.1f dB)\n", r.peakEnd, r.rmsEnd);
+    CHECK(r.peakEnd < 1e-9, "INPUT 0: silencio (-inf)");
     all = all && !r.nan;
   }
   // 22b) OUTPUT=0 = silencio (make-up pot, mismo taper)
@@ -519,42 +601,89 @@ int main() {
     setDefaults(p); p[P_OUTPUT] = 0;
     SigGen sg; sg.amp = 0.5;
     Res r = run(d, p, sg, 0.5);
-    printf("    (OUTPUT 0: RMS final %.1f dB)\n", r.rmsEnd);
-    CHECK(r.rmsEnd < -140.0, "OUTPUT 0: silencio (-inf)");
+    printf("    (OUTPUT 0: pico final %.3g, RMS %.1f dB)\n", r.peakEnd, r.rmsEnd);
+    CHECK(r.peakEnd < 1e-9, "OUTPUT 0: silencio (-inf)");
     all = all && !r.nan;
   }
 
-  // 21) balistica VU (aguja de 2º orden en dominio lineal): paso desde
-  //     silencio — sube en ~300 ms, sobretiro < 0.8 dB, estabiliza < 0.3 dB.
+  // 21) BALISTICA DE NORMA (docs/VU-BALLISTICS.md). IEC 60268-17 / IEEE 152 /
+  //     ASA C16.5 [SVI-QA][FIDLER][WIKI-VU]: la aguja llega al 99% del paso en
+  //     300 ms +/-10% (270..330), con sobretiro 1.0-1.5% (0.084..0.126 dB) y el
+  //     MISMO tiempo en la BAJADA. Con f0=2.1 Hz y zeta=0.82 (DML_VUF0/DML_VUZ).
   {
-    dml::Dsp d; d.init(FS);
     setDefaults(p); p[P_RATIO4] = 0;          // ratio 0: paso limpio de nivel
-    SigGen sg; sg.amp = 0.0; sg.amp2 = 0.3; sg.atSec = 0.1;
-    const unsigned N = 64; unsigned nb = (unsigned)(2.5 * FS / N);
-    std::vector<double> iL(N), iR(N), oL(N), oR(N);
-    const double *inp[2] = {iL.data(), iR.data()};
-    double *outp[2] = {oL.data(), oR.data()};
-    double r150 = 0, r500 = 0, over = -999, fin = 0;
-    for (unsigned b = 0; b < nb; ++b) {
-      sg.fill(iL.data(), iR.data(), N);
-      d.process(inp, outp, N, 2, p);
-      double t = (b + 1) * (double)N / FS;
-      double v = d.vuDb();
-      if (t > 0.1 && t <= 0.1 + 5.0 / FS + 1e-9) over = v;   // inicio
-      if (t > 0.25 && t <= 0.25 + 2.0 * N / FS) r150 = v;    // +150 ms
-      if (t > 0.60 && t <= 0.60 + 2.0 * N / FS) r500 = v;    // +500 ms
-      if (t > 0.1 && v > over) over = v;                     // maximo tras el paso
-      if (t >= 2.4) fin = v;
-    }
-    printf("    (VU paso: +150ms=%.1f dB, +500ms=%.1f dB, final=%.1f dB, over=%.1f dB)\n",
-           r150, r500, fin, over);
-    CHECK(r150 < fin - 0.5, "VU: a los 150 ms aun subiendo (inercia)");
-    CHECK(std::fabs(r500 - fin) < 0.3, "VU: estabilizado a los ~500 ms (±0.3 dB)");
-    CHECK(over < fin + 0.8, "VU: sobretiro < 0.8 dB");
+    MeterStep m = meterStep(0.3, 1000.0, 0.1, 1.6, p);
+    printf("    (VU paso 1 kHz: T99 subida=%.0f ms, sobretiro=%.2f%% (%.3f dB), T99 bajada=%.0f ms, ref=%.1f dB)\n",
+           m.t99up, m.osPct, m.osDb, m.t99dn, m.refDb);
+    CHECK(m.t99up >= 270.0 && m.t99up <= 330.0, "VU: T99 de subida 270..330 ms (norma 300 +/-10%)");
+    CHECK(m.osPct >= 0.95 && m.osPct <= 1.55, "VU: sobretiro 1.0..1.5% (norma)");
+    CHECK(m.osDb >= 0.078 && m.osDb <= 0.135, "VU: sobretiro 0.08..0.13 dB (norma)");
+    CHECK(m.t99dn >= 270.0 && m.t99dn <= 330.0, "VU: T99 de BAJADA igual que la subida (norma)");
   }
 
-  // 22) inercia de la aguja GR: tras la subida de la CV, la lectura va detras
-  //     (tau ~25 ms) aunque la CV del lazo suba en ~1 ms.
+  // 21b) "integration time" de norma: burst de 5 kHz que lee 2 dB bajo el
+  //      regimen. A la tabla ITU-T J.15/Wikipedia le salen ~165 ms para el VU
+  //      (5 ms para un PPM Type I). Validacion cruzada del resonador f0=2.1 Hz.
+  {
+    setDefaults(p); p[P_RATIO4] = 0;
+    double ig = meterIntegMs(0.3, p);
+    printf("    (integration time -2 dB a 5 kHz: %.0f ms; norma VU ~165 ms)\n", ig);
+    CHECK(ig >= 130.0 && ig <= 200.0, "VU: integration time 130..200 ms (VU ~165, no PPM)");
+  }
+
+  // 21c) CALIBRACION 0 VU: una senoidal cuya SALIDA este en la referencia
+  //      (DML_VUREF = -18 dBFS RMS, decision usuario 15-dic) debe leer 0.0 VU.
+  //      Antes leiamos -0.92 dB (faltaba el factor de forma 2/pi) [SVI-QA].
+  {
+    setDefaults(p); p[P_RATIO4] = 0; p[P_METER] = 2;   // modo +4
+    double amp = 0.2;
+    dml::Dsp d; d.init(FS);
+    double outDb = 0;
+    for (int it = 0; it < 4; ++it) {          // afinar el nivel de SALIDA a -18 dBFS
+      SigGen sg; sg.amp = amp; sg.freq = 1000.0;
+      Res r = run(d, p, sg, 2.0);
+      outDb = r.rmsEnd;
+      amp *= std::pow(10.0, (-18.0 - outDb) / 20.0);
+    }
+    SigGen sg; sg.amp = amp; sg.freq = 1000.0;
+    Res r = run(d, p, sg, 2.0);
+    printf("    (salida %.2f dBFS -> aguja %.2f VU  [0 VU = -18 dBFS; P_VU=%.2f dBu])\n",
+           r.rmsEnd, r.vuEnd, r.vuEnd + 4.0);
+    CHECK(std::fabs(r.vuEnd) < 0.30, "VU: 0.00 VU exacto con la senoidal de referencia (+/-0.3)");
+    CHECK(std::fabs(r.vuEnd - (r.rmsEnd + 18.0)) < 0.30, "VU: lectura = dBFS + 18 en la referencia");
+    all = all && !r.nan;
+  }
+
+  // 21d) ZONA MUERTA del rectificador (replicada 15-dic a pedido del usuario):
+  //      por debajo del umbral el oxido de cobre conduce poco [WIKI-VU], asi
+  //      que el medidor lee BAJO en niveles bajos. Default DML_VUTH/VUTHK a
+  //      -40/-40 -> ~2 dB de caida en -20 VU y clavado hacia -35 dB.
+  {
+    setDefaults(p); p[P_RATIO4] = 0;
+    auto vuAt = [&](double amp) {
+      dml::Dsp d; d.init(FS);
+      SigGen sg; sg.amp = amp; sg.freq = 1000.0;
+      Res r = run(d, p, sg, 2.5);
+      return std::make_pair(r.vuEnd, r.rmsEnd);
+    };
+    // nivel de referencia (0 VU) y 20 / 30 dB por debajo
+    double amp = 0.2;
+    for (int it = 0; it < 4; ++it) {
+      dml::Dsp d; d.init(FS);
+      SigGen sg; sg.amp = amp; Res r = run(d, p, sg, 2.0);
+      amp *= std::pow(10.0, (-18.0 - r.rmsEnd) / 20.0);
+    }
+    std::pair<double,double> a20 = vuAt(amp / 10.0), a30 = vuAt(amp / 31.623);
+    double lin20 = a20.second + 18.0, lin30 = a30.second + 18.0;   // lectura ideal
+    printf("    (zona muerta: -20 dB leen %.1f VU (ideal %.1f, caida %.2f dB); -30 dB leen %.1f VU (ideal %.1f))\n",
+           a20.first, lin20, a20.first - lin20, a30.first, lin30);
+    CHECK(a20.first - lin20 < -0.8 && a20.first - lin20 > -5.0,
+          "zona muerta: caida de 0.8..5 dB a -20 dB de 0 VU");
+    CHECK(a30.first < lin30 - 5.0, "zona muerta: a -30 dB lee mucho mas abajo (clavado)");
+  }
+
+  // 22) AGUJA GR: misma balistica que el VU (un solo galvanometro [MANUAL (6)])
+  //     y detras de la CV del lazo; la CV sube en ~1 ms, la aguja tarda ~300 ms.
   {
     dml::Dsp d; d.init(FS);
     setDefaults(p); p[P_INPUT] = 8; p[P_ATTACK] = 7; p[P_RELEASE] = 7;
@@ -562,16 +691,48 @@ int main() {
     const unsigned N = 64;
     std::vector<double> iL(N), iR(N), oL(N), oR(N);
     const double *inp[2] = {iL.data(), iR.data()}; double *outp[2] = {oL.data(), oR.data()};
-    bool lagged = false;
-    for (unsigned b = 0; b < (unsigned)(0.3 * FS / N); ++b) {
+    bool lagged = false; double t63 = -1;
+    for (unsigned b = 0; b < (unsigned)(0.8 * FS / N); ++b) {
       sg.fill(iL.data(), iR.data(), N);
       d.process(inp, outp, N, 2, p);
       double t = (b + 1) * (double)N / FS;
       if (t > 0.0515 && t < 0.0565 && d.grDb() > 3.0 && d.grMeterDb() < 0.7 * d.grDb())
         lagged = true;   // CV ya alta, aguja aun detras
+      if (t63 < 0 && d.grDb() > 1.0 && d.grMeterDb() >= 0.63 * d.grDb()) t63 = t - 0.05;
     }
-    printf("    (GR: CV=%.2f, aguja=%.2f al final)\n", d.grDb(), d.grMeterDb());
-    CHECK(lagged, "GR: la aguja va detras de la CV (inercia ~25 ms)");
+    printf("    (GR: CV=%.2f dB, aguja=%.2f dB al asentarse; aguja alcanza 63%% a los %.0f ms)\n",
+           d.grDb(), d.grMeterDb(), t63 * 1000.0);
+    CHECK(lagged, "GR: la aguja va detras de la CV (balistica del galvanometro)");
+    CHECK(t63 > 0.10 && t63 < 0.45, "GR: inercia de la aguja en 100..450 ms (misma balistica VU)");
+    CHECK(std::fabs(d.grMeterDb() - d.grDb()) < 0.5, "GR: la aguja asienta sobre la CV (1:1 dB)");
+  }
+
+  // 22b) DIRECCION y ESCALA de la aguja (layout.h needleAngle) — el fallo de
+  //      fidelidad que corrigimos 15-dic: en el aparato la aguja ARRANCA EN 0
+  //      VU y CAE al comprimir [UREI 4.6 "deflects downscale"], y 1 dB de GR =
+  //      1 division VU [UREI 5.3.3 / AXT / MASON: 10 dB de GR -> -10 VU].
+  {
+    double a0   = needleAngle(0, 0.0, 0.0);    // GR mode, sin GR
+    double a10  = needleAngle(0, 0.0, 10.0);   // GR mode, 10 dB de GR
+    double a20  = needleAngle(0, 0.0, 25.0);   // mas de 20 dB: clavada al final
+    double u0   = needleAngle(2, 4.0, 0.0);    // modo +4 con 0 VU = +4 dBu
+    double u10  = needleAngle(2, -6.0, 0.0);   // modo +4: -10 VU
+    double m8   = needleAngle(1, 4.0, 0.0);    // modo +8 con la MISMA salida
+    double off  = needleAngle(3, 4.0, 0.0);
+    printf("    (angulos: GR 0=%.1f GR10=%.1f GR25=%.1f | +4:0VU=%.1f -10VU=%.1f | +8 misma señal=%.1f | OFF=%.1f)\n",
+           a0, a10, a20, u0, u10, m8, off);
+    CHECK(std::fabs(a0 - u0) < 1e-9, "GR sin senal = 0 VU (corriente quiescente [UREI 4.6])");
+    CHECK(a10 < a0 - 15.0, "GR: la aguja CAE (downscale) al comprimir [UREI 4.6]");
+    CHECK(std::fabs(a10 - u10) < 1e-9, "10 dB de GR leen -10 VU (calibracion 1:1 [UREI 5.3.3])");
+    CHECK(a20 <= a10 + 1e-9, "GR > 20 dB: aguja clavada bajo el -20 (final de escala)");
+    // "Push the +8 meter switch: the VU indication drops by 4 dB; the actual
+    // output level will not change" [UREI 3.3.1]. O sea: la MISMA senal en +8
+    // cae 4 divisiones VU = el angulo de +8 con X dBu es el de +4 con X-4 dBu.
+    CHECK(std::fabs(needleAngle(1, 4.0, 0.0) - needleAngle(2, 0.0, 0.0)) < 1e-9,
+          "+8 = +4 desplazado 4 dB (misma senal lee 4 dB mas abajo [UREI 3.3.1])");
+    CHECK(std::fabs(needleAngle(1, 8.0, 0.0) - u0) < 1e-9, "+8: 0 VU = +8 dBu [MANUAL (7)]");
+    CHECK(std::fabs(u0 - 15.0) < 0.2, "0 VU cae en el tick 15 deg de la placa");
+    CHECK(off < a0, "OFF = aparcada bajo -20 (tope mecanico, sin corriente)");
   }
 
   printf("%s\n", fails ? "RESULTADO: FALLOS" : "RESULTADO: TODO OK");

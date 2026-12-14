@@ -6,7 +6,11 @@
      Abrir en el navegador: se autoescala (?noscale = 1:1).
      ?plate oculta los dinamicos para exportar la placa (docs/GUI-METHOD.md).
      Estado reproducible: ?lvl=-6&gr=3&mode=0&a=0&byp=0&in=6.5&out=5.5&at=3&re=5&r=4
-       lvl = senal dB | gr = GR dB | mode = METER (0 GR,1 +8,2 +4,3 OFF) | a = animar
+       lvl = SALIDA en dB relativos a 0 VU (modo +4) | gr = GR dB (la aguja CAE
+             desde 0 VU: [UREI 4.6] downscale, 1 dB GR = 1 division VU)
+       Balistica de norma en el mockup (f0 2.1 Hz, zeta 0.82, 99% en ~310 ms,
+             sobretiro 1.1%) + zona muerta del rectificador: docs/VU-BALLISTICS.md
+       mode = METER (0 GR,1 +8,2 +4,3 OFF; 0 VU = +4/+8 dBm) | a = animar
        in/out = indice 0..10 (10=inf; crece ANTIHORIO segun serigrafia)
        at = 1..7 (sin OFF — decision 14-dic; 7=mas rapido; crece HORARIO)
        re = 1..7 (sin OFF; 7=mas rapido) | r = ratio bitmask (4,8,16=12,32=20; 60=all in)
@@ -258,8 +262,8 @@ body.plate #rig{display:none}
   <div class="note"><b>Rig de prueba</b> (no forma parte del frontal): animar
     la aguja y los estados. <code>?plate</code> oculta los dinamicos para
     exportar la placa.</div>
-  <label>senial <input id="sLvl" type="range" min="-40" max="16" step="0.5" value="-6"></label>
-  <label>GR (dB) <input id="sGr" type="range" min="0" max="12" step="0.1" value="3"></label>
+  <label>salida dB(0VU) <input id="sLvl" type="range" min="-40" max="16" step="0.5" value="-6"></label>
+  <label>GR (dB) <input id="sGr" type="range" min="0" max="20" step="0.1" value="3"></label>
   <label>mode <select id="sMode"><option value="0">GR</option><option value="1">+8</option>
     <option value="2">+4</option><option value="3">OFF</option></select></label>
   <label>animar <input id="sAni" type="checkbox"></label>
@@ -479,14 +483,45 @@ function piecewise(x,xs,ys){
   for(let i=1;i<xs.length;i++) if(x<=xs[i]){const f=(x-xs[i-1])/(xs[i]-xs[i-1]);
     return ys[i-1]+f*(ys[i]-ys[i-1]);}
 }
-function needleAng(){
-  if(mode===3) return AL;                            // reposo = extremo del arco
-  if(mode===0) return piecewise(Math.min(gr,10)*10,  // GR 0..10dB -> 0..100
-      [0,20,40,60,80,100],GRMAJ);
-  const ref = mode===1?-8:-4, v=lvl-ref;             // VU por tramos (angulos del eje)
-  return piecewise(v,[-20,-10,-7,-5,-3,-1,0,1,2,3],
-      [-40.56,-31.0,-23.05,-15.0,-5.5,5.5,15.0,23.05,31.0,40.56]);
+/* ---- balistica de norma (docs/VU-BALLISTICS.md) -------------------------
+   UN solo galvanometro para VU y GR (el aparato lleva "a standard VU meter"
+   [MANUAL (6)]). IEC 60268-17: 99% en 300 ms +/-10%, MISMO tiempo bajando,
+   sobretiro 1.0-1.5%, resonancia 2.1 Hz. Zona muerta del oxido de cobre:
+   solo cuenta la parte de la senal por encima de ~0.4 V con 1.736 V de pico
+   en 0 VU [WIKI-VU] -> umbral -12.8 dB bajo el pico de 0 VU.
+   VU: la aguja es lineal en la tension media rectificada (dominio LINEAL).
+   GR: el trim de tracking calibra 1 dB GR = 1 division VU -> lineal en dB, y
+   la aguja CAE desde 0 VU [UREI 4.6]. */
+const VDB=[-20,-10,-7,-5,-3,-1,0,1,2,3], VAN=[-40.56,-31.0,-23.05,-15.0,-5.5,5.5,15.0,23.05,31.0,40.56];
+const F0=2.1, ZET=0.82, W0=2*Math.PI*F0, DAMP=2*ZET*W0;
+const TH=Math.pow(10,-40/20), THK=Math.pow(10,-40/20);     // umbral y rodilla (dB bajo el pico de 0 VU)
+const knee=(x,k)=>0.5*(x+Math.sqrt(x*x+k*k))-0.5*k;
+/* media de la curva de rectificacion sobre un ciclo de senoidal con pico p */
+function rectMean(p){let a=0;const N=512;for(let i=0;i<N;i++)a+=knee(p*Math.abs(Math.sin(Math.PI*i/N))-TH,THK);return a/N;}
+const R0=rectMean(1.0);                 // normalizacion: 0 VU lee exacto
+function drive(dbRel){return rectMean(Math.pow(10,dbRel/20))/R0;}
+let vPos=0,vVel=0,gPos=0,gVel=0,tPrev=0;
+function stepMeter(dt){
+  const vt=drive(lvl);
+  vVel+=dt*(W0*W0*(vt-vPos)-DAMP*vVel); vPos+=dt*vVel;
+  if(vPos<0){vPos=0; if(vVel<0)vVel=0;}
+  const gt=Math.min(gr,20);
+  gVel+=dt*(W0*W0*(gt-gPos)-DAMP*gVel); gPos+=dt*gVel;
+  if(gPos<0){gPos=0; if(gVel<0)gVel=0;}
 }
+function needleAng(){
+  if(mode===3) return AL;                            // OFF: tope mecanico (bajo -20)
+  if(mode===0) return piecewise(-Math.min(gPos,20),VDB,VAN);   // GR: hacia abajo
+  const v=20*Math.log10(Math.max(vPos,1e-9)) - (mode===1?4:0); // +8: lee 4 dB menos
+  return piecewise(v,VDB,VAN);
+}
+requestAnimationFrame(function loop(t){
+  const dt=tPrev?Math.min((t-tPrev)/1000,0.05):0; tPrev=t;
+  if(dt) stepMeter(dt);
+  document.getElementById("needle").style.transform=
+    `translateX(-50%) rotate(${needleAng()}deg)`;
+  requestAnimationFrame(loop);
+});
 function sync(){
   document.getElementById("needle").style.transform=
     `translateX(-50%) rotate(${needleAng()}deg)`;

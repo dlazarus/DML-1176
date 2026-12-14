@@ -209,3 +209,44 @@ comprimir; nosotros hacemos lo contrario.
    (SMPTE) vs "que 0 VU caiga donde caiga hoy".
 4. ¿Queremos **replicar la zona muerta del rectificador** de bajo nivel (§1) o
    mantener el VU recto? Proponemos: mantenerlo recto.
+
+
+---
+
+## 7. El cero del medidor: RMS vs picos (15-dic, duda del usuario)
+
+Pregunta del usuario al probar en REAPER: con un tono de 1 kHz a **−18 dBFS**,
+IN=OUT a las 12 h, sin botones de ratio (lazo OFF) y modo `+4`, la aguja marca
+**−3 VU** aunque la salida sea −18 dBFS. ¿Es correcto? **Sí, es lo esperado.**
+
+Un vúmetro (el del aparato y el nuestro) responde al **valor medio/RMS**. La
+definición del propio 1176: 0 VU = +4 dBm = **1,23 V RMS** en la salida
+[MANUAL (7)] — y el procedimiento de calibración de Urei se hace con
+**voltímetro de CA** [UREI §5.3.2], no con osciloscopio. La senoidal cuya RMS
+vale +4 dBu tiene su **pico 3,01 dB más alto**.
+
+Los generadores de tono de DAW (incluido el de REAPER) especifican la
+**amplitud (pico)**, así que un tono «a −18 dBFS» tiene RMS = **−21 dBFS** y la
+aguja cae a −3. Medido con sonda directa al DSP (`dsp_test` 21e, modo `+4`,
+lazo OFF):
+
+| pico del tono | RMS del tono | aguja |
+|---|---|---|
+| −21 dBFS | −24,03 dBFS | −6,24 VU |
+| −18 dBFS | −21,03 dBFS | −3,12 VU |
+| **−15 dBFS** | **−18,04 dBFS** | **−0,04 VU** |
+| −12 dBFS | −15,05 dBFS | +3,01 VU |
+| −9 dBFS | −12,07 dBFS | +6,03 VU |
+
+O sea: `DML_VUREF = −18` está definido en **RMS** (`vuRefPk_ = ref·√2` en el
+código), y el 0 de la aguja cae con un **pico de −15 dBFS**. El −0,1 dB extra de
+los niveles bajos viene de la zona muerta del rectificador (§1), no de un error.
+
+Por qué NO cambiarlo a «0 VU con pico −18 dBFS»: eso equivaldría a afirmar que
+0 VU = +1 dBu, y rompería las anclas absolutas de `docs/PLAN.md` («Niveles
+finos»): con 0 VU = +4 dBu, la escala digital llena (0 dBFS) = **+22 dBu**, que
+es exactamente el tope de salida documentado del aparato (+22 dBm con ≤0,5 %
+THD), y el techo del limiter de las curvas Urei (+3,7 dBu) cae en 0 VU. Si aun
+así se quiere esa alineación, es un cambio de una variable de entorno, no de
+código: `DML_VUREF=-21` (y conviene reinterpretar entonces la lectura `P_VU` en
+dBu).

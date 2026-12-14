@@ -101,6 +101,27 @@ Anclas absolutas del aparato, todas con fuente y medidas en
 | Techo del limiter (12:1/20:1) | **−0,3 VU** = +3,7 dBu (medido −0,27 / −0,78) — como las curvas Urei 1972/1989 |
 | Techo de la etapa de salida | ~0 dBFS (= +22 dBm), con rodilla dura para no ensuciar el THD |
 
+### El cero del medidor está en **RMS**, no en picos
+
+Un VU es un instrumento de valor medio/RMS: en el aparato **0 VU = +4 dBm =
+1,23 V RMS** en la salida (por eso el procedimiento de calibración de Urei se
+hace con voltímetro de CA, no con osciloscopio). La senoidal que lee 0 VU tiene
+su **pico 3,01 dB más alto**. Y los generadores de tono de las DAW dan el
+**pico**, no el RMS. Consecuencia práctica (medida en `dsp_test` 21e):
+
+| tono de prueba (1 kHz, IN=OUT=12 h, sin ratio, modo `+4`) | RMS real | aguja |
+|---|---|---|
+| −18 dBFS **de pico** (lo que da REAPER al pedir −18) | −21,0 dBFS | **−3,1 VU** ✓ correcto |
+| −15 dBFS **de pico** | −18,0 dBFS | **0,0 VU** ✓ |
+| −12 dBFS de pico | −15,0 dBFS | +3,0 VU |
+
+Es decir: **para alinear el 0 VU en la DAW hay que dar un pico de −15 dBFS** (o
+poner el meter de la pista en modo RMS y buscar −18 dBFS; o leer `P_VU` = +4,0
+dBu). Si el plugin leyera 0 con un pico de −18 dBFS, su 0 VU equivaldría a
++1 dBu y se caerían las anclas del párrafo de arriba (el tope de +22 dBm en
+0 dBFS y el techo del limiter en 0 VU). El −0,1 dB extra en niveles bajos es la
+zona muerta del rectificador, no un error.
+
 A igualdad de dial, con esta calibración el plugin **comprime ~5 dB menos** que
 en la versión de ayer (el umbral absoluto subió 6 dB para que el techo del
 limiter caiga en 0 VU, como en el gráfico de Urei) y los mandos llegan bastante

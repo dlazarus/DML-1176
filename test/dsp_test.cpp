@@ -675,6 +675,31 @@ int main() {
     all = all && !r.nan;
   }
 
+  // 21e) CONVENCION DEL CERO (regresion del "missing 3 dB", 15-dic). Un VU es
+  //      un instrumento de RMS: 0 VU = +4 dBu = 1,23 V RMS [MANUAL (7)], y el
+  //      PICO de esa senoidal esta 3,01 dB mas alto. Un generador de tono de
+  //      DAW da la AMPLITUD (pico), no el RMS: un tono a -18 dBFS de PICO tiene
+  //      RMS -21 dBFS y DEBE leer ~-3 VU. Si alguien lo "arregla" para que lea
+  //      0, el 0 VU del plugin dejaria de ser +4 dBu y se caen las anclas que
+  //      dependen de ello (+22 dBm = 0 dBFS, techo del limiter en 0 VU, modos
+  //      +8/+4). Medido con sonda 15-dic: pico -18 -> -3,12 VU; pico -15 (RMS
+  //      -18,04) -> -0,04 VU. El -0,1 extra de los niveles bajos es la zona
+  //      muerta del rectificador (check 21d), no un error.
+  {
+    dml::Dsp d; d.init(FS);
+    setDefaults(p); p[P_RATIO4] = 0; p[P_METER] = 2;      // lazo OFF, modo +4
+    SigGen sg; sg.amp = 0.12589; sg.freq = 1000.0;        // PICO -18 dBFS
+    Res r = run(d, p, sg, 3.0);
+    printf("    (pico -18 dBFS = RMS %.2f dBFS -> aguja %.2f VU)\n", r.rmsEnd, r.vuEnd);
+    CHECK(r.vuEnd > -3.7 && r.vuEnd < -2.4, "cero del VU: un PICO -18 dBFS lee -3 VU (el VU lee RMS)");
+    dml::Dsp d2; d2.init(FS);
+    SigGen sg2; sg2.amp = 0.17783; sg2.freq = 1000.0;     // PICO -15 = RMS -18 dBFS
+    Res r2 = run(d2, p, sg2, 3.0);
+    printf("    (pico -15 dBFS = RMS %.2f dBFS -> aguja %.2f VU)\n", r2.rmsEnd, r2.vuEnd);
+    CHECK(r2.vuEnd > -0.6 && r2.vuEnd < 0.6, "cero del VU: RMS -18 dBFS (pico -15) lee 0,0 VU");
+    all = all && !r.nan && !r2.nan;
+  }
+
   // 21d) ZONA MUERTA del rectificador (replicada 15-dic a pedido del usuario):
   //      por debajo del umbral el oxido de cobre conduce poco [WIKI-VU], asi
   //      que el medidor lee BAJO en niveles bajos. Default DML_VUTH/VUTHK a

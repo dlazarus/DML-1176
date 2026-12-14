@@ -1,6 +1,6 @@
 // test/probe_clicks.cpp — paso 14: clics con cambios de params EN CALIENTE.
-// La bateria dsp_test ya cubre bypass; aqui se barre INPUT/OUTPUT/ATTACK/
-// RELEASE/RATIO/all-in/bypass durante audio caliente y se mide el PEOR salto
+// (El antiguo toggle de bypass salio con P_BYPASS, 14-dic.) Aqui se barre
+// INPUT/OUTPUT/ATTACK/RELEASE/RATIO/all-in durante audio caliente y se mide el PEOR salto
 // entre muestras adyacentes. Un salto muy por encima del slew natural de la
 // senal = clic audible. La inercia de la CV (DML_CVMS, paso 14) es la que
 // limita los saltos del lazo cuando cambian umbral/ratio/OFF.
@@ -81,7 +81,6 @@ int main() {
     if (t > 0.6) p[P_RATIO4] = 0; });
   run("RE 1->7 y vuelta", A, F, S, [](double *p, double t) {
     if (t > 0.6) p[P_RELEASE] = 1; if (t > 0.9) p[P_RELEASE] = 7; });
-  run("BYPASS toggle x4", A, F, S, [](double *p, double t) { p[P_BYPASS] = ((int)(t * 8) % 2) ? 1 : 0; });
   // caso duro: senal muy caliente con graves (trafo saturando + lazo)
   run("INPUT+grave caliente", 0.7, 80.0, S, [](double *p, double t) { if (t > 0.6) p[P_INPUT] = 10; });
   run("ratio+INPUT juntos", 0.6, 120.0, S, [](double *p, double t) {

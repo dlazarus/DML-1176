@@ -233,7 +233,6 @@ static bool PR_getInfo(const clap_plugin_t *, uint32_t index, clap_param_info_t 
   info->flags = d.read ? CLAP_PARAM_IS_READONLY
                        : CLAP_PARAM_IS_AUTOMATABLE;
   if (d.stepped) info->flags |= CLAP_PARAM_IS_STEPPED;
-  if (index == P_BYPASS) info->flags |= CLAP_PARAM_IS_BYPASS;
   snprintf(info->name, sizeof info->name, "%s", d.name);
   info->min_value = d.min;
   info->max_value = d.max;
@@ -261,7 +260,6 @@ static bool PR_valueToText(const clap_plugin_t *, clap_id id, double v, char *bu
       snprintf(buf, cap, "%s", v > 0.5 ? "in" : "out"); break;
     case P_METER: snprintf(buf, cap, "%s",
                            (const char *const[]){"GR", "+8", "+4", "OFF"}[(int)(v + 0.5) & 3]); break;
-    case P_BYPASS: snprintf(buf, cap, "%s", v > 0.5 ? "Bypass" : "Active"); break;
     case P_GR: snprintf(buf, cap, "%.1f dB", v); break;
     case P_VU: snprintf(buf, cap, "%.1f dB", v); break;
     default: return false;
@@ -277,7 +275,7 @@ static bool PR_textToValue(const clap_plugin_t *, clap_id id, const char *text, 
     for (int i = 0; i < 4; ++i)
       if (!strcasecmp(text, L[i])) { *out = i; return true; }
   }
-  if (id == P_BYPASS || dml_is_ratio((int)id)) {
+  if (dml_is_ratio((int)id)) {
     if (!strcasecmp(text, "in") || !strcasecmp(text, "on") || !strcmp(text, "1")) { *out = 1; return true; }
     if (!strcasecmp(text, "out") || !strcasecmp(text, "off") || !strcmp(text, "0")) { *out = 0; return true; }
   }

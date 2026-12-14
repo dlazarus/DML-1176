@@ -34,7 +34,9 @@ con Cairo y X11 sin ningún framework.
   ~1.6 % a 1 kHz, ~15 % a 60 Hz en settings agresivos) y el modo
   **all-buttons-in** sube la distorsión ×3, añade lag al ataque y deja la
   aguja del medidor cerca de máximo.
-- **Bypass sin clics** y cambios de parámetros sin clics (inercia del CV).
+- Cambios de parámetros sin clics (inercia del CV). (14-dic: el **bypass es
+  del host** —botón Bypass de REAPER—, no del plugin: el aparato no tiene
+  LED ni conmutador de bypass; el plugin tampoco.)
 - Ventana X11 embebible de 1200×222 (formato 2U fiel) con aguja de balística
   VU clásica.
 
@@ -76,8 +78,7 @@ CHIRIMBOLO_MEASURE=thd ../dml-chirimbolo/build/chirimbolo-cli build/dml1176.clap
 - **RATIO**: cuatro botones basculantes 4 / 8 / 12 / 20, pulsables de forma
   independiente (incluido el mítico *«all buttons in»*).
 - **Medidor** ámbar con aguja: doble escala VU/GR, arco rojo, conmutador
-  **METER** (GR / +8 / +4 / OFF) y LED discreto de **bypass** en el canto
-  izquierdo (extra del plugin; el aparato no lo tiene).
+  **METER** (GR / +8 / +4 / OFF). (Sin LED de bypass: decisión 14-dic.)
 - Ventana horizontal (2U fiel, 5.4:1). Las serigrafías son reproducción de
   las originales: se mantienen como homenaje educativo, con el mismo criterio
   que en dml-1073 (ver "Licencia y marcas").

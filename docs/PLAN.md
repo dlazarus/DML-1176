@@ -83,10 +83,17 @@
 | 2 | Attack | 0..7 | 3.0 | 0=OFF (sin GR, solo color [MANUAL (3)]); 7=20 µs, 1=800 µs [MANUAL Spec]; sube horario; 1–4 casi indistinguibles [MDPI] |
 | 3 | Release | 1..7 | 5.0 | sin OFF; 7=50 ms, 1=1.1 s [MANUAL Spec]; profesionales usan 5–7 [MDPI Tab3] |
 | 4–7 | Ratio4 / Ratio8 / Ratio12 / Ratio20 | bool | 4=true, resto false | independientes (permiten all-buttons = los 4 true); ratio real ~5.1/8.2/11.5/20.5 medidos [MASON]; umbral y rodilla suben con el ratio [MANUAL/ARP] |
-| 8 | MeterMode | 0 GR / 1 +8 / 2 +4 / 3 OFF | 0 | en el plugin OFF = apaga SOLO el medidor (el aparato apaga el aparato; aquí bypass es aparte) [MANUAL (7)] |
-| 9 | Bypass | 0/1 | 0 | extra del plugin (el aparato no tiene); mecanismo en GUI pendiente del OK del usuario |
-| 10 | GR (read) | 0..20 dB | — | lectura del medidor, NO automatable (param-indication) |
-| 11 | VU (read) | dB | — | lectura, no automatable |
+| 8 | MeterMode | 0 GR / 1 +8 / 2 +4 / 3 OFF | 0 | en el plugin OFF = apaga SOLO el medidor (el aparato apaga el aparato) [MANUAL (7)] |
+| 9 | GR (read) | 0..20 dB | — | lectura del medidor, NO automatable (param-indication) |
+| 10 | VU (read) | dB | — | lectura, no automatable |
+
+> **14-dic-2026 — P_BYPASS (antiguo id 9) ELIMINADO**, decisión del usuario:
+> el aparato no lleva LED ni conmutador de bypass, y el bypass en el DAW lo
+> gestiona el host (botón Bypass de REAPER). Fuera el parámetro, el LED de la
+> GUI y la rampa de crossfade del DSP; GR/VU suben a ids 9/10 y el stream de
+> estado pasa a 11 params + 20 doubles (saves antiguos incompatibles — sin
+> usuarios aún, v0.1.0 sin tag). El mockup v47 conserva el LED como histórico: no se
+> re-exporta la placa (el LED era 100% vectorial, no horneado — verificado).
 
 Reglas de mapeo mando→modelo: se fijarán en fase 4/5 desde
 `docs/SCHEMATIC-NOTES.md` (índices del dial no son dB [PLUGIN "Input"]); el

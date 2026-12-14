@@ -15,10 +15,12 @@ enum DmlParams {
   P_RATIO12= 6,   // bool; default false
   P_RATIO20= 7,   // bool; default false
   P_METER  = 8,   // 0 GR / 1 +8 / 2 +4 / 3 OFF; default 0
-  P_BYPASS = 9,   // 0/1; default 0. Extra del plugin (el aparato no tiene).
-  P_GR     = 10,  // lectura 0..20 dB — NO automatable
-  P_VU     = 11,  // lectura dB — NO automatable
-  P_N      = 12
+  // (P_BYPASS existio con id 9: ELIMINADO 14-dic por decision del usuario —
+  //  el aparato no tiene LED y el bypass lo gestiona el host/REAPER. GR/VU
+  //  suben a 9/10; el stream de estado cambia (11 params + 20 doubles).)
+  P_GR     = 9,   // lectura 0..20 dB — NO automatable
+  P_VU     = 10,  // lectura dB — NO automatable
+  P_N      = 11
 };
 
 static inline double dml_clamp(double v, double lo, double hi) {
@@ -48,7 +50,7 @@ static inline double dml_max(int id) {
     case P_METER: return 3.0;
     case P_GR: return 20.0;   // el modelo topa en 40, la escala del cristal acaba en 100 (10 dB)
     case P_VU: return 12.0;
-    default: return 1.0;         // booleans y bypass
+    default: return 1.0;         // booleans
   }
 }
 // Tabla de definiciones para la extension clap.params (orden = indices P_*)
@@ -63,7 +65,6 @@ static const ParamDef PARAM_DEFS[P_N] = {
   /*P_RATIO12*/ {"RATIO 12", 0,   1, 0, 1, 0},
   /*P_RATIO20*/ {"RATIO 20", 0,   1, 0, 1, 0},
   /*P_METER  */ {"METER",    0,   3, 0, 1, 0},
-  /*P_BYPASS */ {"BYPASS",   0,   1, 0, 1, 0},
   /*P_GR     */ {"GR",       0,  20, 0, 0, 1},
   /*P_VU     */ {"VU",     -60,  12, 0, 0, 1},
 };

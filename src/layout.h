@@ -85,13 +85,8 @@ static inline int rock_down(const double* p, int i) {
   return p[id] > 0.5;
 }
 
-// --- LED de bypass (extra del plugin; el aparato real no tiene) -------------
-// Decision 18-dic: LED pequeno en el canto IZQUIERDO, centrado entre los dos
-// tornillos de placa (que el mockup horneo en y 33..48 y 152..167). Sin
-// serigrafia: discreto. ILUMINADO = procesando (p[BYPASS]==0); apagado =
-// bypass. Clic = alterna bypass (mismo gesto que el 206xqp con su LED).
-static const double LED_BYP_X = 16, LED_BYP_Y = 100, LED_BYP_R = 5;
-static const double LED_BYP_HIT = 11;               // radio de click generoso
+// (El LED de bypass existio aqui; ELIMINADO 14-dic por decision del usuario:
+//  el aparato no lleva ningun LED y el bypass lo gestiona el host/REAPER.)
 
 // --- medidor (coords del PANEL; lo de dentro, en coords del CRISTAL) -------
 static const double MFR_X = 743, MFR_Y = 12, MFR_W = 194, MFR_H = 148;

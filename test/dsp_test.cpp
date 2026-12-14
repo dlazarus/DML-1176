@@ -134,28 +134,8 @@ int main() {
     all = all && !r.nan;
   }
 
-  // 2) bypass: salida == entrada con dial INPUT=10 y senal caliente
-  {
-    dml::Dsp d; d.init(FS);
-    setDefaults(p); p[P_INPUT] = 10; p[P_BYPASS] = 1;
-    SigGen sgRamp; sgRamp.amp = 0.0;
-    Res r = run(d, p, sgRamp, 0.4);   // solo la rampa de bypass
-    // senal final y error residual
-    SigGen sg; sg.amp = 0.5;
-    const unsigned N = 256;
-    std::vector<double> iL(N), iR(N), oL(N), oR(N);
-    const double *inp[2] = {iL.data(), iR.data()}; double *outp[2] = {oL.data(), oR.data()};
-    double err = 0;
-    for (int k = 0; k < 4; ++k) {
-      sg.fill(iL.data(), iR.data(), N);
-      d.process(inp, outp, N, 2, p);
-      for (unsigned i = 0; i < N; ++i)
-        err = std::max(err, std::fabs(outp[0][i] - iL[i]));
-    }
-    printf("    (bypass: error residual %.2e)\n", err);
-    CHECK(err < 1e-3, "bypass: salida == entrada (err < 1e-3)");
-    all = all && !r.nan;
-  }
+  // 2) (retirado 14-dic: era "bypass transparente"; P_BYPASS salio del
+  //    plugin — lo gestiona el host. Se conserva el numero para no renumerar)
 
   // 3) GR monotonica con el INPUT (0..10)
   {
@@ -290,31 +270,8 @@ int main() {
     CHECK(gShort < gLong, "transitorio suelta mas rapido que sostenido (lenta activa)");
   }
 
-  // 11) sin clics: toggle bypass en caliente -> saltos maximos acotados
-  {
-    dml::Dsp d; d.init(FS);
-    setDefaults(p); p[P_INPUT] = 8;
-    SigGen sg; sg.amp = 0.5;
-    const unsigned N = 256; unsigned nb = (unsigned)(2.0 * FS / N);
-    std::vector<double> iL(N), iR(N), oL(N), oR(N);
-    const double *inp[2] = {iL.data(), iR.data()}; double *outp[2] = {oL.data(), oR.data()};
-    double maxJump = 0, prev = 0; bool nan = false;
-    for (unsigned b = 0; b < nb; ++b) {
-      double t = (b + 1) * (double)N / FS;
-      p[P_BYPASS] = ((int)(t * 10) % 2) ? 1 : 0;   // toggle cada 100 ms
-      sg.fill(iL.data(), iR.data(), N);
-      d.process(inp, outp, N, 2, p);
-      for (unsigned i = 0; i < N; ++i) {
-        maxJump = std::max(maxJump, std::fabs(outp[0][i] - prev));
-        prev = outp[0][i];
-        if (std::isnan(outp[0][i])) nan = true;
-      }
-    }
-    printf("    (toggle bypass: max salto %.4f; natural 1k@0.5=%.4f)\n",
-           maxJump, 2 * M_PI * 1000 * 0.5 / FS);
-    CHECK(!nan && maxJump < 0.25, "toggle bypass sin clics (salto < 0.25)");
-    all = all && !nan;
-  }
+  // 11) (retirado 14-dic: era "toggle bypass sin clics"; con P_BYPASS fuera
+  //     del plugin, los toggles en caliente se cubren en probe_clicks)
 
   // 12) save/load: estado continuo (salidas identicas al continuar)
   {

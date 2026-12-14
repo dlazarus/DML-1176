@@ -1,6 +1,6 @@
 // Mini-host CLAP de pruebas para DML-1176 (API clap 1.2.x): carga el .clap
-// via dlopen y ejecuta la bateria del plan (paso 12): params, transparencia
-// en bypass, GR monotonica con el nivel, estado save/load (params + nucleo)
+// via dlopen y ejecuta la bateria del plan (paso 12): params, GR monotonica
+// con el nivel, estado save/load (params + nucleo)
 // y render de la GUI a PNG (gui_default.png / gui_preview.png).
 // La ultima linea es "RESULTADO: TODO OK" o "RESULTADO: FALLOS".
 #include <dlfcn.h>
@@ -200,7 +200,8 @@ int main(int argc, char **argv) {
         "1 puerto stereo principal (in/out)");
 
   // --- params ---------------------------------------------------------------
-  CHECK(params->count(pl) == P_N, "params: 12 (dials + roquers + lecturas)");
+  CHECK(params->count(pl) == P_N && P_N == 11,
+        "params: 11 (dials + roquers + lecturas; SIN bypass: lo gestiona el host)");
   clap_param_info_t info;
   CHECK(params->get_info(pl, P_INPUT, &info) && info.min_value == 0 &&
         info.max_value == 10 && info.default_value == 5.0,
@@ -212,8 +213,6 @@ int main(int argc, char **argv) {
         "RATIO 20: stepped default fuera");
   CHECK(params->get_info(pl, P_GR, &info) &&
         (info.flags & CLAP_PARAM_IS_READONLY), "GR: READONLY (lectura)");
-  CHECK(params->get_info(pl, P_BYPASS, &info) &&
-        (info.flags & CLAP_PARAM_IS_BYPASS), "BYPASS: flag CLAP_PARAM_IS_BYPASS");
   double dv;
   CHECK(params->get_value(pl, P_METER, &dv) && dv == 0, "default METER=GR");
 
@@ -252,16 +251,8 @@ int main(int argc, char **argv) {
     CHECK(prev > 2.0, "senal caliente (-8 dBFS): GR > 2 dB");
   CHECK(lastOutAmp < 0.4, "senal caliente comprimida (salida < 0.4)");
 
-  // --- bypass transparente ----------------------------------------------------
-  setParam(pl, P_BYPASS, 1);
-  R.run(&EMPTYQ, b, 0.5, 0.5);
-  double ampB = goertzel(b.oL.data(), N, 1000, FS);
-  double ampI = goertzel(b.iL.data(), N, 1000, FS);   // mismo bloque: cancela
-  // el sesgo de la ventana Goertzel (fase no entera)
-  printf("    (bypass: out/in = %.6f)\n", ampB / ampI);
-  CHECK(std::fabs(20 * std::log10(ampB / ampI)) < 0.05, "BYPASS: salida == entrada (±0.05 dB)");
-  setParam(pl, P_BYPASS, 0);
-  R.run(&EMPTYQ, b, 0.5, 0.5);
+  // (el antiguo check "bypass transparente" salio con P_BYPASS, 14-dic:
+  //  el bypass es cosa del host — boton Bypass de REAPER — no del plugin)
 
   // --- estado save/load (params + nucleo DSP) ----------------------------------
   setParam(pl, P_INPUT, 7); setParam(pl, P_RATIO4, 0); setParam(pl, P_RATIO20, 1);

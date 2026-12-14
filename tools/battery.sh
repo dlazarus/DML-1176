@@ -15,7 +15,7 @@
 #   BLIND=1      baraja y nombra los archivos bat01..batNN: escuchas y puntúas
 #                SIN saber qué es cada uno; la clave queda en INDEX.txt
 #                (no abrirlo hasta terminar).
-#   DRY=0        quita el control "dry" (bypass) que viene incluido por defecto.
+#   DRY=0        quita la receta "dry(seco)" (copia sin procesar) de la tanda.
 #   COMBOS="..." lista propia, una receta por línea separada por ';', campos
 #                "nombre|IN|AT|RE|R4R8R12R20|OUT" (OUT = OUTPUT/make-up).
 #
@@ -39,13 +39,13 @@ if [ -n "$IN" ]; then
   ffmpeg -v error -y -i "$IN" -f f32le -acodec pcm_f32le -ac 2 -ar "$SR" "$RAW"
 fi
 
-# Recetas por defecto: nombre|IN|AT|RE|R4R8R12R20|OUT  (añade BYP a la máscara
-# para bypass; dials 0..10 IN/OUT; AT 0..7, RE 1..7; dígitos = basculantes).
+# Recetas por defecto: nombre|IN|AT|RE|R4R8R12R20|OUT  (añade DRY a la máscara
+# para seco = copia sin procesar; dials 0..10 IN/OUT; AT 0..7, RE 1..7).
 # El OUT de cada receta está compensado (+2 dB/dial sobre 5) para que el RMS
 # medido en la pista sintética quede ≈ -18 dBFS, al nivel del dry: sin eso la
 # escucha a ciegas elegiría el más fuerte, no el que suena mejor. Con TU pista
 # puede desequilibrar algo; el INDEX.txt trae el RMS de cada bat para verificar.
-DEFAULT_COMBOS="dry(bypass)|5|3|5|1000BYP|5"
+DEFAULT_COMBOS="dry(seco)|5|3|5|1000DRY|5"
 DEFAULT_COMBOS+=";clasico A3R5 r4|7|3|5|1000|9"          # MDPI §3.1
 DEFAULT_COMBOS+=";suave A5R6 r4|5|5|6|1000|10"           # roza el umbral
 DEFAULT_COMBOS+=";A1R7 r4|7|1|7|1000|8"                  # MDPI §3.1
@@ -57,7 +57,7 @@ DEFAULT_COMBOS+=";DrPepper r4|9|4|5|1000|9"              # IN alto, A~10h R~2h
 DEFAULT_COMBOS+=";graves A7R7 r4|6|7|7|1000|10"
 DEFAULT_COMBOS+=";pumping A1R1 r4|8|1|1|1000|10"
 if [ "${DRY:-1}" = "0" ]; then
-  DEFAULT_COMBOS="${DEFAULT_COMBOS#dry\(bypass\)|5|3|5|1000BYP|5;}"
+  DEFAULT_COMBOS="${DEFAULT_COMBOS#dry\(seco\)|5|3|5|1000DRY|5;}"
 fi
 COMBOS="${COMBOS:-$DEFAULT_COMBOS}"
 
@@ -81,12 +81,12 @@ while IFS='|' read -r name pin pat pre pratio pout; do
   [ "${pratio:1:1}" = "1" ] && r8=1
   [ "${pratio:2:1}" = "1" ] && r12=1
   [ "${pratio:3:1}" = "1" ] && r20=1
-  byp=0; case "$pratio" in *BYP*) byp=1;; esac
+  dryv=0; case "$pratio" in *DRY*) dryv=1;; esac
   if [ "${BLIND:-0}" = "1" ]; then f="bat$(printf %02d $i)"; else f="b$(printf %02d $i)_${name// /_}"; fi
   met=$(env DML_WAV_OUT="$OUT/$f.wav" DML_WAV_SR="$SR" ${RAW:+DML_WAV_RAW="$RAW"} \
         BAT_IN="$pin" BAT_AT="$pat" BAT_RE="$pre" \
         BAT_R4="$r4" BAT_R8="$r8" BAT_R12="$r12" BAT_R20="$r20" \
-        BAT_OUT="$pout" BAT_BYP="$byp" ./build/probe_wav)
+        BAT_OUT="$pout" BAT_DRY="$dryv" ./build/probe_wav)
   ratiostr="$((r4*4+r8*8+r12*12+r20*20))"
   [ $((r4+r8+r12+r20)) -eq 4 ] && ratiostr="all-in"
   [ $((r4+r8+r12+r20)) -eq 0 ] && ratiostr="ninguno"

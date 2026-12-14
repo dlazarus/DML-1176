@@ -50,6 +50,3 @@
 // degradado de la cara: elipse 50%/30%: hi 0% -> mid 55% -> lo 100%
 // (si la GUI pinta la cara vectorial en vez de la placa: mismos stops)
 // LED de proceso
-#define C_LED_ON     0xff2417
-#define C_LED_OFF    0x26272b
-#define C_LED_RIM    0x0a0b0d   // aro del LED de bypass (sin serigrafia)

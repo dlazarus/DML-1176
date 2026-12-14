@@ -2,7 +2,7 @@
 // DML-1176 — GUI hibrida (metodo en docs/GUI-METHOD.md):
 //   * placa de fondo = PNG exportada del mockup CONGELADO v47
 //     (src/assets/plate.png 2x, incrustada via build/plate_png.h por CMake);
-//   * lo dinamico (punteros, roquers, aguja del VU, LED bypass, tooltips)
+//   * lo dinamico (punteros, roquers, aguja del VU, tooltips)
 //     se pinta en vector con los colores de src/theme.h y la geometria de
 //     src/layout.h.
 // Editor X11 con doble buffer y coalescedo de motions (mismo patron que
@@ -166,33 +166,6 @@ void drawRock(cairo_t *cr, const RockUI &rk, bool down, bool glow) {
   }
 }
 
-// ---- LED de bypass (extra del plugin; sin serigrafia, canto izquierdo) ----
-void drawLed(cairo_t *cr, double x, double y, double r, bool on) {
-  // aro/bezel para que se lea con la placa negra
-  setCol(cr, colOf(C_LED_RIM));
-  cairo_arc(cr, x, y, r + 1.6, 0, 2 * M_PI); cairo_fill(cr);
-  if (on) {
-    cairo_pattern_t *g = cairo_pattern_create_radial(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r * 2.4);
-    cairo_pattern_add_color_stop_rgba(g, 0.0, 1, 0.35, 0.28, 0.55);
-    cairo_pattern_add_color_stop_rgba(g, 1.0, 1, 0.15, 0.10, 0.0);
-    cairo_set_source(cr, g);
-    cairo_arc(cr, x, y, r * 2.4, 0, 2 * M_PI); cairo_fill(cr);
-    cairo_pattern_destroy(g);
-  }
-  cairo_pattern_t *g = cairo_pattern_create_radial(x - r * 0.32, y - r * 0.36, r * 0.1, x, y, r);
-  if (on) {
-    cairo_pattern_add_color_stop_rgb(g, 0.00, 1.00, 0.70, 0.64);
-    cairo_pattern_add_color_stop_rgb(g, 0.45, 1.00, 0.14, 0.09);
-    cairo_pattern_add_color_stop_rgb(g, 1.00, 0.61, 0.06, 0.02);
-  } else {
-    cairo_pattern_add_color_stop_rgb(g, 0.00, 0.40, 0.41, 0.44);
-    cairo_pattern_add_color_stop_rgb(g, 0.55, 0.26, 0.27, 0.29);
-    cairo_pattern_add_color_stop_rgb(g, 1.00, 0.149, 0.153, 0.169); // #26272b
-  }
-  cairo_set_source(cr, g);
-  cairo_arc(cr, x, y, r, 0, 2 * M_PI); cairo_fill(cr);
-  cairo_pattern_destroy(g);
-}
 
 // ---- aguja del medidor (pivote OCULTO en la banda negra; la placa ya trae
 // la mascara, pintamos la aguja encima: la base cae sobre el negro) ----
@@ -258,9 +231,6 @@ const char *widgetTip(char buf[48], const double *v, int kind, int idx) {
     else
       snprintf(buf, 48, "RATIO %d: %s", RATIO_LBL[idx],
                v[ROCKS[idx].param] > 0.5 ? "pulsado" : "fuera");
-  } else {
-    snprintf(buf, 48, "%s", v[P_BYPASS] > 0.5 ? "BYPASS (clic: procesar)"
-                                              : "PROCESANDO (clic: bypass)");
   }
   return buf;
 }
@@ -289,9 +259,6 @@ void paint_ui(cairo_t *cr, const double v[P_N], double vuDb, double grDb,
     bool down = rock_down(v, i);
     drawRock(cr, ROCKS[i], down, down);
   }
-
-  // LED bypass: iluminado = procesando
-  drawLed(cr, LED_BYP_X, LED_BYP_Y, LED_BYP_R, v[P_BYPASS] < 0.5);
 
   // punteros de las cuatro perillas
   for (int i = 0; i < 4; ++i)
@@ -347,7 +314,7 @@ struct Editor::Impl {
   double val(int i) { return sink->value(i); }
   void setVal(int i, double v) {
     double lo = dml_min(i), hi = dml_max(i);
-    if (dml_is_ratio(i) || i == P_BYPASS) v = v > 0.5 ? 1 : 0;
+    if (dml_is_ratio(i)) v = v > 0.5 ? 1 : 0;
     else { if (v < lo) v = lo; if (v > hi) v = hi; }
     sink->setValueFromGui(i, v);
   }
@@ -366,10 +333,6 @@ struct Editor::Impl {
       if (x >= ROCKS[i].x - 3 && x <= ROCKS[i].x + ROCKS[i].w + 3 &&
           y >= ROCKS[i].y - 3 && y <= ROCKS[i].y + ROCKS[i].h + 5) return i;
     return -1;
-  }
-  bool hitLed(double x, double y) {
-    double dx = x - LED_BYP_X, dy = y - LED_BYP_Y;
-    return dx * dx + dy * dy <= LED_BYP_HIT * LED_BYP_HIT;
   }
 
   unsigned long nowMs() {
@@ -392,7 +355,6 @@ struct Editor::Impl {
       else {
         int r = hitRock(mouseX, mouseY);
         if (r >= 0) widgetTip(tip, v, 1, r), tx = mouseX, ty = mouseY;
-        else if (hitLed(mouseX, mouseY)) widgetTip(tip, v, 2, 0), tx = mouseX, ty = mouseY;
       }
     }
 
@@ -470,7 +432,6 @@ struct Editor::Impl {
         paint();
         return;
       }
-      if (hitLed(x, y)) { setVal(P_BYPASS, val(P_BYPASS) > 0.5 ? 0 : 1); paint(); return; }
     } else {
       dragKnob = -1;
     }

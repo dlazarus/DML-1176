@@ -52,7 +52,6 @@
 //    del medidor (sube con ~25 ms, vuelve con ~150 ms; hipotesis, ver
 //    [RESEARCH §5]). grDb() sigue devolviendo la CV cruda (probes); la GUI y
 //    P_GR usan grMeterDb().
-//  * Bypass sin clics: rampa 5 ms igual que DML-206xqp.
 // Todos los numeros calibrables tienen hook DML_* (getenv en init) para
 // calibrar sin recompilar (patron 206xqp).
 // ---------------------------------------------------------------------------
@@ -163,7 +162,6 @@ public:
     fEst_ = atfF0_; lastSignPos_ = false; crossTauSet_ = false;
     timeSinceCross_ = 0.0;
     aboveMs_ = 0.0; dDrive_ = 0.0;
-    bypassMix_ = 1.0;   // arranca procesando (rampa 5 ms si hay bypass)
     ginSm_ = 0.0; goutSm_ = 0.0;
     vuSm_ = 0.0; vuPos_ = 0.0; vuVel_ = 0.0; grMeter_ = 0.0; gmax_ = 0.0;
     hpY1L_ = hpX1L_ = hpY1R_ = hpX1R_ = 0.0;
@@ -194,7 +192,6 @@ public:
     // ganancia de entrada: dial 5 = "24" = unity [MANUAL Step 5]
     const double ginTgt = (p[P_INPUT] - 5.0) * inDbPerDial_;
     const double goutTgt = (p[P_OUTPUT] - 5.0) * outDbPerDial_;
-    const bool bypass = p[P_BYPASS] > 0.5;
 
     // --- tiempos por muestra (dependen solo del dial y de fs) --------------
     int atDial = (int)(p[P_ATTACK] + 0.5); if (atDial < 1) atDial = 1;
@@ -216,9 +213,6 @@ public:
     // ratio" [ARP]); W = 3 + 8/eff => 4.6 dB en 4:1, 4.0 en 20:1
     const double W = kneeW_ + 8.0 / (eff > 1.0 ? eff : 1.0);
 
-    // bypass 5 ms (rampa log-equivalente, patron 206xqp)
-    const double mixTgt = bypass ? 0.0 : 1.0;
-    const double mixK = 1.0 - std::exp(-1.0 / (0.005 * fs_));
     // suavizado de ganancias (muevos de dial sin clics)
     const double gK = 1.0 - std::exp(-1.0 / (0.010 * fs_));
 
@@ -228,7 +222,6 @@ public:
     for (unsigned i = 0; i < n; ++i) {
       double l = in[0][i], r = (nch > 1) ? in[1][i] : l;
 
-      bypassMix_ += mixK * (mixTgt - bypassMix_);
       ginSm_  += gK * (ginTgt  - ginSm_);
       goutSm_ += gK * (goutTgt - goutSm_);
 
@@ -360,8 +353,7 @@ public:
       // + saturacion suave: OUTPUT subido aumenta la distorsion [PLUGIN Note]
       double yl = softSat(xl * db2lin(-gL_) * gOut, sDrive, outSatXs_);
       double yr = softSat(xr * db2lin(-gR_) * gOut, sDrive, outSatXs_);
-      double ol = yl * bypassMix_ + l * (1.0 - bypassMix_);
-      double orr = yr * bypassMix_ + r * (1.0 - bypassMix_);
+      const double ol = yl, orr = yr;   // sin bypass en el plugin (lo gestiona el host)
       out[0][i] = ol; out[1][i] = orr;
 
       // --- medidores (balistica del aparato, paso 13) ------------------------
@@ -393,15 +385,15 @@ public:
   // (el reloj de cruces por cero entra en el stream: desde el paso 13 mueve
   // fEst_ con tau de 50 ms por cruce, y sin el la continuidad post-load se
   // pierde en ~50 ms — dsp_test check 12 lo pillo con 6.75e-06 de diff)
-  struct State { double dL, dR, gL, gR, fEst, aboveMs, bypassMix, ginSm, goutSm,
+  struct State { double dL, dR, gL, gR, fEst, aboveMs, ginSm, goutSm,
                        vuSm, vuPos, vuVel, grMeter, hpY1L, hpX1L, hpY1R, hpX1R,
                        crossT, lastPos, crossSet, dDrive; };
-  State save() const { return {dL_, dR_, gL_, gR_, fEst_, aboveMs_, bypassMix_, ginSm_, goutSm_,
+  State save() const { return {dL_, dR_, gL_, gR_, fEst_, aboveMs_, ginSm_, goutSm_,
                                vuSm_, vuPos_, vuVel_, grMeter_, hpY1L_, hpX1L_, hpY1R_, hpX1R_,
                                timeSinceCross_, lastSignPos_ ? 1.0 : 0.0, crossTauSet_ ? 1.0 : 0.0,
                                dDrive_}; }
   void load(const State &s) { dL_=s.dL; dR_=s.dR; gL_=s.gL; gR_=s.gR; fEst_=s.fEst;
-    aboveMs_=s.aboveMs; bypassMix_=s.bypassMix; ginSm_=s.ginSm; goutSm_=s.goutSm;
+    aboveMs_=s.aboveMs; ginSm_=s.ginSm; goutSm_=s.goutSm;
     vuSm_=s.vuSm; vuPos_=s.vuPos; vuVel_=s.vuVel; grMeter_=s.grMeter;
     hpY1L_=s.hpY1L; hpX1L_=s.hpX1L; hpY1R_=s.hpY1R; hpX1R_=s.hpX1R;
     timeSinceCross_=s.crossT; lastSignPos_=s.lastPos>0.5; crossTauSet_=s.crossSet>0.5;
@@ -417,7 +409,7 @@ private:
   // sustain para release lenta
   double aboveMs_ = 0.0; double relTauMs_ = 141.0;
   // ramps
-  double bypassMix_ = 1.0; double ginSm_ = 0.0, goutSm_ = 0.0;
+  double ginSm_ = 0.0, goutSm_ = 0.0;
   // medidores (paso 13: balistica de agujas)
   double vuSm_ = 0.0, vuPos_ = 0.0, vuVel_ = 0.0, grMeter_ = 0.0;
   // transformador de entrada: estado del HPF por canal

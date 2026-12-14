@@ -19,7 +19,7 @@
 //   DML_WAV_RAW   fichero f32le estereo interleaved (ffmpeg -f f32le -ac 2);
 //                 si no esta, usa la pista sintetica interna (4 s)
 //   DML_WAV_SR    sample rate del raw (def 44100)
-//   BAT_IN BAT_OUT BAT_AT BAT_RE BAT_R4 BAT_R8 BAT_R12 BAT_R20 BAT_BYP
+//   BAT_IN BAT_OUT BAT_AT BAT_RE BAT_R4 BAT_R8 BAT_R12 BAT_R20 BAT_DRY
 // Escribe DML_WAV_OUT (.wav) e imprime una linea de metricas para INDEX.txt:
 //   "RMS <dBFS> pico <lin> GRmedia <dB>".  Sin DML_WAV_OUT = conducta clasica.
 
@@ -166,15 +166,20 @@ static int battery_main() {
   p[P_RATIO8] = envd("BAT_R8",  p[P_RATIO8]);
   p[P_RATIO12]= envd("BAT_R12", p[P_RATIO12]);
   p[P_RATIO20]= envd("BAT_R20", p[P_RATIO20]);
-  p[P_BYPASS] = envd("BAT_BYP", 0);
+  const int dry = (int)envd("BAT_DRY", 0);  // 1 = referencia seca (copia cruda, sin DSP)
   std::vector<double> oL(L.size()), oR(L.size());
   const unsigned N = 256;
   double grSum = 0; size_t grN = 0;
   for (size_t off = 0; off + N <= oL.size(); off += N) {
     const double *ib[2] = {L.data() + off, R.data() + off};
     double *ob[2] = {oL.data() + off, oR.data() + off};
-    d.process(ib, ob, N, 2, p);
-    grSum += d.grDb(); ++grN;
+    if (dry) {   // sin plugin: la pista tal cual (antes se hacian por bypass)
+      memcpy(ob[0], ib[0], N * sizeof(double));
+      memcpy(ob[1], ib[1], N * sizeof(double));
+    } else {
+      d.process(ib, ob, N, 2, p);
+      grSum += d.grDb(); ++grN;
+    }
   }
   Met m = meter(oL);
   if (!writeWav(getenv("DML_WAV_OUT"), oL, oR, sr)) {
@@ -211,16 +216,20 @@ int main(int argc, char **argv) {
     dml::Dsp d; d.init(FS);
     double p[P_N];
     for (int i = 0; i < P_N; ++i) p[i] = dml_default(i);
-    if (v == 0) p[P_BYPASS] = 1;                 // dry = bypass (referencia)
+    // (v==0 = dry: copia de la entrada sin procesar, ver el bucle de abajo)
     p[P_INPUT] = vars[v].in; p[P_ATTACK] = vars[v].at; p[P_RELEASE] = vars[v].re;
     p[P_RATIO4] = vars[v].r4; p[P_RATIO8] = vars[v].r8;
     p[P_RATIO12] = vars[v].r12; p[P_RATIO20] = vars[v].r20; p[P_OUTPUT] = vars[v].out;
     std::vector<double> oL(L.size()), oR(L.size());
     const unsigned N = 256;
-    for (size_t off = 0; off + N <= oL.size(); off += N) {
-      const double *ib[2] = {L.data() + off, R.data() + off};
-      double *ob[2] = {oL.data() + off, oR.data() + off};
-      d.process(ib, ob, N, 2, p);
+    if (v == 0) {                    // dry = entrada tal cual (referencia seca)
+      oL = L; oR = R;
+    } else {
+      for (size_t off = 0; off + N <= oL.size(); off += N) {
+        const double *ib[2] = {L.data() + off, R.data() + off};
+        double *ob[2] = {oL.data() + off, oR.data() + off};
+        d.process(ib, ob, N, 2, p);
+      }
     }
     Met m = meter(oL);
     std::string path = dir + "/" + vars[v].name;

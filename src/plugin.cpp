@@ -197,8 +197,11 @@ static clap_process_status AP_process(const clap_plugin_t *p, const clap_process
   // le cambia el signo: downscale desde 0 VU [UREI 4.6]. La CV cruda sigue en
   // dsp.grDb() para los probes.
   // P_VU = nivel de SALIDA en dBu: 0 VU en modo +4 = +4 dBu = -18 dBFS RMS a
-  // 1 kHz (DML_VUREF) [docs/VU-BALLISTICS.md]. Con el taper log, dial 0 = -inf
-  // (el param se topa al rango -60..+20 dBu).
+  // 1 kHz (DML_VUREF) [docs/VU-BALLISTICS.md]. El param se topa al rango
+  // -60..+20 dBu. Ojo con los mandos de nivel (15-dic): el INPUT al minimo NO
+  // es -inf sino un SUELO de -48 dB (DML_INFLOOR, atenuador pasivo); el OUTPUT si es
+  // -inf. Ranges medidos: probe_levels (INPUT hasta +27,5 dB de drive, OUTPUT
+  // hasta +18 dB = +22 dBm de salida).
   m->values[P_GR].store(dml_clamp(m->dsp.grMeterDb(), 0.0, dml_max(P_GR)));
   m->values[P_VU].store(dml_clamp(m->dsp.vuDbu(), dml_min(P_VU), dml_max(P_VU)));
   return CLAP_PROCESS_CONTINUE;

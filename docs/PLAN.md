@@ -283,12 +283,75 @@ Pendiente nº1 del handoff (14-dic) resuelto. Investigación con citas duras en
 - **Siguiente paso acordado**: calibración fina de niveles (qué da 0 VU con
   las manoplas del aparato y su relación con los dBu del host), y luego gusto.
 
+## Niveles finos (15-dic) — fase 18 en curso
+
+Segunda ronda del handoff (el usuario: *«la aguja va bien, pero faltaría ajustar
+niveles mejor»*). Sonda nueva **`test/probe_levels.cpp`** (gate de `build.sh`;
+ahora **8× `RESULTADO: TODO OK`**) contra las anclas absolutas del aparato.
+
+### Anclas usadas (todas con fuente)
+
+| Ancla | Valor | Fuente |
+|---|---|---|
+| 0 VU en modo `+4` | +4 dBm ⇒ **−18 dBFS** (decisión usuario) ⇒ 0 dBu = −22 dBFS | [MANUAL (7)] |
+| Unity de mandos | INPUT = OUTPUT = «24» (dial 5) ⇒ ganancia 0 dB | [MANUAL Step 5] |
+| Ganancia interna | 45 dB ±1 | [MANUAL Specifications] |
+| Tope de salida | +22 dBm con ≤0,5 % THD = **+18 dB sobre el 0 VU** = 0 dBFS | [MANUAL Specifications] |
+| Curva de transferencia | ganancia **+26 dB** en la posición del gráfico, rodilla **+2,5 dBu** (−1,5 VU), techo 12:1/20:1 **+3,7 dBu** (−0,3 VU) | **curvas Urei 1972 y 1989** (`docs/ref`, dos ediciones que coinciden) |
+
+Derivación coherente: si en «24» la ganancia global es unity y el pote de
+salida atenuaba ~17,5 dB (para poder subir hasta +22 dBm), el de entrada
+atenuaba 45 − 17,5 = **27,5 dB**; en «∞» no atenúa nada ⇒ el pote de INPUT llega
+a **+27,5 dB de drive**. El gráfico Urei, por su cuenta, está tomado a +26 dB de
+ganancia ⇒ cuadra a ~1 dB.
+
+### Cambios (todos con hook para A/B sin recompilar)
+
+| Cosa | Antes | Ahora | Por qué |
+|---|---|---|---|
+| Drive del INPUT sobre «24» | 2,0 dB/dial (tope +10) | **5,5 dB/dial (tope +27,5)** — `DML_INGAIN` | tope del pote real (derivación above) |
+| Salida del OUTPUT sobre «24» | 2,0 dB/dial (tope +10) | **3,6 dB/dial (tope +18)** — `DML_OUTGAIN` | +22 dBm documentado = +18 dB sobre el 0 VU |
+| **Suelo del INPUT al mínimo** | −∞ (silencio) | **−48 dB** (señal fuerte-atenuada, no cero) — `DML_INFLOOR` | *decisión usuario 15-dic revirtiendo el −∞ del 14-dic*: el aparato entra por un **atenuador pasivo puente-T de 600 Ω** [MANUAL Specs], que se cortocircuita pero no se abre; dato de experiencia del usuario: «al mínimo baja unos 45 a 50 dB» (−48 = punto medio y coherente: 27,5 dB en «24» + ~20 dB del tramo bajo del pote). **SOLO el INPUT**: el OUTPUT conserva −∞ |
+| **Ancla absoluta del lazo** | `DML_THR` −20 dBFS (techo del limiter en **−5,5 VU**) | **−14 dBFS (techo medido −0,3 VU = +3,7 dBu)** | el detector es de **picos** (attack 20–800 µs) y el medidor/las curvas están en **RMS**: 3,01 dB + ~1,5 dB de rodilla. Con −14 la **curva Urei queda reproducida a ~1 dB** (tabla abajo). El hook `DML_THR=-20` devuelve el punto de trabajo de la batería aprobada del 14-dic |
+| Techo de la etapa de salida | `softSat` xs=6, n=2 ⇒ techo **+35 dBFS** (se comía el headroom del host) | **xs=1,05, rodilla dura n=8** (`DML_OUTSAT`/`DML_OUTSATN`) ⇒ techo ~**0 dBFS** | +22 dBm = 0 dBFS con esta convención; la rodilla dura mantiene el ~0,5 % THD del trafo ya calibrado |
+
+### Verdad de campo (`./build/probe_levels`)
+
+```
+GANANCIA sin compresion (pico/pico, 1 kHz):        IN=5/OUT=5  -0,02 dB  (unity 24/24)
+  IN 0 / 0,5 -> -48,02   IN 1 -> -41,96   IN 2 -> -23,89        (suelo del INPUT)
+  IN 5 -> -0,02  IN 6 -> +5,48  IN 8 -> +16,48  IN 10 -> +27,48 (drive 5,5 dB/dial)
+  OUT 10 (con IN 5) -> +17,98 dB                              (= +22 dBm de tope)
+RODILLA/TECHO en VU (IN=OUT=5, entrada -6 dBFS RMS):
+  r12 techo -0,27 VU | r20 techo -0,78 VU   (grafico Urei: -0,3 VU)
+  r20 doblante (GR 3 dB) en -3,14 VU        (grafico: doblante -1,5 VU; la nuestra
+                                             es rodilla PROGRESIVA -> mas blanda)
+CURVA Urei reproducida (drive +26 dB, IN dial 9,73, OUT 5), salida en dBu RMS:
+  in  -35    -30    -25    -20    -15    -10
+  r20 -9,02  -4,02  +0,11  +1,35  +2,36  +3,23   (grafico: -10 .. +3,7 en el techo)
+  r12 -9,02  -4,02  -0,46  +1,23  +2,59  +3,73
+  r4  -9,02  -4,05  -1,04  +1,37  +3,38  +5,11
+TECHO DE SALIDA (IN=OUT=10, tono muy caliente): pico +0,43 dBFS (asintota 1,05) OK
+```
+
+### Consecuencia práctica (avisar al usuario al abrir REAPER)
+
+A igualdad de dial el plugin **comprime ~5 dB menos** que antes (el umbral
+absoluto subió 6 dB), pero los mandos llegan mucho más lejos: a partir de las
+12 h cada división de INPUT son 5,5 dB en vez de 2. Para recuperar el punto de
+los presets viejos hay que subir INPUT ~1 división. Comprobado sin regresión:
+`probe_times` vuelve a dar **burst d7 = 43 ms / d1 = 526 ms** (antes 43/529) y
+`dsp_test` **release dial 7 = 50 ms, dial 1 = 1047 ms**, con los checks de tiempos
+**al mismo punto de trabajo** (drive +6 dB = dial 6,09 y tono 0,3→0,6 = +6 dB);
+las tablas de tau por dial no se han tocado ni un byte. Chirimbolo:
+`RESULTADO: OK`.
+
 ## Comandos rápidos
 
 - Maqueta: `file://…/dml-1176/mockup/index.html` (navegador; autoescala; la
   aguja ya lleva la balística de norma y la zona muerta del rectificador).
-- `./build.sh` — compila y pasa la batería (dsp_test + 5 probes + mini‑host);
-  7x `RESULTADO: TODO OK`. `./build.sh install` → `~/.clap/dml1176.clap`.
+- `./build.sh` — compila y pasa la batería (dsp_test + 6 probes + mini‑host);
+  8x `RESULTADO: TODO OK`. `./build.sh install` → `~/.clap/dml1176.clap`.
 - Medidor: `timeout 120 ./build/probe_meter` (balística/calibración/zona
   muerta). Sin recompilar: `DML_VUZ`, `DML_VUF0`, `DML_VUREF`, `DML_VUTH`.
 - `./tools/battery.sh [pista.wav] [outdir]` — batería de escucha a ciegas

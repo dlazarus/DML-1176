@@ -49,7 +49,21 @@
 - **"the label values are somewhat arbitrary; the knobs are not calibrated to
   any particular dB values"** [PLUGIN "Input"]. "Incluso en ∞ pasa señal"
   [PLUGIN].
-- **24 (12 h) ≈ unity gain** para arrancar [MANUAL Step 5].
+- **"24" (12 h) ≈ unity gain** para arrancar [MANUAL Step 5]. Y 0 VU = +4 dBm
+  [MANUAL (7)] ⇒ en el plugin `0 VU = -18 dBFS` (decisión usuario) ⇒
+  0 dBu = −22 dBFS. Con la ganancia interna de 45 dB ±1 [MANUAL Specs] y el tope
+  de +22 dBm (=+18 dB sobre el 0 VU), el pote de entrada atenúa ~27,5 dB en "24"
+  y el de salida ~17,5 dB: el recorrido real del INPUT es **hasta +27,5 dB de
+  drive** y el del OUTPUT **hasta +18 dB** (15-dic, `DML_INGAIN=5,5` y
+  `DML_OUTGAIN=3,6 dB/dial`; contraste independiente: las curvas Urei 1972/1989
+  están tomadas a +26 dB de ganancia). Ver `docs/PLAN.md` "Niveles finos".
+- **Al mínimo NO silencia** (corrección del usuario 15-dic, revierte el −∞ que
+  se asumió el 14-dic a partir del "passive attenuator" del [2-1176 Manual]): la
+  entrada es un **atenuador pasivo puente-T de 600 Ω** [MANUAL Specs] con pote
+  10K audio taper [STUDIOELECTRONICS] — cortocircuitado, no abierto: atenuación
+  **acotada**. Dato de experiencia del usuario: «al mínimo baja unos 45 a 50 dB»
+  ⇒ `DML_INFLOOR = −48 dB` (medido −48,02 en `probe_levels`). El OUTPUT sí
+  conserva −∞ (el usuario pidió cambiar solo el INPUT).
 - Subir INPUT **aumenta la distorsión** [PLUGIN "Input" Note].
 - **Sentido de giro (documentado como contradicción UA)**: la serigrafía
   impresa del frontal (medida en [FOTO]/GEOMETRY.md) pone **0 a las 5 h, 24 a
@@ -181,6 +195,7 @@
 | Respuesta | 20 Hz–20 kHz ±1 dB |
 | Ganancia | 45 dB ±1 |
 | Distorsión | 0.5 % THD 50 Hz–15 kHz **limitando**, en release 1.1 s; +22 dBm de salida con ≤0.5 % THD (el PDF imprime ">0.5%": por contexto es ≤0,5 %) |
+| **Ancla absoluta del lazo (derivada)** | con 0 VU = +4 dBm = −18 dBFS, el tope de +22 dBm cae en **0 dBFS** y el techo del limiter del gráfico Urei (+3,7 dBu) en **−0,3 VU** ⇒ en el plugin, `DML_THR = −14 dBFS` (detector en picos, medidor en RMS: 3,01 dB + ~1,5 dB de rodilla) |
 | SNR | >81 dB (30 Hz–18 kHz, señal al umbral de limitación) |
 | Attack | 20–800 µs |
 | Release | 50 ms–1.1 s |

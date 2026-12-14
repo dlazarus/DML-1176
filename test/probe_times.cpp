@@ -62,7 +62,7 @@ static double releaseTauMs(const double p[P_N], bool sustained) {
     double t = (b + 1) * (double)N / FS;
     for (unsigned i = 0; i < N; ++i) {
       double tt = t - (double)(N - i) / FS;
-      double a = (tt < t0off) ? 0.3 : 0.0;
+      double a = (tt < t0off) ? 0.6 : 0.0;  // 15-dic: +6 dB (ver base())
       iL[i] = a * std::sin(ph); ph += 2 * M_PI * 1000.0 / FS;
     }
     d.process(inp, outp, N, 2, p);
@@ -77,7 +77,15 @@ int main() {
   double p[P_N];
   auto base = [&](int dial) {
     for (int i = 0; i < P_N; ++i) p[i] = dml_default(i);
-    p[P_INPUT] = 8; p[P_RELEASE] = 7; p[P_ATTACK] = dial;
+    // PUNTO DE OPERACION FIJO (15-dic, calibracion de niveles). Antes: dial 8
+    // con 2,0 dB/dial = +6 dB de DRIVE y umbral -20, lo que dava GR0 ~23,2 dB y
+    // burst d1 = 529 ms / d7 = 43 ms (los numeros con los que se calibro la
+    // tabla de tau). Hoy el drive es 5,5 dB/dial y la ANCLA ABSOLUTA del lazo
+    // subio 6 dB (DML_THR -20 -> -14, curva Urei). El mismo punto de trabajo es
+    // entonces DRIVE IGUAL (dial 5 + 6/5,5 = 6,09) + TONO 6 dB MAS ALTO (0,3 ->
+    // 0,6), que es lo que reproduce GR0 ~23 dB y burst ~528/43 ms (medido con
+    // sonda de barrido 15-dic). Las tablas de tau por dial NO se tocan.
+    p[P_INPUT] = 6.09; p[P_RELEASE] = 7; p[P_ATTACK] = dial;
   };
   int fails = 0;
 
@@ -94,7 +102,7 @@ int main() {
     base(dial);
     printf("  %d   ", dial);
     for (int fi = 0; fi < 4; ++fi) {
-      double t = grRiseMs(p, 0.3, freqs[fi], 0.05);
+      double t = grRiseMs(p, 0.6, freqs[fi], 0.05);  // 15-dic: +6 dB (ver base())
       if (dial == 7) t7[fi] = t;
       if (dial == 1) t1[fi] = t;
       if (dial == 3) t3[fi] = t;
@@ -104,8 +112,8 @@ int main() {
   }
   // invariante: dial mayor (mas rapido) => t90 menor
   for (int dial = 6; dial >= 1; --dial) {
-    base(dial); double a = grRiseMs(p, 0.3, 1000.0, 0.05);
-    base(dial + 1); double b = grRiseMs(p, 0.3, 1000.0, 0.05);
+    base(dial); double a = grRiseMs(p, 0.6, 1000.0, 0.05);  // 15-dic: +6 dB
+    base(dial + 1); double b = grRiseMs(p, 0.6, 1000.0, 0.05);  // 15-dic: +6 dB
     if (b > a) { printf("FALLO: ataque dial %d mas lento que %d (1 kHz)\n", dial + 1, dial); ++fails; }
   }
   // invariante: 50 Hz mas lento que 1 kHz (dep. de frecuencia VIVA [RESEARCH 5]).
@@ -126,7 +134,7 @@ int main() {
     base(3);
     p[P_RATIO4] = p[P_RATIO8] = p[P_RATIO12] = p[P_RATIO20] = 0;
     p[bits[c]] = 1;
-    tr[c] = grRiseMs(p, 0.3, 1000.0, 0.05);
+    tr[c] = grRiseMs(p, 0.6, 1000.0, 0.05);  // 15-dic: +6 dB
     printf("  eff %5.1f: t90=%.1f ms\n", effs[c], tr[c]);
   }
   // el modelo v1 no implementaba la cita; medimos la desviacion actual:

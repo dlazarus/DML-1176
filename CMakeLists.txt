@@ -55,7 +55,7 @@ target_link_libraries(dsp_test PRIVATE m)
 
 # --- probes (paso 14): tablas de respuesta/tiempos/clics/WAVs. Son sondas
 # con invariantes: build.sh los ejecuta y su ultima linea es RESULTADO ---
-foreach(probe probe_response probe_times probe_clicks probe_wav probe_meter)
+foreach(probe probe_response probe_times probe_clicks probe_wav probe_meter probe_levels)
   add_executable(${probe} test/${probe}.cpp)
   target_include_directories(${probe} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
   target_compile_features(${probe} PRIVATE cxx_std_17)

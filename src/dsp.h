@@ -96,13 +96,32 @@ static inline double lin2db(double v) { return 20.0 * std::log10(v > 1e-9 ? v : 
 // Mapeo dial 0..10: 5 = unity (12 h, "24" [MANUAL Step5]); medio SUPERIOR
 // igual que antes (lineal en dB, slope perDialUp por dial: la ganancia
 // maxima calibrada NO cambia); medio INFERIOR ley de potencia
-// lin = (v/5)^K, o sea dB = K*20*log10(v/5): la pendiente desde el SILENCIO
-// (-inf en v=0) se concentra en un recorrido corto (K=3: dial 4=-5.8 dB,
-// dial 2=-19 dB, dial 1=-42 dB).
-static inline double audioTaperDb(double v, double perDialUp, double K) {
-  if (v <= 0.0) return -1000.0;                    // -inf: silencio true
+// lin = (v/5)^K, o sea dB = K*20*log10(v/5): la pendiente se concentra en un
+// recorrido corto (K=3: dial 4=-5,8 dB, dial 2=-19 dB, dial 1=-42 dB).
+//
+// SUELO del INPUT (decision usuario 15-dic, REVIERTE el "-inf" asumido el
+// 14-dic): el aparato al minimo NO silencia. El [2-1176 Manual] dice que la
+// seccion de entrada es "an adjustable PASSIVE ATTENUATOR followed by a
+// transformer"; un atenuador PASIVO (entrada "bridged T-control 600 Ω"
+// [MANUAL Specifications]) no llega a corte abierto: al minimo el cursor queda
+// contra el final de pista del pot (10K AUDIO TAPER [STUDIOELECTRONICS PEC]),
+// cortocircuitado por la resistencia de pista y por las relaciones de los
+// resistores del puente, y el trafo de entrada sigue excitado. La atenuacion
+// queda ACOTADA: floorDb. DATO DE EXPERIENCIA DEL USUARIO (15-dic): al minimo
+// el aparato baja "unos 45 a 50 dB" -> default -48 dB (DML_INFLOOR), que es
+// ademas coherente con el circuito: 27,5 dB de atenuacion en "24" (derivacion
+// de abajo) + ~20 dB mas del tramo bajo del pot 10K audio taper ~= 48 dB. Queda
+// senal del orden del ruido de una toma real, NO cero (el propio plugin UAD
+// documenta que en los extremos "pasa señal"). OUTPUT conserva el -inf: el
+// usuario pidio cambiar SOLO el INPUT, y el pote de salida si deriva a masa.
+// Efecto lateral bueno: sin singularidad en v=0 no hay salto de -inf al mover
+// el dial del todo abajo (ver probe_clicks).
+static inline double audioTaperDb(double v, double perDialUp, double K,
+                                 double floorDb = -1000.0) {
+  if (v <= 0.0) return floorDb;                    // minimo: suelo (o -inf)
   if (v >= 5.0) return (v - 5.0) * perDialUp;
-  return K * 20.0 * std::log10(v / 5.0);
+  double db = K * 20.0 * std::log10(v / 5.0);
+  return db < floorDb ? floorDb : db;              // suelo plano muy abajo
 }
 
 // softplus con ancho de rodilla W: ~0 y pendiente 0 bajo el umbral, ~x muy
@@ -145,11 +164,46 @@ public:
   void init(double fs) {
     fs_ = fs;
     // --- hooks de calibracion (getenv una vez; ver RESEARCH §6 y §5) ------
-    inDbPerDial_  = calEnv("DML_INGAIN",  2.0, 0.0, 6.0);   // dB por dial INPUT
-    outDbPerDial_ = calEnv("DML_OUTGAIN", 2.0, 0.0, 6.0);
+    // Recorrido de los mandos de nivel SOBRE la posicion "24" (dial 5 = unity
+    // [MANUAL Step 5]). DERIVACION (docs/PLAN.md, "Niveles finos"):
+    //  * 0 VU = +4 dBm en modo +4 [MANUAL (7)] = DML_VUREF = -18 dBFS, o sea
+    //    0 dBu = -22 dBFS.
+    //  * El aparato saca +22 dBm con <=0,5% THD [MANUAL Specifications]: 18 dB
+    //    por encima de su 0 VU. Eso es lo que tiene que dar OUTPUT desde "24"
+    //    hasta el tope (dial 10 = "infinito" de la serigrafia): 18/5 = 3,6 dB
+    //    por dial.
+    //  * Ganancia interna 45 dB +/-1 [MANUAL Specifications]. Si en "24" la
+    //    ganancia global es unity y el pote de salida atenua ~17,5 dB, el de
+    //    entrada atenua 45-17,5 = 27,5 dB; en "infinito" no atenua nada, luego
+    //    INPUT llega a +27,5 dB de DRIVE: 27,5/5 = 5,5 dB por dial.
+    //  * CONTRASTE INDEPENDIENTE: las curvas de transferencia del manual Urei
+    //    (docs/ref, eds. 1972 y 1989, ejes absolutos dBu in/out) tienen
+    //    pendiente unitaria con +26 dB de ganancia y techo en +3,7 dBu = -0,3
+    //    VU. 26 ~ 27,5 - 1,5: cuadra con lo de arriba a ~1 dB.
+    inDbPerDial_  = calEnv("DML_INGAIN",  5.5, 0.0, 8.0);   // dB de DRIVE por dial
+    outDbPerDial_ = calEnv("DML_OUTGAIN", 3.6, 0.0, 8.0);   // dB de salida por dial
     inK_          = calEnv("DML_INK",     3.0, 1.0, 12.0);  // exponente del taper
+    inFloor_      = calEnv("DML_INFLOOR", -48.0, -96.0, -6.0); // suelo del INPUT (dB)
     outK_         = calEnv("DML_OUTK",    3.0, 1.0, 12.0);  // logario (mitad baja)
-    thr0_         = calEnv("DML_THR",   -20.0, -60.0, 0.0); // umbral @ratio4 (dBFS)
+    // Umbral del lazo, en el DOMINIO DEL DETECTOR: envolvente (pico) de la
+    // señal DESPUES de la GR y ANTES del pote de OUTPUT (o sea: con OUTPUT en
+    // "24" es la amplitud de la propia salida). IMPORTANTE: el detector es de
+    // PICOS (attack 20..800 us [MANUAL Specs]) mientras el medidor y las curvas
+    // del manual Urei estan en RMS: para una senoidal hay 3,01 dB de por medio.
+    // ANCLA ABSOLTA: las curvas de transferencia Urei (docs/ref, eds. 1972 y
+    // 1989, ejes en dBu) ponen el TECHO de 12:1/20:1 en +3,7 dBu = 0,3 dB bajo
+    // el 0 VU (+4 dBu = -18 dBFS RMS) y el doblante en +2,5 dBu = -1,5 VU.
+    // 0 VU en amplitud = -15,0 dBFS; el lazo real (softplus W~3,4..4,6 dB y k
+    // finita) se asienta ~1,5 dB por debajo de la prediccion algebraica, asi
+    // que thr = -14 dBFS deja el TECHO MEDIDO en ~-0,3 VU y el doblante (GR 3
+    // dB) en ~-2 VU -> curva Urei reproducida a ~1 dB (verificado con
+    // probe_levels, 15-dic). Con el valor anterior (-20 dBFS) el techo caia en
+    // -5,5 VU: 5 dB mas abajo que el aparato.
+    // OJO: DML_THR es el unico sitio que fija el punto ABSOLUTO de trabajo del
+    // lazo; todo lo demas (ratios, tiempos, pendientes) es relativo y no se
+    // toca. Si se vuelve atras (DML_THR=-20) el sonido queda como el de la
+    // bateria aprobada del 14-dic, pero el medidor lee 5 dB mas abajo.
+    thr0_         = calEnv("DML_THR",   -14.0, -60.0, 0.0); // umbral @ratio4 (dBFS)
     thrPerOct_    = calEnv("DML_THROCT",  0.75, 0.0, 12.0); // umbral sube con ratio.
     // OJO (probe_response 18-dic): con 3 dB/oct la GR de r20 quedaba por
     // DEBAJO de r4 al mismo nivel, al reves que la Fig.1 de UREI 1989 (a
@@ -221,7 +275,15 @@ public:
     thdX_         = calEnv("DML_THD",       1.0,  0.0, 8.0);   // escala general THD
     satXs_        = calEnv("DML_SATXS",     3.0,  0.1, 60.0);  // trafo (xs=3 -> ~0.5% THD @-10.5dBFS/1k)
     satFExp_      = calEnv("DML_SATF",      0.5,  0.0, 2.0);   // drive ~ (f0/f)^exp (flujo ∝ 1/f)
-    outSatXs_     = calEnv("DML_OUTSAT",    6.0,  0.2, 60.0);  // satura el final (OUTPUT distorsiona)
+    // Etapa de salida: techo FISICO anclado a la spec. El aparato da +22 dBm
+    // con <=0,5% THD [MANUAL Specifications] y con la convencion del usuario
+    // (0 VU = +4 dBu = -18 dBFS) +22 dBu = 0 dBFS: la salida del plugin NO debe
+    // pasar de ahi. Rodilla DURA (N=8) para llegar casi lineal desde abajo (no
+    // toca el ~0,5% THD del trafo ya calibrado) y recortar suave cerca del
+    // techo. Antes: xs=6 con n=2 => techo en +35 dBFS (no correspondia a
+    // ninguna spec y se comia el headroom del host).
+    outSatXs_     = calEnv("DML_OUTSAT",    1.05, 0.2, 60.0);  // techo ~0 dBFS = +22 dBu
+    outSatN_      = calEnv("DML_OUTSATN",   8.0,  2.0, 24.0);  // pendiente de la rodilla
     hpHz_         = calEnv("DML_HP",       25.0,  0.0, 200.0); // HPF del trafo (20 Hz ±1 dB [MANUAL])
     allinAtkX_    = calEnv("DML_ALLINATK",  2.5,  1.0, 8.0);   // lag de transitorios all-in
     allinThdX_    = calEnv("DML_ALLINTHD",  3.0,  1.0, 20.0);  // "distorsion radical" all-in
@@ -281,11 +343,17 @@ public:
   }
 
   // saturadora suave: ganancia ~1 para |x| << xs; THD ~ (A*d/xs)^2 / 2 para
-  // senoidal (por eso xs=3 y A=0.3 dan ~0.5% [MANUAL Specifications])
-  static inline double softSat(double x, double drive, double xs) {
+  // senoidal (por eso xs=3 y A=0.3 dan ~0.5% [MANUAL Specifications]).
+  // n=2 es la forma de siempre; n>1 hace la RODILLA MAS DURA: el techo es el
+  // mismo (xs/drive) pero se llega a el casi lineal, que es el comportamiento
+  // de una etapa de linea real (0,5% THD hasta +22 dBm [MANUAL Specifications]).
+  static inline double softSat(double x, double drive, double xs, double n = 2.0) {
     if (xs <= 0.0 || drive <= 0.0) return x;
     double q = x * drive / xs;
-    return x / std::sqrt(1.0 + q * q);
+    if (n <= 2.0) return x / std::sqrt(1.0 + q * q);
+    double a = std::fabs(q);
+    if (a < 1e-6) return x;
+    return x / std::pow(1.0 + std::pow(a, n), 1.0 / n);
   }
 
   // procesa un bloque. p = params P_N del plugin (dials).
@@ -317,7 +385,7 @@ public:
     // ganancia por dial: 5 = "24" = 12 h = unity [MANUAL Step 5]; taper log
     // (pot "AUDIO TAPER" [STUDIOELECTRONICS]; atenuador pasivo [2-1176
     // Manual]): dial 0 = SILENCIO (-inf), mitad superior como siempre
-    const double ginTgt  = audioTaperDb(p[P_INPUT],  inDbPerDial_,  inK_);
+    const double ginTgt  = audioTaperDb(p[P_INPUT],  inDbPerDial_,  inK_,  inFloor_);
     const double goutTgt = audioTaperDb(p[P_OUTPUT], outDbPerDial_, outK_);
 
     // --- tiempos por muestra (dependen solo del dial y de fs) --------------
@@ -507,8 +575,8 @@ public:
 
       // --- salida final (make-up tras el detector, como el OUTPUT real) ----
       // + saturacion suave: OUTPUT subido aumenta la distorsion [PLUGIN Note]
-      double yl = softSat(xl * db2lin(-gL_) * gOut, sDrive, outSatXs_);
-      double yr = softSat(xr * db2lin(-gR_) * gOut, sDrive, outSatXs_);
+      double yl = softSat(xl * db2lin(-gL_) * gOut, sDrive, outSatXs_, outSatN_);
+      double yr = softSat(xr * db2lin(-gR_) * gOut, sDrive, outSatXs_, outSatN_);
       const double ol = yl, orr = yr;   // sin bypass en el plugin (lo gestiona el host)
       out[0][i] = ol; out[1][i] = orr;
 
@@ -606,6 +674,7 @@ private:
   // calibrables via env (init)
   double inDbPerDial_ = 2.0, outDbPerDial_ = 2.0;
   double inK_ = 3.0, outK_ = 3.0;   // exponentes del taper log (mitad baja)
+  double inFloor_ = -48.0;          // suelo del INPUT al minimo (DML_INFLOOR)
   double thr0_ = -20.0, thrPerOct_ = 3.0, kneeW_ = 3.0;
   double atfExp_ = 0.5, atfF0_ = 1000.0;
   double relSlowX_ = 4.0, relTransMs_ = 120.0, multirX_ = 0.0;
@@ -618,7 +687,8 @@ private:
   // spec [MANUAL] +-4%: 1101/657/392/232/142/87/51 para 1100/657/393/234/140/
   // 84/50). DML_RELTAB="t1,..,t7" (ms) para recalibrar sin recompilar.
   double relTabMs_[7] = {1040, 658, 428, 272, 183, 128, 88};
-  double thdX_ = 1.0, satXs_ = 3.0, satFExp_ = 0.5, outSatXs_ = 6.0, hpHz_ = 25.0;
+  double thdX_ = 1.0, satXs_ = 3.0, satFExp_ = 0.5, outSatXs_ = 1.05, hpHz_ = 25.0;
+  double outSatN_ = 8.0;   // pend. de la rodilla de la saturacion de salida (DML_OUTSATN)
   double allinAtkX_ = 2.5, allinThdX_ = 3.0, allinThr_ = 0.0, allinMeter_ = 8.0;
   double vuPreMs_ = 0.0, vuF0Hz_ = 2.1, vuZeta_ = 0.82;
   double vuRefDbfs_ = -18.0, vuThDb_ = -40.0, vuThkDb_ = -40.0, vuFormDb_ = 0.0;

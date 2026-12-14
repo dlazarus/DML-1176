@@ -16,7 +16,8 @@ con Cairo y X11 sin ningún framework.
 
 > **Estado: v0.1.0 — primera publicación (preview).** Es 0.1.0 y no 1.0 a
 > propósito: quedan pendientes el ajuste de gusto que irá saliendo con el uso
-> real en mezclas y la calibración fina de niveles del medidor.
+> real en mezclas y rematar la calibración de niveles a oreja (el mapa de mandos
+> y las anclas absolutas ya están clavados a spec —ver «Niveles»—).
 > Cerrado ya: el **vúmetro**, que estaba mal (ver abajo, «Medidor ajustado a
 > norma»); el smoke del flush (lectura de parámetros con el transporte parado)
 > **PASADO en REAPER 7.84** el 14-dic (ver `test/test-reaper-dml1176.rpp`
@@ -85,17 +86,40 @@ rama del medidor**: el lazo de compresión no se ha tocado.
 > 300 ms de inercia, zona muerta y lee los picos del programa 6–10 dB por
 > debajo del pico real. Para medir niveles están `rmsDb()` y las sondas.
 
+## Niveles (15-dic)
+
+Anclas absolutas del aparato, todas con fuente y medidas en
+`./build/probe_levels` (derivación completa en `docs/PLAN.md`, «Niveles finos»):
+
+| Ancla | Valor en el plugin |
+|---|---|
+| 0 VU en modo `+4` | −18 dBFS RMS a 1 kHz (⇒ 0 dBu = −22 dBFS) |
+| Unity de mandos | INPUT = OUTPUT = «24» (dial 5) ⇒ 0,00 dB (medido −0,02) |
+| Tope del INPUT («∞») | +27,5 dB de **drive** (medido +27,48) |
+| Tope del OUTPUT («∞») | +18 dB sobre el 0 VU = **+22 dBm** (medido +17,98) |
+| INPUT al mínimo | **−48 dB**, no silencio (medido −48,02) |
+| Techo del limiter (12:1/20:1) | **−0,3 VU** = +3,7 dBu (medido −0,27 / −0,78) — como las curvas Urei 1972/1989 |
+| Techo de la etapa de salida | ~0 dBFS (= +22 dBm), con rodilla dura para no ensuciar el THD |
+
+A igualdad de dial, con esta calibración el plugin **comprime ~5 dB menos** que
+en la versión de ayer (el umbral absoluto subió 6 dB para que el techo del
+limiter caiga en 0 VU, como en el gráfico de Urei) y los mandos llegan bastante
+más lejos arriba de las 12 h. Para recuperar un ajuste viejo, sube INPUT ~1
+división. Todo es regulable sin recompilar: `DML_THR`, `DML_INGAIN`,
+`DML_OUTGAIN`, `DML_INFLOOR`, `DML_OUTSAT`, `DML_OUTSATN`, `DML_VUREF`.
+
 ## Verdad de campo
 
 ```bash
-./build.sh            # -> 7x "RESULTADO: TODO OK" (bateria DSP + 5 probes
+./build.sh            # -> 8x "RESULTADO: TODO OK" (bateria DSP + 6 probes
                       #    + mini-host CLAP)
 ./build.sh install    # -> ~/.clap/dml1176.clap
 ```
 
 Sondas de medición incluidas (tablas CSV a stdout, con invariantes):
 `build/probe_meter` (balística, calibración, planicidad y zona muerta del
-medidor), `build/probe_response` (GR vs nivel × ratio), `build/probe_times`
+medidor), `build/probe_levels` (mapa de mandos de nivel, suelo del INPUT y
+curva de transferencia contra las de Urei), `build/probe_response` (GR vs nivel × ratio), `build/probe_times`
 (ataques y releases reales por dial), `build/probe_clicks` (peor salto en
 cambios calientes), `build/probe_wav` (pistas de prueba a `build/wav_*.wav`).
 
@@ -118,9 +142,14 @@ CHIRIMBOLO_MEASURE=thd ../dml-chirimbolo/build/chirimbolo-cli build/dml1176.clap
 
 - **INPUT** y **OUTPUT**: perillas grandes con la escala de puntos y cifras
   0…48/∞ del frontal con **taper logarítmico** como los potenciómetros
-  originales («AUDIO TAPER»): en el mínimo hay **silencio total** (−∞
-  concentrado en un recorrido corto del pote); 12 h = unity; arriba, la
-  ganancia calibrada según documentación. **Interacción estándar**
+  originales («AUDIO TAPER»): 12 h («24») = **unity** [manual UA]. En el mínimo
+  el **OUTPUT** corta del todo (−∞), pero el **INPUT no silencia**: queda a
+  **−48 dB**, porque la entrada del aparato es un atenuador **pasivo** puente-T
+  de 600 Ω que se cortocircuita, no se abre (dato de experiencia: «baja unos 45
+  a 50 dB»; `DML_INFLOOR`). Recorridos calibrados a spec: INPUT hasta **+27,5 dB
+  de drive** (5,5 dB por división sobre las 12 h) y OUTPUT hasta **+18 dB**
+  (= **+22 dBm**, el tope de salida del aparato, que con nuestra referencia cae
+  en 0 dBFS). **Interacción estándar**
   (decisión 14-dic): girar a la
   derecha / rueda arriba = más; el puntero sigue al ratón. (La serigrafía
   conserva la escala del aparato, que crece al revés: a las 12 h —unity—

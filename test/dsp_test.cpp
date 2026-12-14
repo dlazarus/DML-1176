@@ -323,11 +323,19 @@ int main() {
   //     transitorios en compresion agresiva [QUEJA USUARIO 15-dic]. El cap de
   //     subida ahora solo actua en la guardia de 2 ms tras cambio de param.
   //     Medida muestra a muestra (process N=1, grDb() = CV cruda).
+  //
+  // PUNTO DE OPERACION FIJO (15-dic): la calibracion de niveles puso el drive
+  // del INPUT en 5,5 dB/dial (antes 2,0 [INGAIN]), o sea el viejo "dial 8 =
+  // +6 dB de drive" hoy es dial 5 + 6/5,5 = 6,09. Los checks de TIEMPOS van
+  // con el DRIVE constante: las tablas de tau son por DIAL y el nivel solo
+  // cambia la profundidad de GR y, con ella, el reparto rapida/lenta (que es
+  // lo que se quiere medir aparte, check 11 abajo).
+  const double IN6DB = 6.09;
   {
     auto tau63Us = [&](int dial) {
       dml::Dsp d; d.init(FS);
       double q[P_N]; setDefaults(q);
-      q[P_INPUT] = 8; q[P_ATTACK] = dial; q[P_RELEASE] = 7;
+      q[P_INPUT] = IN6DB; q[P_ATTACK] = dial; q[P_RELEASE] = 7;
       std::vector<double> iL(1), oL(1), oR(1);
       const double *inp[2] = {iL.data(), iL.data()};
       double *outp[2] = {oL.data(), oR.data()};
@@ -342,7 +350,11 @@ int main() {
                                    // fija; si no, gfin>0.5 muere y t63=9999)
         for (unsigned n = 0; n < (unsigned)(1.2 * FS); ++n) {
           double t = (n + 1) / FS;
-          iL[0] = (t > t0 ? 0.3 : 0.0) * std::sin(ph);
+          // 15-dic: 0.3 -> 0.6. Al subir la ancla ABSOLUTA del lazo 6 dB
+          // (DML_THR -20 -> -14, curva Urei), para medir el MISMO punto de
+          // trabajo (sobre-impulso ~15,5 dB sobre el umbral con drive +6 dB)
+          // el tono tiene que subir 6 dB. Las tablas de tau no se tocan.
+          iL[0] = (t > t0 ? 0.6 : 0.0) * std::sin(ph);
           ph += 2 * M_PI * 1000.0 / FS;
           if (ph > 2 * M_PI) ph -= 2 * M_PI;
           d.process(inp, outp, 1, 2, q);
@@ -403,7 +415,7 @@ int main() {
     auto relT63 = [&](int dial) {
       dml::Dsp d; d.init(FS);
       double q[P_N]; setDefaults(q);
-      q[P_INPUT] = 8; q[P_ATTACK] = 7; q[P_RELEASE] = dial;
+      q[P_INPUT] = IN6DB; q[P_ATTACK] = 7; q[P_RELEASE] = dial;
       const double t0 = 0.05, tOff = t0 + 0.110;
       std::vector<double> iL(1), oL(1), oR(1);
       const double *inp[2] = {iL.data(), iL.data()};
@@ -412,7 +424,7 @@ int main() {
       bool got0 = false;
       for (unsigned n = 0; (double)n / FS < tOff + 12.0; ++n) {
         double t = (n + 1) / FS;
-        iL[0] = (t > t0 && t <= tOff) ? 0.3 * std::sin(ph) : 0.0;
+        iL[0] = (t > t0 && t <= tOff) ? 0.6 * std::sin(ph) : 0.0;  // 15-dic: 0.3->0.6, mismo punto de trabajo (ver check 8b)
         ph += 2 * M_PI * 1000.0 / FS; if (ph > 2 * M_PI) ph -= 2 * M_PI;
         d.process(inp, outp, 1, 2, q);
         double g = d.grDb();
@@ -583,16 +595,25 @@ int main() {
     CHECK(needle > cv + 5.0, "all-in: aguja GR sesgada hacia maximo");
   }
 
-  // 22a) taper log: INPUT=0 = SILENCIO (el pot original es "AUDIO TAPER"
-  //      [STUDIOELECTRONICS] y el manual describe atenuador pasivo total
-  //      al minimo [2-1176 Manual])
+  // 22a) taper log del INPUT: al minimo, atenuacion FUERTE pero NO silencio
+  //      (decision usuario 15-dic, revierte el "-inf" que se asumio el 14-dic).
+  //      Suelo DML_INFLOOR = -48 dB, del dato de experiencia del usuario ("al
+  //      minimo baja unos 45 a 50 dB") y de que la entrada es un atenuador
+  //      PASIVO puente-T de 600 Ω [MANUAL Specifications]: cortocircuitado, no
+  //      abierto. El OUTPUT si conserva -inf (check 22b abajo).
   {
     dml::Dsp d; d.init(FS);
     setDefaults(p); p[P_INPUT] = 0;
-    SigGen sg; sg.amp = 0.5;
+    SigGen sg; sg.amp = 0.5;                     // -6 dBFS de entrada (pico)
     Res r = run(d, p, sg, 0.5);
-    printf("    (INPUT 0: pico final %.3g, RMS %.1f dB)\n", r.peakEnd, r.rmsEnd);
-    CHECK(r.peakEnd < 1e-9, "INPUT 0: silencio (-inf)");
+    // ganancia por PICOS: con senoidal pura es exacta (la RMS del harness cae
+    // a mitad de periodo y se va ~1 dB; y comparar pico-in con RMS-out suma
+    // otros 3,01 dB: error medido en probe_levels 15-dic)
+    double g = 20 * std::log10(r.peakEnd / 0.5);
+    printf("    (INPUT 0: pico final %.3g, RMS %.1f dB, ganancia por pico %.1f dB)\n",
+           r.peakEnd, r.rmsEnd, g);
+    CHECK(g > -48.6 && g < -47.4, "INPUT 0: -48 dB exactos (suelo, no silencio)");
+    CHECK(r.peakEnd > 1e-6, "INPUT 0: sigue pasando señal");
     all = all && !r.nan;
   }
   // 22b) OUTPUT=0 = silencio (make-up pot, mismo taper)

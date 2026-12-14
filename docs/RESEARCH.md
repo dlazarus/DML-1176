@@ -92,6 +92,30 @@
 - Regla de uso: rápido → "pumping/breathing"; lento → el material suave queda
   tapado por la GR del fuerte [MANUAL (4)].
 
+- **16-dic: EVIDENCIA CUANTITATIVA de la doble constante — mediciones en
+  hardware real [COX]** (Zachary Cox, "Compression Study 4: UREI 1176LN Rev D
+  GR Curves", blog inside-blackbird/zacharycoxaudio, feb-2016; envolventes GR
+  fotografiadas, dial RELEASE 7, ratio 4:1, 1 kHz):
+  - transitorio (burst): "the release throws back the gain in a steep scoop,
+    lasting **just over 200 ms**"
+  - señal sostenida: "lasting **around 1400 ms**" -> ratio sostenido/burst ~7x
+  - a 5 kHz: burst "around 100 ms", sostenido "850 ms" (ratio ~8,5x) -> la
+    release hardware depende además del programa/frecuencia (más allá de
+    nuestra doble constante)
+  - COMPARACIÓN con nuestro modelo (retorno completo GR<0.5 dB, IN 8, r4,
+    dial 7, 1 kHz): RAPIDO 107 ms (Cox ~200), SOSTENIDO 392 ms (Cox ~1400),
+    ratio nuestro 3.7x (Cox ~7x). Es decir: la DIRECCION de la hipotesis (y
+    su realidad fisica) CONFIRMADA en aparato; la MAGNITUD del x4 es
+    CONSERVADORA (hardware sugiere ~7x, y el sostenido del dial 7 real mas
+    largo aun). Ojo: lecturas a ojo sobre graficos, unidad Rev D concreta;
+    [PLUGIN] advierte de que lenta y transition TIME varian entre
+    revisiones (Bluestripe/AE vs Blackface). Palancas sin recompilar:
+    DML_RELSLOW (hoy 4; 6-8 acercaria al ratio medido) y DML_RELTRANS (120 ms).
+  - Wikipedia [WIKI-1176] corrobora la formulacion exacta: "The release time
+    is program-dependent: it is quicker after transients to obtain a more
+    consistent level, but it slows down after sustained and heavy compression
+    to reduce pumping artifacts."
+
 ### RATIO (4 botones)
 - 4/8/12/20; 12 y 20 se usan como limiting [MANUAL (5); ARP citando Shanks
   2003]. **El umbral sube con el ratio**: "selecting higher ratios also

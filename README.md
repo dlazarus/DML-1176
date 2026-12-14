@@ -1,5 +1,7 @@
 # DML 1176
 
+![DML-1176 — frontal 2U (render del propio plugin)](gui_default.png)
+
 > [!NOTE]
 > **Nota del autor:** no sé programar. Este plugin está hecho íntegramente con
 > *vibe coding* (lo escriben agentes de IA bajo mi dirección, y yo lo pruebo a

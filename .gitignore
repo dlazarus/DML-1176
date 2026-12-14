@@ -24,6 +24,10 @@ mockup/reg.html
 mockup/compare.html
 
 # artefactos de render del host/test en la raiz
+# (las de abajo: los renders quedan fuera; las versionadas para el README
+# se re-consideran explicitamente)
 gui_default.png
 gui_preview.png
+!gui_default.png
+!gui_preview.png
 .render*.png

@@ -3,7 +3,7 @@
 #include "params.h"
 
 // Version del plugin: unica fuente. Va al descriptor CLAP y al frontal.
-// La placa exportada lleva grabado "v0.1.0" (mockup v47, esquina inferior
+// La placa exportada lleva grabado "v1.0" (mockup v47 + regrabado 14-dic, esquina inferior
 // derecha): si se hace bump, regrabar el mockup y re-exportar
 // (tools/export_plate.sh).
 #define DML_VERSION "1.0"

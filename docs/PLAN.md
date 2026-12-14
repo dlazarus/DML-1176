@@ -222,7 +222,7 @@ parámetro CLAP expone el índice del dial (fe del frontal), no dB.
       leyenda «1176LN LIMITING AMPLIFIER» queda como descriptor, retirable a
       solicitud; mismo criterio que dml-1073). Bump DML_VERSION 0.1.0 → 1.0
       (casa: 1073 va por v1.1), build 6x TODO OK, install verificado,
-      tag anotado **v1.0** + release en GitHub.
+      tag anotado **v1.0** + release en GitHub. **RE-NOMBRADO el mismo día a v0.1.0** (decisión del usuario: es la primera pública y quedan fallos claros —vúmetro, smoke del flush, gustos—; la release queda marcada como prerelease).
 
 ## Comandos rápidos
 

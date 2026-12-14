@@ -14,8 +14,12 @@ para **Linux (x86‑64)**: un compresor/limitador inspirado en el clásico
 **Universal Audio 1176LN** (el negro, *Limiting Amplifier*), escrito en C++17
 con Cairo y X11 sin ningún framework.
 
-> **Estado: v1.0 — calibración cerrada (16-dic-2026).** Ataque y release
-> clavados a spec con criterio tau-63,2 % medido sobre la propia GR: **ATAQUE**
+> **Estado: v0.1.0 — primera publicación (preview).** Es 0.1.0 y no 1.0 a
+> propósito: queda **en claro** — el comportamiento del vúmetro pendiente de
+> corregir, la lectura de parámetros al insertar con la transport parada
+> (flush) sin smoke en REAPER, y el ajuste de gusto que irá saliendo con el
+> uso real en mezclas. Lo que sí está cerrado es la calibración temporal:
+> ataque y release clavados a spec con criterio tau-63,2 % medido sobre la propia GR: **ATAQUE**
 > 5–816 µs por dial (con la dependencia de frecuencia del aparato: los graves
 > atacan más lento) y **RELEASE** rápida **51 ms → 1.10 s** por dial, con
 > doble constante (×4 tras señal sostenida, *transition time* 120 ms) como

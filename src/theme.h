@@ -26,7 +26,8 @@
 #define C_SCREW_SLOT 0x101116
 #define C_DOT_RING   0x141416   // aro del circulito ATTACK/RELEASE: NEGRO
                                 // como el aparato original (decision 14-dic;
-                                // antes 0xe8e6de claro)
+                                // antes 0xe8e6de claro). SOLO el aro: el
+                                // interior mantiene el color de la copa.
 // roquers
 #define C_ROCK_HI    0x5d5e64
 #define C_ROCK_FACE  0x34353b

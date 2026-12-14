@@ -115,11 +115,12 @@ void drawKnobMark(cairo_t *cr, const KnobUI &k, double aDeg) {
     cairo_stroke(cr);
     cairo_set_line_cap(cr, CAIRO_LINE_CAP_BUTT);
   } else {
-    // circulito dentro de la copa metalica: NEGRO (aro + relleno), como el
-    // aparato original — decision del usuario 14-dic (antes blanco)
+    // circulito dentro de la copa metalica: SOLO el aro es negro (como el
+    // aparato); el interior conserva el color de la copa (relleno translucido
+    // original) — matiz del usuario 14-dic
     double r = k.rC - DOT_RAD_OFF;
     double x = k.cx + r * sx, y = k.cy + r * sy;
-    cairo_set_source_rgba(cr, 0, 0, 0, 0.45);
+    cairo_set_source_rgba(cr, 1, 1, 1, 0.15);
     cairo_arc(cr, x, y, DOT_R, 0, 2 * M_PI); cairo_fill(cr);
     setCol(cr, colOf(C_DOT_RING));
     cairo_set_line_width(cr, DOT_RING);

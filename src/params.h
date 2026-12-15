@@ -1,6 +1,6 @@
 #pragma once
 #include <cstdlib>   // getenv/atoi (hook DML_SNAPALL, ver dml_ratio_snap)
-// Especificacion de params CLAP del DML 1176 — congelada en docs/PLAN.md
+// Especificacion de params CLAP del DML-1176 — congelada en docs/PLAN.md
 // (paso 8) con fuentes en docs/RESEARCH.md. El param expone el INDICE DEL
 // DIAL (fe del frontal), no dB: los valores del dial "no son dB" [UAD
 // plugin manual, Input]. Offsets 4..7 = roquers RATIO independientes (lo

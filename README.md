@@ -1,4 +1,4 @@
-# DML 1176
+# DML-1176
 
 ![DML-1176 — frontal 2U (render del propio plugin)](gui_default.png)
 
@@ -9,7 +9,7 @@
 > el código. Mi intención es compartir: como amante del software libre, quiero
 > que cualquiera pueda usarlo, clonarlo y mejorarlo.
 
-**DML 1176** es un plugin de audio en formato **[CLAP](https://clap.audio)**
+**DML-1176** es un plugin de audio en formato **[CLAP](https://clap.audio)**
 para **Linux (x86‑64)**: un compresor/limitador inspirado en el clásico
 **Universal Audio 1176LN** (el negro, *Limiting Amplifier*), escrito en C++17
 con Cairo y X11 sin ningún framework.
@@ -224,7 +224,7 @@ CHIRIMBOLO_MEASURE=thd ../DML-Chirimbolo/build/chirimbolo-cli build/DML-1176.cla
 ## Licencia y marcas
 
 - Código: **GPL‑3.0** (ver `LICENSE`).
-- **DML 1176 es un proyecto independiente, educativo y no comercial.** Está
+- **DML-1176 es un proyecto independiente, educativo y no comercial.** Está
   *inspirado* en el 1176LN; no está afiliado, autorizado ni respaldado por
   Universal Audio ni por ninguna otra marca. «1176», «1176LN», «Limiting
   Amplifier» y «Universal Audio» son marcas de sus respectivos propietarios.

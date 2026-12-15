@@ -5,7 +5,12 @@ mezclas esté cerrado. Cada entrada resume lo que **se oye** y lo que **se ve**;
 las fuentes y las mediciones están en `docs/RESEARCH.md`, `docs/VU-BALLISTICS.md`
 y `docs/PLAN.md`.
 
-## Sin publicar — v0.2.1 (pendiente de oído en REAPER)
+## v0.2.1 — 15-dic-2026
+
+Ajuste fino pedido por el usuario tras detectar el fallo **analizando el plugin
+con DML-Chirimbolo**. El lazo de compresión no se ha tocado: en las cifras
+enteras del dial el comportamiento es **idéntico a v0.2.0** (mismas tau
+ancla). Oído en REAPER por el usuario: OK.
 
 ### ATTACK y RELEASE ahora son continuos (fallo detectado analizando con DML-Chirimbolo)
 
@@ -20,10 +25,14 @@ spec (at7≈20 µs, at1≈800 µs, re7=50 ms, re1≈1,1 s).
 ella («4») y un decimal entre cifras («3.5»).
 
 **Medido** (`dsp_test` 8b/9b, muestra a muestra): ataque 3,0→3,5→4,0 =
-51→38→22 µs; release 4,0→4,5→5,0 = 226→177→138 ms ( interpolación log entre las
+51→38→22 µs; release 4,0→4,5→5,0 = 226→177→138 ms (interpolación log entre las
 anclas `DML_ATKTAB`/`DML_RELTAB`). `probe_times` barre los medios: el burst de
 release baja monótono sin plateaus. `./build.sh` → 8× `RESULTADO: TODO OK`;
 Chirimbolo `RESULTADO: OK`.
+
+**Implementación**: `dialTauLog()` en `src/dsp.h` (interpolación logarítmica
+entre anclas vecinas; en cifra entera devuelve exactamente el ancla). commit
+`6ae04cb`.
 
 ## v0.2.0 — 16-dic-2026
 

@@ -14,7 +14,12 @@ para **Linux (x86‑64)**: un compresor/limitador inspirado en el clásico
 **Universal Audio 1176LN** (el negro, *Limiting Amplifier*), escrito en C++17
 con Cairo y X11 sin ningún framework.
 
-> **Estado: v0.2.0.** Cerrado en esta versión: el **vúmetro** —que en la 0.1.0
+> **Estado: v0.2.1.** Cerrado en esta versión: **ATAQUE y RELEASE son ya
+> continuos entre las cifras del dial** —la perilla giraba suave pero la
+> respuesta saltaba de 7 en 7 (el DSP redondeaba a dial entero); detectado
+> analizando con DML-Chirimbolo—. En las cifras enteras suena idéntico a la
+> 0.2.0: las anclas de spec no se han movido. Cerrado en **v0.2.0**: el
+> **vúmetro** —que en la 0.1.0
 > estaba mal—, ahora ajustado a norma **IEC 60268-17** y fiel al aparato (ver
 > abajo, «Medidor ajustado a norma»), con el **cero alineado con el tono de
 > prueba** (`0 VU` = −18 dBFS); los **mandos de nivel** calibrados a spec (INPUT

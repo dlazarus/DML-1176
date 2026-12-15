@@ -1,7 +1,7 @@
 # PLAN / ESTADO — DML 1176 (1176LN Limiting Amplifier, CLAP)
 
-> **post-v0.2.0: paso 20 Corregido (15-dic)** — ATTACK/RELEASE continuos; queda
-> el oído en REAPER y publicar v0.2.1 — ver «Fase post-v0.2.0» más abajo.
+> **post-v0.2.0: paso 20 CERRADO — publicado v0.2.1 (15-dic)**: ATTACK/RELEASE
+> continuos, oído OK del usuario — ver «Fase post-v0.2.0» más abajo.
 >
 > **17-dic-2026: interfaz CONGELADA** — OK del usuario a `mockup/index.html` (v47).
 >
@@ -50,7 +50,7 @@ abierta; el único trabajo por delante es el uso real.
   `DML_INGAIN`, `DML_OUTGAIN`, `DML_INFLOOR`, `DML_OUTSAT`/`DML_OUTSATN`) y las
   anclas con fuente en `docs/RESEARCH.md` y `docs/VU-BALLISTICS.md`.
 
-## Fase post-v0.2.0 — paso 20 CORRIGIDO (queda oído en REAPER + publicar v0.2.1)
+## Fase post-v0.2.0 — paso 20 CERRADO: publicado en **v0.2.1**
 
 - [x] **20. ATTACK/RELEASE continuos** (fallo de fidelidad detectado por
       análisis con DML-Chirimbolo, criterio del usuario; **corregido 15-dic**).
@@ -96,9 +96,11 @@ abierta; el único trabajo por delante es el uso real.
         `RESULTADO: OK`** sobre `~/.clap/dml1176.clap` (instalado el nuevo
         binario).
 
-      **Pendiente**: oído en REAPER (el cambio solo se oye girando los mandos
-      entre cifras) y, si convence, release **v0.2.1** (bump de `DML_VERSION`,
-      CHANGELOG, tag y asset según flujo de ~/mygits).
+      **CERRADO**: oído en REAPER por el usuario («funciona bien») y publicado:
+      release **v0.2.1** <https://github.com/dlazarus/dml-1176/releases/tag/v0.2.1>
+      (completa, asset `dml1176.clap`, notas = entrada del CHANGELOG; tag
+      anotado `v0.2.1` sobre `d6ebb4e`; `DML_VERSION` 0.2.1 verificada en el
+      .clap con `strings`; `main` = `origin/main`).
 
 ## Decisiones de proyecto (aprobadas al arrancar)
 

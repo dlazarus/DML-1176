@@ -127,7 +127,7 @@
       LASTSEL 0
       DOCKED 0
       BYPASS 0 0 0
-      <CLAP "CLAP: DML-1176 (DML)" com.dml.1176 ""
+      <CLAP "CLAP: DML-1176 (DML)" com.DML.1176 ""
         CFG 4 1200 222 ""
         <STATE
           ZG1sMTE3NiAxMSA1IDUgNCA0IDEgMCAwIDAgMCAwIDAK

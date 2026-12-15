@@ -37,7 +37,7 @@ static const char *const PLUGIN_FEATURES[] = {
 
 static const clap_plugin_descriptor_t PLUGIN_DESC = {
     CLAP_VERSION,
-    "com.dml.1176",        // id interno
+    "com.DML.1176",        // id interno (15-dic: marca DML en mayúsculas)
     "DML-1176",            // name
     "DML",                 // vendor
     "", "", "",            // url, manual_url, support_url
@@ -323,14 +323,15 @@ static const clap_plugin_params_t PARAMS = {
 };
 
 // ---------------------------------------------------------------------------
-// clap.state — texto "dml1176 <P_N params> <10 dobles del nucleo DSP>\n".
+// clap.state — texto "DML-1176 <P_N params> <10 dobles del nucleo DSP>\n" (en
+// lectura se acepta el tag legado "dml1176" para no romper proyectos guardados).
 // El nucleo (envolventes, CV del lazo, ramps, VU) entra en el stream para que
 // el load sea continuo (sin bombeo audible al reabrir el proyecto).
 // ---------------------------------------------------------------------------
 static bool ST_save(const clap_plugin_t *p, const clap_ostream_t *st) {
   MyPlugin *m = (MyPlugin *)p->plugin_data;
-  const char *tag = "dml1176";
-  if (st->write(st, tag, 7) != 7) return false;
+  const char *tag = "DML-1176";
+  if (st->write(st, tag, 8) != 8) return false;
   char buf[128];
   int n = snprintf(buf, sizeof buf, " %d", P_N);
   if (n <= 0 || st->write(st, buf, (uint64_t)n) != (int64_t)n) return false;
@@ -357,8 +358,10 @@ static bool ST_load(const clap_plugin_t *p, const clap_istream_t *st) {
     off += (size_t)r;
   }
   buf[off] = 0;
-  if (strncmp(buf, "dml1176", 7) != 0) return false;
-  const char *s = buf + 7;
+  const char *s;
+  if (strncmp(buf, "DML-1176", 8) == 0) s = buf + 8;            // tag nuevo (15-dic)
+  else if (strncmp(buf, "dml1176", 7) == 0) s = buf + 7;        // legado pre-15-dic
+  else return false;
   int count = P_N;
   double v[P_N];
   for (int i = 0; i < P_N; ++i) v[i] = PARAM_DEFS[i].def;

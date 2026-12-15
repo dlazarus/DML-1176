@@ -181,8 +181,8 @@ int main(int argc, char **argv) {
   auto factory = (const clap_plugin_factory_t *)entry->get_factory(CLAP_PLUGIN_FACTORY_ID);
   CHECK(factory && factory->get_plugin_count(factory) == 1, "factory con 1 plugin");
 
-  const clap_plugin_t *pl = factory->create_plugin(factory, &HOST, "com.dml.1176");
-  CHECK(pl && pl->init(pl), "create + init (com.dml.1176)");
+  const clap_plugin_t *pl = factory->create_plugin(factory, &HOST, "com.DML.1176");
+  CHECK(pl && pl->init(pl), "create + init (com.DML.1176)");
 
   auto *ports = (const clap_plugin_audio_ports_t *)pl->get_extension(pl, CLAP_EXT_AUDIO_PORTS);
   auto *params = (const clap_plugin_params_t *)pl->get_extension(pl, CLAP_EXT_PARAMS);
@@ -281,7 +281,7 @@ int main(int argc, char **argv) {
     R2.run(&EMPTYQ, bRef, 0.25, (1.5 * N) / FS);
     memcpy(ref.data(), bRef.oL.data(), N * sizeof(float));
   }
-  const clap_plugin_t *pl2 = factory->create_plugin(factory, &HOST, "com.dml.1176");
+  const clap_plugin_t *pl2 = factory->create_plugin(factory, &HOST, "com.DML.1176");
   pl2->init(pl2); pl2->activate(pl2, FS, 0xFFFFFFFFu, 0xFFFFFFFFu); pl2->start_processing(pl2);
   MemIn mi{dumped.data(), dumped.size(), 0};
   clap_istream_t ist = {&mi, mi_read};

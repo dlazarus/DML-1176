@@ -2,7 +2,7 @@
 -- USO: Actions -> "ReaScript: Run ReaScript (EEL2 or Lua)..." -> este fichero
 -- (NO "Run last": cachea el contenido de la última carga, no relee el disco).
 -- EVIDENCIA REAL: tras ejecutar, Ctrl+S en REAPER y mirar el <STATE> del `.rpp`
--- (lo graba el propio plugin desde su motor): debe decir "dml1176 11 8 ...".
+-- (lo graba el propio plugin desde su motor): debe decir "DML-1176 11 8 ...".
 -- OJO semántica: la lectura inmediata por TrackFX_GetParamNormalized devuelve el
 -- caché del host (0.5) porque REAPER entrega los eventos por flush() en idle/save,
 -- no sincrónico. Cerrar y reabrir la GUI (pestañas Param/UI) debe mostrar INPUT=8.

@@ -601,8 +601,10 @@ int main() {
     CHECK(tAll > 2.5 * t12 && tAll > 0.08, "all-in: distorsion sube radicalmente");
   }
 
-  // 20) medidor all-in "descansando en maximo" [PLUGIN]: lectura GR por
-  //     encima de la CV real (+8 dB de bias, DML_ALLINMTR), con inercia.
+  // 20) medidor all-in "descansando en maximo" [PLUGIN All Button][README]:
+  //     la aguja se CLAVA en el final de escala (20 dB = fin de la escala del
+  //     cristal) y descansa alli. FIX 15-dic (usuario en REAPER): con el bias
+  //     8 de primera generacion descansaba por el medio (8/20 de la escala).
   {
     dml::Dsp d; d.init(FS);
     setDefaults(p); p[P_INPUT] = 6; p[P_ATTACK] = 3; p[P_RELEASE] = 5;
@@ -610,8 +612,21 @@ int main() {
     SigGen sg; sg.amp = 0.25;
     Res r = run(d, p, sg, 1.5);
     double cv = d.grDb(), needle = d.grMeterDb();
-    printf("    (all-in medidor: CV=%.1f dB, aguja=%.1f dB)\n", cv, needle);
-    CHECK(needle > cv + 5.0, "all-in: aguja GR sesgada hacia maximo");
+    printf("    (all-in medidor: CV=%.1f dB, aguja=%.1f dB, escala 0..20)\n", cv, needle);
+    CHECK(needle > 19.5, "all-in: aguja clavada en el final de escala (>19.5)");
+    // y SIN señal descansa tambien clavada ("resting at maximum")
+    dml::Dsp d2; d2.init(FS);
+    setDefaults(p); p[P_INPUT] = 6;
+    p[P_RATIO4] = p[P_RATIO8] = p[P_RATIO12] = p[P_RATIO20] = 1;
+    SigGen sg0; sg0.amp = 0.0;
+    run(d2, p, sg0, 1.5);
+    printf("    (all-in sin señal: aguja=%.1f dB = final de escala)\n", d2.grMeterDb());
+    CHECK(d2.grMeterDb() > 19.5, "all-in sin señal: aguja descansa en el final de escala");
+    // sanidad: fuera del all-in la aguja vuelve a 0 (sin bias)
+    dml::Dsp d3; d3.init(FS);
+    setDefaults(p); p[P_INPUT] = 6;   // solo el 4 dentro = modo normal
+    run(d3, p, sg0, 1.5);
+    CHECK(d3.grMeterDb() < 0.5, "fuera del all-in: aguja vuelve a 0 (sin bias)");
   }
 
   // 20c) REGLA DE COMBINACIONES (DECISION USUARIO 16-dic): pulsar DOS o MAS

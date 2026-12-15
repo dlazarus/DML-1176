@@ -305,7 +305,12 @@ public:
     allinAtkX_    = calEnv("DML_ALLINATK",  2.5,  1.0, 8.0);   // lag de transitorios all-in
     allinThdX_    = calEnv("DML_ALLINTHD",  3.0,  1.0, 20.0);  // "distorsion radical" all-in
     allinThr_     = calEnv("DML_ALLINTHR",  0.0, -12.0, 12.0); // bias de umbral all-in (tuneable)
-    allinMeter_   = calEnv("DML_ALLINMTR",  8.0,  0.0, 20.0);  // medidor GR "descansa en maximo"
+    // 15-dic (usuario en REAPER): con el bias 8 de primera generacion la aguja
+    // all-in descansaba POR EL MEDIO de la escala (la del cristal acaba en
+    // 20 dB de GR). El aparato clava la aguja en el final de escala
+    // ("resting at maximum" [PLUGIN All Button][README]): default 20 = final.
+    // Con señal, gmax+20 se clampa en 20 (plugin.cpp): sigue clavada.
+    allinMeter_   = calEnv("DML_ALLINMTR", 20.0,  0.0, 20.0);  // medidor GR clavado en el final de escala
     // Medidor: balistica de norma + rectificador con zona muerta
     // (docs/VU-BALLISTICS.md; probes: test/probe_meter.cpp)
     vuPreMs_      = calEnv("DML_VUPRE",     0.0,  0.0, 300.0); // pre-smooth (0 = solo aguja)
@@ -627,7 +632,9 @@ public:
       // GR: la aguja es lineal en dB (tracking 1:1 [UREI 5.3.3]) y DEFLUYE
       // hacia abajo desde 0 VU [UREI 4.6]; aqui se guarda el GR en dB
       // POSITIVOS (la GUI le cambia el signo). Misma f0/zeta: mismo metal.
-      // En all-in, el sesgo "descansando en maximo" [PLUGIN All Button].
+      // En all-in, el sesgo "descansando en maximo" [PLUGIN All Button]: con
+      // DML_ALLINMTR=20 (default desde 15-dic) la aguja se clava en el final de
+      // escala y alli se queda con señal (P_GR clampa en 20 en plugin.cpp).
       double grTgt = gmax + (allin ? allinMeter_ : 0.0);
       if (grTgt < 0.0) grTgt = 0.0;
       grVel_ += dtS * (vuW_ * vuW_ * (grTgt - grPos_) - vuDamp_ * grVel_);

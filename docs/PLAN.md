@@ -3,6 +3,10 @@
 > **post-v0.2.0: paso 20 CERRADO — publicado v0.2.1 (15-dic)**: ATTACK/RELEASE
 > continuos, oído OK del usuario — ver «Fase post-v0.2.0» más abajo.
 >
+> **post-v0.2.1: paso 21** — la aguja all-in no se clavaba en el máximo (se
+> quedó a media escala); corregido, queda visto en REAPER + v0.2.2 — ver
+> «Fase post-v0.2.1».
+>
 > **17-dic-2026: interfaz CONGELADA** — OK del usuario a `mockup/index.html` (v47).
 >
 > **18-dic-2026: fases 1–4 COMPLETAS** — plugin CLAP funcional con DSP v3
@@ -101,6 +105,27 @@ abierta; el único trabajo por delante es el uso real.
       (completa, asset `dml1176.clap`, notas = entrada del CHANGELOG; tag
       anotado `v0.2.1` sobre `d6ebb4e`; `DML_VERSION` 0.2.1 verificada en el
       .clap con `strings`; `main` = `origin/main`).
+
+## Fase post-v0.2.1 — paso 21: aguja all-in clavada en el final de escala
+
+- [x] **21. Medidor all-in «resting at maximum»** (detectado por el usuario
+      usando el plugin en REAPER, 15-dic: el README promete la aguja «clavada en
+      el máximo de GR» y en REAPER se quedaba **por el medio**).
+      **Causa**: el sesgo all-in de la aguja (`DML_ALLINMTR`, `src/dsp.h` init)
+      era de **8 dB** de fábrica y la escala del cristal acaba en **20 dB de
+      GR** → 8/20 = cuatro de cada diez = «por en medio». La lectura del
+      plugin UAD y el aparato es «resting at maximum»: la aguja descansa en el
+      final de escala.
+      **Arreglo**: default de `DML_ALLINMTR` 8 → **20** (final de escala). Con
+      señal, `gmax + 20` se clampa en 20 (`P_GR` tope en `plugin.cpp`) ⇒ sigue
+      clavada; fuera del all-in la aguja vuelve a 0. Hook intacto: con
+      `DML_ALLINMTR=8` revive el comportamiento viejo.
+      **Check reforzado** (`dsp_test` 20): con señal aguja >19,5 (medido CV 9 /
+      aguja 29 raw ⇒ clavada); sin señal descansa en 20,0; fuera del all-in <0,5.
+      `./build.sh` → 8× `RESULTADO: TODO OK`; Chirimbolo `RESULTADO: OK` sobre
+      `~/.clap/dml1176.clap` instalado.
+      **Pendiente**: visto en REAPER (all-in con y sin señal: aguja caída al
+      final de escala) y, si convence, **v0.2.2**.
 
 ## Decisiones de proyecto (aprobadas al arrancar)
 

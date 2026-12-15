@@ -5,6 +5,17 @@ mezclas esté cerrado. Cada entrada resume lo que **se oye** y lo que **se ve**;
 las fuentes y las mediciones están en `docs/RESEARCH.md`, `docs/VU-BALLISTICS.md`
 y `docs/PLAN.md`.
 
+## Sin publicar — v0.2.2 (pendiente de visto en REAPER)
+
+### All buttons in: la aguja del medidor se clava de verdad en el final de escala
+
+**Qué se ve**: con los 4 botones de ratio dentro, la aguja descansa y se queda
+en el **final de escala** (como el aparato, «resting at maximum», y como
+prometía el README). Antes se quedaba **por el medio** (el sesgo del medidor
+era de 8 dB sobre una escala de 20). Detectado usando el plugin en REAPER.
+Sin los 4 botones dentro, la aguja se comporta como siempre (0 sin señal).
+El hook `DML_ALLINMTR` sigue vivo: con `=8` revive el comportamiento viejo.
+
 ## v0.2.1 — 15-dic-2026
 
 Ajuste fino pedido por el usuario tras detectar el fallo **analizando el plugin

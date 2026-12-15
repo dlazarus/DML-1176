@@ -173,10 +173,10 @@ BLIND=1 ./tools/battery.sh mi-toma.wav   # baraja: puntúa sin ver la receta;
                                          # la clave, en INDEX.txt (no abrir
                                          # hasta terminar)
 ```
-Integración objetiva con el [DML Chirimbolo](https://github.com/dlazarus/dml-chirimbolo):
+Integración objetiva con el [DML Chirimbolo](https://github.com/dlazarus/DML-Chirimbolo):
 
 ```bash
-CHIRIMBOLO_MEASURE=thd ../dml-chirimbolo/build/chirimbolo-cli build/dml1176.clap --param 2=0
+CHIRIMBOLO_MEASURE=thd ../DML-Chirimbolo/build/chirimbolo-cli build/dml1176.clap --param 2=0
 ```
 
 ## Frontal (congelado en `mockup/index.html` v47)
@@ -214,7 +214,7 @@ CHIRIMBOLO_MEASURE=thd ../dml-chirimbolo/build/chirimbolo-cli build/dml1176.clap
   dB. (Sin LED de bypass: decisión 14-dic.)
 - Ventana horizontal (2U fiel, 5.4:1). Las serigrafías son reproducción de
   las originales: se mantienen como homenaje educativo, con el mismo criterio
-  que en dml-1073 (ver "Licencia y marcas").
+  que en DML-1073 (ver "Licencia y marcas").
 
 ## Requisitos
 
@@ -231,6 +231,6 @@ CHIRIMBOLO_MEASURE=thd ../dml-chirimbolo/build/chirimbolo-cli build/dml1176.clap
   El frontal se serigrafia con la marca **DML-AUDIO** (sin logo ni wordmark de
   Universal Audio); la leyenda «1176LN LIMITING AMPLIFIER» se conserva como
   descriptor del aparato que el modelo emula, con la nota de no afiliación de
-  arriba — el mismo criterio que en dml-1073. Si algún titular de marca lo
+  arriba — el mismo criterio que en DML-1073. Si algún titular de marca lo
   solicita, se retira. Las fotos y documentos de referencia viven en
   `docs/ref/`, fuera del historial de git.

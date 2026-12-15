@@ -33,7 +33,7 @@ abierta; el único trabajo por delante es el uso real.
 > «🔴 Fase post-v0.2.0» al final de este documento; ledger `.autopilot/` al día).
 
 - **Publicado**: release **v0.2.0** (completa, ya no prerelease)
-  <https://github.com/dlazarus/dml-1176/releases/tag/v0.2.0> — tag anotado
+  <https://github.com/dlazarus/DML-1176/releases/tag/v0.2.0> — tag anotado
   `v0.2.0` sobre `2607119`, `main` = `origin/main`. Lleva adjunto el binario
   `dml1176.clap` (Linux x86‑64, compilado en Arch/glibc 2.44) y las notas salen de
   **`CHANGELOG.md`**. `v0.1.0` queda como preview histórica.
@@ -101,7 +101,7 @@ abierta; el único trabajo por delante es el uso real.
         binario).
 
       **CERRADO**: oído en REAPER por el usuario («funciona bien») y publicado:
-      release **v0.2.1** <https://github.com/dlazarus/dml-1176/releases/tag/v0.2.1>
+      release **v0.2.1** <https://github.com/dlazarus/DML-1176/releases/tag/v0.2.1>
       (completa, asset `dml1176.clap`, notas = entrada del CHANGELOG; tag
       anotado `v0.2.1` sobre `d6ebb4e`; `DML_VERSION` 0.2.1 verificada en el
       .clap con `strings`; `main` = `origin/main`).
@@ -131,7 +131,7 @@ abierta; el único trabajo por delante es el uso real.
       `./build.sh` → 8× `RESULTADO: TODO OK`; Chirimbolo `RESULTADO: OK` sobre
       `~/.clap/dml1176.clap` instalado.
       **CERRADO**: visto en REAPER por el usuario («ahora va bien») y publi-
-      cado: release **v0.2.2** <https://github.com/dlazarus/dml-1176/releases/tag/v0.2.2>
+      cado: release **v0.2.2** <https://github.com/dlazarus/DML-1176/releases/tag/v0.2.2>
       (completa, asset `dml1176.clap`, tag anotado sobre `aab7adb`,
       `DML_VERSION` 0.2.2 verificada con `strings`, `main` = `origin/main`).
 
@@ -311,7 +311,7 @@ parámetro CLAP expone el índice del dial (fe del frontal), no dB.
 - [x] 14. Probes: `probe_response` (GR vs nivel × ratio), `probe_times`
       (ataque/release medidos del plugin vs tablas de las fuentes),
       `probe_clicks`, `probe_wav`. Integración con el chirimbolo
-      (`~/mygits/dml-chirimbolo/build/chirimbolo-cli`): carga, params,
+      (`~/mygits/DML-Chirimbolo/build/chirimbolo-cli`): carga, params,
       respuesta, THD.
 - [x] 15. Calibración a oreja en REAPER (baterías a ciegas estilo
       `tools/battery.sh` si hace falta) + verificación objetiva con chirimbolo.
@@ -353,7 +353,7 @@ parámetro CLAP expone el índice del dial (fe del frontal), no dB.
       sección "Licencia y marcas" (no afiliación Universal Audio; frontal
       serografiado DML-AUDIO sin logo UA —decisión de marca previa—; la
       leyenda «1176LN LIMITING AMPLIFIER» queda como descriptor, retirable a
-      solicitud; mismo criterio que dml-1073). Bump DML_VERSION 0.1.0 → 1.0
+      solicitud; mismo criterio que DML-1073). Bump DML_VERSION 0.1.0 → 1.0
       (casa: 1073 va por v1.1), build 6x TODO OK, install verificado,
       tag anotado **v1.0** + release en GitHub. **RE-NOMBRADO el mismo día a v0.1.0** (decisión del usuario: es la primera pública y quedan fallos claros —vúmetro, smoke del flush, gustos—; la release queda marcada como prerelease).
 
@@ -489,7 +489,7 @@ modo `all buttons in`** y marca los cuatro como pulsados; desde ahí, pulsar un
 
 
 
-- Maqueta: `file://…/dml-1176/mockup/index.html` (navegador; autoescala; la
+- Maqueta: `file://…/DML-1176/mockup/index.html` (navegador; autoescala; la
   aguja ya lleva la balística de norma y la zona muerta del rectificador).
 - `./build.sh` — compila y pasa la batería (dsp_test + 6 probes + mini‑host);
   8x `RESULTADO: TODO OK`. `./build.sh install` → `~/.clap/dml1176.clap`.
@@ -499,7 +499,7 @@ modo `all buttons in`** y marca los cuatro como pulsados; desde ahí, pulsar un
   (BLIND=1 baraja; la clave queda en INDEX.txt de /tmp/dml-bateria).
 - `./tools/export_plate.sh` — placa 2× desde el mockup congelado (Chromium).
 - Chirimbolo: `CHIRIMBOLO_MEASURE=thd|eq|transfer|dyn
-  ~/mygits/dml-chirimbolo/build/chirimbolo-cli build/dml1176.clap
+  ~/mygits/DML-Chirimbolo/build/chirimbolo-cli build/dml1176.clap
   [--param INDICE=VALOR]`.
 
 ## Avisos duros (heredados de 206xqp)

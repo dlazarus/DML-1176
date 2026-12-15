@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # DML 1176 — construir (y opcionalmente instalar) el plugin CLAP.
-#   ./build.sh           -> build/dml1176.clap + build/clap_host_test
+#   ./build.sh           -> build/DML-1176.clap + build/clap_host_test
 #   ./build.sh install   -> además copia a ~/.clap/
 # Mientras no existan las fuentes del plugin (fases 1-2: mockup +
 # investigación), se limita a preparar el SDK CLAP y avisar.
@@ -33,11 +33,12 @@ make -j"$(nproc)"
 for p in probe_response probe_times probe_clicks probe_wav probe_meter probe_levels; do
   [ -x "./$p" ] && ./"$p" | tail -1
 done
-./clap_host_test dml1176.clap | tail -1
+./clap_host_test DML-1176.clap | tail -1
 
 # 5) Instalación opcional
 if [ "${1:-}" = "install" ]; then
   mkdir -p "$HOME/.clap"
-  cp -f dml1176.clap "$HOME/.clap/"
-  echo "Instalado en ~/.clap/dml1176.clap"
+  rm -f "$HOME/.clap/dml1176.clap"   # nombre antiguo (minúsculas, pre-rename)
+  cp -f DML-1176.clap "$HOME/.clap/"
+  echo "Instalado en ~/.clap/DML-1176.clap"
 fi

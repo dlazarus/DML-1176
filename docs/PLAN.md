@@ -35,7 +35,7 @@ abierta; el único trabajo por delante es el uso real.
 - **Publicado**: release **v0.2.0** (completa, ya no prerelease)
   <https://github.com/dlazarus/DML-1176/releases/tag/v0.2.0> — tag anotado
   `v0.2.0` sobre `2607119`, `main` = `origin/main`. Lleva adjunto el binario
-  `dml1176.clap` (Linux x86‑64, compilado en Arch/glibc 2.44) y las notas salen de
+  `DML-1176.clap` (Linux x86‑64, compilado en Arch/glibc 2.44) y las notas salen de
   **`CHANGELOG.md`**. `v0.1.0` queda como preview histórica.
 - **Cerrado en esta versión**: vúmetro a norma **IEC 60268‑17** y fiel al aparato
   (GR *downscale*, cero alineado con el tono de prueba: `0 VU` = −18 dBFS); mandos
@@ -46,7 +46,7 @@ abierta; el único trabajo por delante es el uso real.
 - **Verdad de campo con la que se cierra**: `./build.sh` → **8× `RESULTADO: TODO
   OK`**; `./build/probe_meter`, `./build/probe_levels`, `./build/probe_times`,
   `./build/probe_response`, `./build/probe_clicks`, `./build/probe_wav` → OK;
-  **Chirimbolo `RESULTADO: OK`** sobre `~/.clap/dml1176.clap`; smoke del `flush()`
+  **Chirimbolo `RESULTADO: OK`** sobre `~/.clap/DML-1176.clap`; smoke del `flush()`
   **PASADO en REAPER 7.84**.
 - **Si algún día hay que tocar algo**: primero los hooks sin recompilar
   (`DML_THR`, `DML_RELSLOW`, `DML_RELTRANS`, `DML_ATKTAB`, `DML_RELTAB`,
@@ -97,12 +97,12 @@ abierta; el único trabajo por delante es el uso real.
       - `clap_host_test`: `value_to_text(3.5)="3.5"`, `value_to_text(4.02)="4"`,
         `text_to_value("4.5")=4.5`.
       - **`./build.sh` → 8× `RESULTADO: TODO OK`** y **Chirimbolo
-        `RESULTADO: OK`** sobre `~/.clap/dml1176.clap` (instalado el nuevo
+        `RESULTADO: OK`** sobre `~/.clap/DML-1176.clap` (instalado el nuevo
         binario).
 
       **CERRADO**: oído en REAPER por el usuario («funciona bien») y publicado:
       release **v0.2.1** <https://github.com/dlazarus/DML-1176/releases/tag/v0.2.1>
-      (completa, asset `dml1176.clap`, notas = entrada del CHANGELOG; tag
+      (completa, asset `DML-1176.clap`, notas = entrada del CHANGELOG; tag
       anotado `v0.2.1` sobre `d6ebb4e`; `DML_VERSION` 0.2.1 verificada en el
       .clap con `strings`; `main` = `origin/main`).
 
@@ -129,10 +129,10 @@ abierta; el único trabajo por delante es el uso real.
       `grDb` negativo en modo GR. `dsp_test` 20 reescrito: GR real 9,0 →
       lectura 1,0; reposo all-in → −8 (clavada derecha); fuera del all-in → 0.
       `./build.sh` → 8× `RESULTADO: TODO OK`; Chirimbolo `RESULTADO: OK` sobre
-      `~/.clap/dml1176.clap` instalado.
+      `~/.clap/DML-1176.clap` instalado.
       **CERRADO**: visto en REAPER por el usuario («ahora va bien») y publi-
       cado: release **v0.2.2** <https://github.com/dlazarus/DML-1176/releases/tag/v0.2.2>
-      (completa, asset `dml1176.clap`, tag anotado sobre `aab7adb`,
+      (completa, asset `DML-1176.clap`, tag anotado sobre `aab7adb`,
       `DML_VERSION` 0.2.2 verificada con `strings`, `main` = `origin/main`).
 
 ## Decisiones de proyecto (aprobadas al arrancar)
@@ -348,7 +348,7 @@ parámetro CLAP expone el índice del dial (fe del frontal), no dB.
 
 - [x] 16. README final (disclaimer de marca estilo 1073; decidir serigrafías/
       logo tras revisar legal), `docs/PLAN.md` al día, `./build.sh install` →
-      `~/.clap/dml1176.clap`; bump + tag + release cuando esté presentable.
+      `~/.clap/DML-1176.clap`; bump + tag + release cuando esté presentable.
       **CERRADO 16-dic-2026**: README con estado v1.0 (cifras medidas) y
       sección "Licencia y marcas" (no afiliación Universal Audio; frontal
       serografiado DML-AUDIO sin logo UA —decisión de marca previa—; la
@@ -492,14 +492,14 @@ modo `all buttons in`** y marca los cuatro como pulsados; desde ahí, pulsar un
 - Maqueta: `file://…/DML-1176/mockup/index.html` (navegador; autoescala; la
   aguja ya lleva la balística de norma y la zona muerta del rectificador).
 - `./build.sh` — compila y pasa la batería (dsp_test + 6 probes + mini‑host);
-  8x `RESULTADO: TODO OK`. `./build.sh install` → `~/.clap/dml1176.clap`.
+  8x `RESULTADO: TODO OK`. `./build.sh install` → `~/.clap/DML-1176.clap`.
 - Medidor: `timeout 120 ./build/probe_meter` (balística/calibración/zona
   muerta). Sin recompilar: `DML_VUZ`, `DML_VUF0`, `DML_VUREF`, `DML_VUTH`.
 - `./tools/battery.sh [pista.wav] [outdir]` — batería de escucha a ciegas
   (BLIND=1 baraja; la clave queda en INDEX.txt de /tmp/dml-bateria).
 - `./tools/export_plate.sh` — placa 2× desde el mockup congelado (Chromium).
 - Chirimbolo: `CHIRIMBOLO_MEASURE=thd|eq|transfer|dyn
-  ~/mygits/DML-Chirimbolo/build/chirimbolo-cli build/dml1176.clap
+  ~/mygits/DML-Chirimbolo/build/chirimbolo-cli build/DML-1176.clap
   [--param INDICE=VALOR]`.
 
 ## Avisos duros (heredados de 206xqp)

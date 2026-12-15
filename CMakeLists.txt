@@ -31,6 +31,7 @@ target_include_directories(dml1176 PRIVATE
 )
 set_target_properties(dml1176 PROPERTIES
   PREFIX ""
+  OUTPUT_NAME "DML-1176"   # 15-dic: artefacto con el nombre del repo (build/DML-1176.clap)
   SUFFIX ".clap"
   C_VISIBILITY_PRESET hidden
   CXX_VISIBILITY_PRESET hidden
@@ -66,6 +67,6 @@ endforeach()
 add_custom_target(install-clap
   COMMAND ${CMAKE_COMMAND} -E make_directory $ENV{HOME}/.clap
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
-          $<TARGET_FILE:dml1176> $ENV{HOME}/.clap/dml1176.clap
+          $<TARGET_FILE:dml1176> $ENV{HOME}/.clap/DML-1176.clap
   DEPENDS dml1176
 )

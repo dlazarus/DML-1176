@@ -154,7 +154,7 @@ división. Todo es regulable sin recompilar: `DML_THR`, `DML_INGAIN`,
 ```bash
 ./build.sh            # -> 8x "RESULTADO: TODO OK" (bateria DSP + 6 probes
                       #    + mini-host CLAP)
-./build.sh install    # -> ~/.clap/dml1176.clap
+./build.sh install    # -> ~/.clap/DML-1176.clap
 ```
 
 Sondas de medición incluidas (tablas CSV a stdout, con invariantes):
@@ -176,7 +176,7 @@ BLIND=1 ./tools/battery.sh mi-toma.wav   # baraja: puntúa sin ver la receta;
 Integración objetiva con el [DML Chirimbolo](https://github.com/dlazarus/DML-Chirimbolo):
 
 ```bash
-CHIRIMBOLO_MEASURE=thd ../DML-Chirimbolo/build/chirimbolo-cli build/dml1176.clap --param 2=0
+CHIRIMBOLO_MEASURE=thd ../DML-Chirimbolo/build/chirimbolo-cli build/DML-1176.clap --param 2=0
 ```
 
 ## Frontal (congelado en `mockup/index.html` v47)

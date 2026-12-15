@@ -159,7 +159,7 @@ static void setParam(const clap_plugin_t *pl, int id, double v) {
 }
 
 int main(int argc, char **argv) {
-  const char *path = argc > 1 ? argv[1] : "dml1176.clap";
+  const char *path = argc > 1 ? argv[1] : "DML-1176.clap";
   printf("== DML-1176 :: mini-host CLAP ==\n");
   for (int i = 0; i < P_N; ++i) {
     const char *hooks[] = {"DML_THR","DML_KNEE","DML_INGAIN","DML_ATTF","DML_RELSLOW",

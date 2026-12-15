@@ -120,8 +120,13 @@ tarjeta tapando la aguja y un paso de tensión, leyendo dónde "asoma" la aguja.
    aguja pegada al final de escala). Las cifras 0…100 de la fila inferior **no
    son la escala de GR**: son el % de desvío del vúmetro [FOTO].
 5. **All-buttons** [MANUAL]: *"the meter will go wild, often **resting at
-   maximum**"* — coherente con (3): "máximo" es máximo de GR = aguja **abajo**
-   (izquierda), no arriba.
+   maximum**"*. ~~"máximo" = máximo de GR = aguja abajo (izquierda)~~
+   **CORREGIDO 15-dic (paso 21; vídeos del usuario + [ACCESS][PLUGIN]; ver
+   RESEARCH 5-quater)**: "maximum" = máximo DESVÍO del galvanómetro =
+   corriente máxima = la **DERECHA** (en GR la corriente es máxima con 0 dB de
+   GR [UREI 4.6], aguja en 0 VU; limitar la REDUCE hacia la izquierda).
+   All-in clava la aguja a la derecha en reposo y desplaza la lectura varios
+   dB a la derecha con audio (`DML_ALLINMTR` = ese desplazamiento).
 6. **Corriente quiescente**: en GR el driver del medidor *sostiene* la aguja en
    0 VU sin GR y la **resta** al comprimir. Por eso el "zero set" de GR se ajusta
    con corriente circulando, y por eso el null del driver (R74/R75 en el

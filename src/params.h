@@ -20,7 +20,8 @@ enum DmlParams {
   // (P_BYPASS existio con id 9: ELIMINADO 14-dic por decision del usuario —
   //  el aparato no tiene LED y el bypass lo gestiona el host/REAPER. GR/VU
   //  suben a 9/10; el stream de estado cambia (11 params + 20 doubles).)
-  P_GR     = 9,   // lectura 0..20 dB de GR — NO automatable (la GUI la pinta
+  P_GR     = 9,   // lectura -8..20 dB de GR (negativo = aguja a la derecha del
+                  // 0 VU, modo all-in) — NO automatable (la GUI la pinta
                   // hacia ABAJO desde 0 VU: [UREI 4.6] downscale, 1:1 dB)
   P_VU     = 10,  // lectura en dBu de SALIDA — NO automatable. Convencion
                   // (docs/VU-BALLISTICS.md): 0 VU en modo +4 = +4 dBm =
@@ -48,6 +49,10 @@ static inline double dml_default(int id) {
 static inline double dml_min(int id) {
   if (id == P_ATTACK || id == P_RELEASE) return 1.0;
   if (id == P_VU) return -60.0;   // dBu (la zona muerta del VU real deja -inf abajo)
+  // Paso 21 (15-dic): el all-in desvia la aguja a la DERECHA del 0 VU (voltaje
+  // extra al galvanometro, "rest at maximum" [MANUAL][ACCESS][videos usuario]):
+  // la lectura GR puede ser negativa hasta el tope derecho del recorrido.
+  if (id == P_GR) return -8.0;
   return 0.0;
 }
 static inline double dml_max(int id) {
@@ -72,7 +77,7 @@ static const ParamDef PARAM_DEFS[P_N] = {
   /*P_RATIO12*/ {"RATIO 12", 0,   1, 0, 1, 0},
   /*P_RATIO20*/ {"RATIO 20", 0,   1, 0, 1, 0},
   /*P_METER  */ {"METER",    0,   3, 0, 1, 0},
-  /*P_GR     */ {"GR",       0,  20, 0, 0, 1},
+  /*P_GR     */ {"GR",      -8,  20, 0, 0, 1},
   /*P_VU     */ {"VU",     -60,  20, -60, 0, 1}, // dBu de salida (def: tope)
 };
 

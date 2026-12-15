@@ -601,10 +601,13 @@ int main() {
     CHECK(tAll > 2.5 * t12 && tAll > 0.08, "all-in: distorsion sube radicalmente");
   }
 
-  // 20) medidor all-in "descansando en maximo" [PLUGIN All Button][README]:
-  //     la aguja se CLAVA en el final de escala (20 dB = fin de la escala del
-  //     cristal) y descansa alli. FIX 15-dic (usuario en REAPER): con el bias
-  //     8 de primera generacion descansaba por el medio (8/20 de la escala).
+  // 20) medidor all-in [videos del usuario 15-dic + ACCESS "swing wildly and
+  //     often rest at maximum" + UAD "behave strangely... normal"]: el all-in
+  //     mete un voltaje extra en el galvanometro -> la aguja se desplaza a la
+  //     DERECHA: en reposo se CLAVA a la derecha (por encima del 0 VU; el
+  //     layout la clampa en el +3, fin de la banda roja) y con audio lee
+  //     varios dB mas a la derecha que la GR real. CORREGIDO 15-dic (2): el
+  //     +8 de v0.2.0 (y el "20" de esa misma mañana) desviaban AL REVES.
   {
     dml::Dsp d; d.init(FS);
     setDefaults(p); p[P_INPUT] = 6; p[P_ATTACK] = 3; p[P_RELEASE] = 5;
@@ -612,21 +615,24 @@ int main() {
     SigGen sg; sg.amp = 0.25;
     Res r = run(d, p, sg, 1.5);
     double cv = d.grDb(), needle = d.grMeterDb();
-    printf("    (all-in medidor: CV=%.1f dB, aguja=%.1f dB, escala 0..20)\n", cv, needle);
-    CHECK(needle > 19.5, "all-in: aguja clavada en el final de escala (>19.5)");
-    // y SIN señal descansa tambien clavada ("resting at maximum")
+    printf("    (all-in medidor: GR real=%.1f dB, lectura aguja=%.1f dB; desvio derecha = lectura menor)\n", cv, needle);
+    CHECK(needle < cv - 4.0,
+          "all-in: lectura desplazada a la DERECHA (aguja por encima de la GR real)");
+    // en reposo (sin señal) clavada a la derecha: lectura = -DML_ALLINMTR (-8)
     dml::Dsp d2; d2.init(FS);
     setDefaults(p); p[P_INPUT] = 6;
     p[P_RATIO4] = p[P_RATIO8] = p[P_RATIO12] = p[P_RATIO20] = 1;
     SigGen sg0; sg0.amp = 0.0;
     run(d2, p, sg0, 1.5);
-    printf("    (all-in sin señal: aguja=%.1f dB = final de escala)\n", d2.grMeterDb());
-    CHECK(d2.grMeterDb() > 19.5, "all-in sin señal: aguja descansa en el final de escala");
-    // sanidad: fuera del all-in la aguja vuelve a 0 (sin bias)
+    printf("    (all-in sin señal: lectura=%.1f dB -> clavada a la derecha, >=+3 en el layout)\n", d2.grMeterDb());
+    CHECK(d2.grMeterDb() < -7.5,
+          "all-in sin señal: aguja clavada a la derecha (lectura <= -7.5)");
+    // sanidad: fuera del all-in la aguja vuelve a 0 (0 VU, sin sesgo)
     dml::Dsp d3; d3.init(FS);
     setDefaults(p); p[P_INPUT] = 6;   // solo el 4 dentro = modo normal
     run(d3, p, sg0, 1.5);
-    CHECK(d3.grMeterDb() < 0.5, "fuera del all-in: aguja vuelve a 0 (sin bias)");
+    CHECK(d3.grMeterDb() > -0.5 && d3.grMeterDb() < 0.5,
+          "fuera del all-in: aguja en 0 (0 VU, sin sesgo)");
   }
 
   // 20c) REGLA DE COMBINACIONES (DECISION USUARIO 16-dic): pulsar DOS o MAS

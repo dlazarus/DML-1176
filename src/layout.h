@@ -151,7 +151,12 @@ static inline double piecewise(double x, const double* xs, const double* ys, int
 }
 static inline double needleAngle(int mode, double vuDbu, double grDb) {
   if (mode == 3) return ARC_AL;                       // OFF: aparcada en el tope
-  double v = (mode == 0) ? -dml_clamp(grDb, 0.0, 20.0)
+  // Paso 21 (15-dic): en GR se admite grDb NEGATIVO (v por encima del 0 VU,
+  // hacia la banda roja): el all-in aplica un "voltaje extra" al galvanometro
+  // y lo desvia a la derecha ("swing wildly and often rest at maximum"
+  // [ACCESS][MANUAL]; videos del usuario). piecewise clampa los dos topes:
+  // derecho = +3 (fin de la banda roja, 40.56 deg), izquierdo = -20.
+  double v = (mode == 0) ? -grDb
                          : vuDbu - (mode == 1 ? 8.0 : 4.0);
-  return piecewise(v, VU_DB, VU_ANG, 10);             // abajo de -20: clamp al tope
+  return piecewise(v, VU_DB, VU_ANG, 10);             // clampa: -20..+3
 }

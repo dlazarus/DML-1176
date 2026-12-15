@@ -56,9 +56,12 @@ con Cairo y X11 sin ningún framework.
 - **Transformador de entrada** modelado (saturación con flujo ∝ 1/f + HPF):
   el "grit" emerge al limitar graves (THD medida con el DML Chirimbolo:
   ~1.6 % a 1 kHz, ~15 % a 60 Hz en settings agresivos) y el modo
-  **all-buttons-in** sube la distorsión ×3, añade lag al ataque y deja la aguja
-  del medidor **clavada en el máximo de GR** (en el aparato «resting at
-  maximum»: la aguja descansa caída hacia el final de escala).
+  **all-buttons-in** sube la distorsión ×3, añade lag al ataque y mete un
+  **voltaje extra en el medidor**: la aguja se desplaza a la **derecha** —en
+  reposo se **clava en el máximo del recorrido** (por encima del 0 VU, banda
+  roja) y con audio marca ~8 dB más a la derecha de lo debido—, como en el
+  aparato: *«the gain reduction meter will swing wildly and often rest at
+  maximum»* [UA manual/Access Analog; ver `docs/RESEARCH.md` §5-quater].
 - Cambios de parámetros sin clics (inercia del CV). (14-dic: el **bypass es
   del host** —botón Bypass de REAPER—, no del plugin: el aparato no tiene
   LED ni conmutador de bypass; el plugin tampoco.)

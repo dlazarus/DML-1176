@@ -305,12 +305,17 @@ public:
     allinAtkX_    = calEnv("DML_ALLINATK",  2.5,  1.0, 8.0);   // lag de transitorios all-in
     allinThdX_    = calEnv("DML_ALLINTHD",  3.0,  1.0, 20.0);  // "distorsion radical" all-in
     allinThr_     = calEnv("DML_ALLINTHR",  0.0, -12.0, 12.0); // bias de umbral all-in (tuneable)
-    // 15-dic (usuario en REAPER): con el bias 8 de primera generacion la aguja
-    // all-in descansaba POR EL MEDIO de la escala (la del cristal acaba en
-    // 20 dB de GR). El aparato clava la aguja en el final de escala
-    // ("resting at maximum" [PLUGIN All Button][README]): default 20 = final.
-    // Con señal, gmax+20 se clampa en 20 (plugin.cpp): sigue clavada.
-    allinMeter_   = calEnv("DML_ALLINMTR", 20.0,  0.0, 20.0);  // medidor GR clavado en el final de escala
+    // Paso 21 (15-dic, CORREGIDO con videos del usuario + fuentes): el all-in
+    // desvia la aguja a la DERECHA (voltaje extra al galvanometro): en reposo
+    // se CLAVA a la derecha y con audio lee varios dB mas a la derecha
+    // ("the gain reduction meter will swing wildly and often rest at maximum"
+    // [ACCESS]; UAD: GR + multi-botones = "behave strangely... normal"; ver
+    // RESEARCH 5-ter). OJO con la direccion: en GR, corriente maxima = 0 GR =
+    // aguja en 0 VU (derecha) [UREI 4.6]; "maximum" = maximo DESVIO = derecha,
+    // NO "maximo de GR" abajo. El +8 de v0.2.0 y el 20 de hoy (mismo dia)
+    // estaban AL REVES (desviaban a la izquierda). DML_ALLINMTR = dB de
+    // desplazamiento a la derecha (se RESTA a la GR leida).
+    allinMeter_   = calEnv("DML_ALLINMTR",  8.0,  0.0, 24.0);  // desvio a la derecha (dB)
     // Medidor: balistica de norma + rectificador con zona muerta
     // (docs/VU-BALLISTICS.md; probes: test/probe_meter.cpp)
     vuPreMs_      = calEnv("DML_VUPRE",     0.0,  0.0, 300.0); // pre-smooth (0 = solo aguja)
@@ -632,14 +637,18 @@ public:
       // GR: la aguja es lineal en dB (tracking 1:1 [UREI 5.3.3]) y DEFLUYE
       // hacia abajo desde 0 VU [UREI 4.6]; aqui se guarda el GR en dB
       // POSITIVOS (la GUI le cambia el signo). Misma f0/zeta: mismo metal.
-      // En all-in, el sesgo "descansando en maximo" [PLUGIN All Button]: con
-      // DML_ALLINMTR=20 (default desde 15-dic) la aguja se clava en el final de
-      // escala y alli se queda con señal (P_GR clampa en 20 en plugin.cpp).
-      double grTgt = gmax + (allin ? allinMeter_ : 0.0);
-      if (grTgt < 0.0) grTgt = 0.0;
+      // Paso 21: all-in = voltaje extra al galvanometro -> objetivo a la
+      // DERECHA: se RESTAN dB a la GR leida (negativo = por encima del 0 VU,
+      // needleAngle los pinta hacia la banda roja; el tope derecho es el +3).
+      // En reposo (gmax=0) el objetivo -8 clampa en el tope derecho: clavada.
+      double grTgt = gmax - (allin ? allinMeter_ : 0.0);
+      if (grTgt < -24.0) grTgt = -24.0;   // recorrido mecanico a la derecha
       grVel_ += dtS * (vuW_ * vuW_ * (grTgt - grPos_) - vuDamp_ * grVel_);
       grPos_ += dtS * grVel_;
-      if (grPos_ < 0.0) { grPos_ = 0.0; if (grVel_ < 0.0) grVel_ = 0.0; }
+      // Paso 21: el extremo DERECHO del recorrido (GR negativa, all-in) se
+      // acota a -24 en el dominio electrico; el clamp VISUAL lo hace
+      // piecewise en needleAngle (+3 a la derecha, -20 a la izquierda).
+      if (grPos_ < -24.0) { grPos_ = -24.0; if (grVel_ < 0.0) grVel_ = 0.0; }
       // RMS verdadero de la salida: SOLO diagnostico (probes/checks de nivel);
       // la aguja NO sirve para medir niveles (zona muerta + 300 ms).
       rmsSm_ += kRms_ * (0.5 * (ol * ol + orr * orr) - rmsSm_);

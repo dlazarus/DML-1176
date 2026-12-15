@@ -3,9 +3,10 @@
 > **post-v0.2.0: paso 20 CERRADO — publicado v0.2.1 (15-dic)**: ATTACK/RELEASE
 > continuos, oído OK del usuario — ver «Fase post-v0.2.0» más abajo.
 >
-> **post-v0.2.1: paso 21** — la aguja all-in no se clavaba en el máximo (se
-> quedó a media escala); corregido, queda visto en REAPER + v0.2.2 — ver
-> «Fase post-v0.2.1».
+> **post-v0.2.1: paso 21** — medidor all-in: voltaje extra que clava la aguja
+> a la DERECHA en reposo y desplaza la lectura ~8 dB a la derecha (investigado
+> con vídeos del usuario + fuentes, RESEARCH §5-quater); queda visto en REAPER
+> + v0.2.2 — ver «Fase post-v0.2.1».
 >
 > **17-dic-2026: interfaz CONGELADA** — OK del usuario a `mockup/index.html` (v47).
 >
@@ -106,26 +107,33 @@ abierta; el único trabajo por delante es el uso real.
       anotado `v0.2.1` sobre `d6ebb4e`; `DML_VERSION` 0.2.1 verificada en el
       .clap con `strings`; `main` = `origin/main`).
 
-## Fase post-v0.2.1 — paso 21: aguja all-in clavada en el final de escala
+## Fase post-v0.2.1 — paso 21: medidor all-in desviado a la derecha (investigado con fuentes)
 
-- [x] **21. Medidor all-in «resting at maximum»** (detectado por el usuario
-      usando el plugin en REAPER, 15-dic: el README promete la aguja «clavada en
-      el máximo de GR» y en REAPER se quedaba **por el medio**).
-      **Causa**: el sesgo all-in de la aguja (`DML_ALLINMTR`, `src/dsp.h` init)
-      era de **8 dB** de fábrica y la escala del cristal acaba en **20 dB de
-      GR** → 8/20 = cuatro de cada diez = «por en medio». La lectura del
-      plugin UAD y el aparato es «resting at maximum»: la aguja descansa en el
-      final de escala.
-      **Arreglo**: default de `DML_ALLINMTR` 8 → **20** (final de escala). Con
-      señal, `gmax + 20` se clampa en 20 (`P_GR` tope en `plugin.cpp`) ⇒ sigue
-      clavada; fuera del all-in la aguja vuelve a 0. Hook intacto: con
-      `DML_ALLINMTR=8` revive el comportamiento viejo.
-      **Check reforzado** (`dsp_test` 20): con señal aguja >19,5 (medido CV 9 /
-      aguja 29 raw ⇒ clavada); sin señal descansa en 20,0; fuera del all-in <0,5.
+- [x] **21. Medidor all-in** (detectado por el usuario usando el plugin en
+      REAPER y **contrastado con vídeos de la unidad real**, 15-dic). Compor-
+      tamiento del aparato con meter en GR: en **reposo**, al meter los 4
+      botones la aguja **se clava en el máximo del recorrido — a la DERECHA**;
+      con **audio** sigue funcionando pero lee **varios dB a la derecha** de lo
+      debido («como un voltaje extra»). Investigación completa con citas en
+      `docs/RESEARCH.md` §5-quater: *«the gain reduction meter will swing
+      wildly and often rest at maximum»* [ACCESS 2025]; UAD: GR + multi-botones
+      = «behave strangely… normal»; y la clave eléctrica [UREI §4.6]: en GR la
+      corriente es **máxima con 0 dB de reducción** (aguja en 0 VU), limitar la
+      REDUCE → la izquierda. «Maximum» = máximo desvío = **derecha**.
+      **Corregidos dos intentos previos AL REVES** (ambos del 15-dic, el +8
+      original de v0.2.0 clavaba la lectura media escala abajo y el «20» de la
+      mañana la clavaba en el final de escala izquierdo).
+      **Implementación final**: `DML_ALLINMTR` (default **8 dB**) **resta** a la
+      lectura GR = desplazamiento a la derecha; reposo → −8, que `needleAngle`
+      clampa en el **+3** (fin de la banda roja) = clavada; `P_GR` ampliado a
+      **−8..20** (negativo = aguja por encima del 0 VU); `layout.h` acepta
+      `grDb` negativo en modo GR. `dsp_test` 20 reescrito: GR real 9,0 →
+      lectura 1,0; reposo all-in → −8 (clavada derecha); fuera del all-in → 0.
       `./build.sh` → 8× `RESULTADO: TODO OK`; Chirimbolo `RESULTADO: OK` sobre
       `~/.clap/dml1176.clap` instalado.
-      **Pendiente**: visto en REAPER (all-in con y sin señal: aguja caída al
-      final de escala) y, si convence, **v0.2.2**.
+      **Pendiente**: visto en REAPER (reposo all-in = aguja clavada a la
+      derecha; audio = lectura ~8 dB a la derecha; sin all-in = normal) y, si
+      convence, **v0.2.2**.
 
 ## Decisiones de proyecto (aprobadas al arrancar)
 

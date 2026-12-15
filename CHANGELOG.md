@@ -7,14 +7,32 @@ y `docs/PLAN.md`.
 
 ## Sin publicar — v0.2.2 (pendiente de visto en REAPER)
 
-### All buttons in: la aguja del medidor se clava de verdad en el final de escala
+### All buttons in: el medidor se desvía a la DERECHA (en reposo se clava por encima del 0 VU)
 
-**Qué se ve**: con los 4 botones de ratio dentro, la aguja descansa y se queda
-en el **final de escala** (como el aparato, «resting at maximum», y como
-prometía el README). Antes se quedaba **por el medio** (el sesgo del medidor
-era de 8 dB sobre una escala de 20). Detectado usando el plugin en REAPER.
-Sin los 4 botones dentro, la aguja se comporta como siempre (0 sin señal).
-El hook `DML_ALLINMTR` sigue vivo: con `=8` revive el comportamiento viejo.
+**Qué se ve**, replicando lo que enseña el aparato en los vídeos del usuario
+(meter en GR, unidad en reposo, los 4 botones de ratio dentro):
+
+- **En reposo** (sin procesar audio) la aguja **se clava a la derecha**: sube
+  por encima del 0 VU hasta el final de la banda roja (máximo del recorrido,
+  «swing wildly and often **rest at maximum**»).
+- **Con audio** el medidor sigue funcionando, pero lee **~8 dB más a la
+  derecha** de la reducción real — como un voltaje extra en el galvanómetro
+  (el all-in «cambia los bias de todo el circuito» [manual UAD]).
+- Sin los 4 botones dentro, la aguja se comporta como siempre (reposo en 0 VU;
+  el GR cae 1 dB por dB hacia la izquierda, como en v0.2.0/v0.2.1).
+
+**Investigación** (nueva sección `docs/RESEARCH.md` §5-quater): la frase
+«resting at maximum» es máximo de **desvío/corriente** = la derecha (en GR la
+corriente es máxima con 0 dB de reducción [UREI §4.6]), no «máximo de GR»
+abajo. Dos interpretaciones previas quedan corregidas: el sesgo +8 de v0.2.0
+(aguja por el medio) y un intento del 15-dic por la mañana (clavada a la
+izquierda). El hook `DML_ALLINMTR` ahora significa «dB de desplazamiento a la
+derecha» (default 8; `=0` apaga el efecto).
+
+**Medido** (`dsp_test` 20 reescrito): GR real 9,0 → lectura 1,0 (8 dB a la
+derecha); reposo all-in → −8 (clampa en el +3 del cristal = clavada); fuera
+del all-in → 0. `./build.sh` → 8× `RESULTADO: TODO OK`; Chirimbolo
+`RESULTADO: OK`.
 
 ## v0.2.1 — 15-dic-2026
 

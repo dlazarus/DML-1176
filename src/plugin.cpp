@@ -205,7 +205,9 @@ static clap_process_status AP_process(const clap_plugin_t *p, const clap_process
   // es -inf sino un SUELO de -48 dB (DML_INFLOOR, atenuador pasivo); el OUTPUT si es
   // -inf. Ranges medidos: probe_levels (INPUT hasta +27,5 dB de drive, OUTPUT
   // hasta +18 dB = +22 dBm de salida).
-  m->values[P_GR].store(dml_clamp(m->dsp.grMeterDb(), 0.0, dml_max(P_GR)));
+  // Paso 21: el suelo pasa a dml_min(P_GR) = -8: el all-in clava la aguja a la
+  // derecha del 0 VU (lectura negativa = menos GR del que hay + sesgo).
+  m->values[P_GR].store(dml_clamp(m->dsp.grMeterDb(), dml_min(P_GR), dml_max(P_GR)));
   m->values[P_VU].store(dml_clamp(m->dsp.vuDbu(), dml_min(P_VU), dml_max(P_VU)));
   return CLAP_PROCESS_CONTINUE;
 }

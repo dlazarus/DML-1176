@@ -303,7 +303,9 @@ feedback al detector).
 - **All-in**: ratio 16.5 + ataque ×2.5 (DML_ALLINATK; "lag en el ataque de
   los transitorios iniciales" [PLUGIN]; medido: t90 3,7 ms vs 0,8 ms en 20:1
   al dial 1), THD ×3 (DML_ALLINTHD; 9,1% vs 1,5% en 12 solo a 100 Hz),
-  aguja GR +8 dB de sesgo (DML_ALLINMTR; "descansando en máximo") y umbral
+  aguja GR +8 dB de sesgo (DML_ALLINMTR; "descansando en máximo")
+  — **sentido CORREGIDO 15-dic**: el sesgo es un desplazamiento a la DERECHA
+  (RESTA GR); ver 5-quater y umbral
   DML_ALLINTHR=0 default (la fuente no dice dirección del bias de umbral).
 - **Balística (VU y GR = la misma)** — RESUELTA 15-dic con fuentes duras y
   re-ajustada: ver **`docs/VU-BALLISTICS.md`**. El aparato lleva *«a standard
@@ -350,3 +352,44 @@ feedback al detector).
   buscar en [ARP] §6/§7 o papers de Moore; si no, modelar como coloración
   ancha + distorsión y validar a oído.
 - Manual de servicio con esquema del reissue (rev D/E) — buscar copia.
+
+## 5-quater. Paso 21 (15-dic): medidor all-in — investigación y dirección correcta
+
+El usuario detectó con **vídeos de la unidad real** que nuestro medidor all-in
+iba en dirección equivocada (en el plugin la aguja caía a la izquierda; en los
+vídeos, con el aparato en reposo y el meter en GR, al meter los 4 botones la
+aguja **se clava a la derecha** y con audio lee desplazado a la derecha "como
+un voltaje extra"). Fuentes:
+
+- **[ACCESS 2025]** (accessanalog.com/1176-fet-compressor-explained/,
+  consultado 15-dic): *"the compression curve is constantly shifting rather
+  than sitting at a fixed slope, and **the gain reduction meter will swing
+  wildly and often rest at maximum**. That is normal, and it does not harm the
+  unit."*
+- **[MANUAL Step 9]** (UA 1176LN v3): el modo All-Button se presenta como
+  experimento libre ("Experiment by selecting different Ratios, and by trying
+  'All-Button' mode…"); de aquí viene la cita "resting at maximum" que repite
+  [PLUGIN].
+- **[PLUGIN / manual UAD]** (help.uaudio.com, UA 1176 Classic Limiter
+  Collection): *"When the Meter Function is set to GR mode and multiple Ratio
+  buttons are engaged, the Meter will appear to behave strangely. This is
+  normal behavior in the 1176 hardware, and it is faithfully recreated in the
+  plug-in."*
+- **Lógica eléctrica** [UREI §4.6, ya en VU-BALLISTICS §3]: en GR, 0 dB de
+  reducción = **corriente quiescente** (la máxima que el galvanómetro empuja
+  hacia la derecha: aguja en 0 VU); limitar **reduce** la corriente ⇒ aguja a
+  la izquierda. O sea "rest AT MAXIMUM" = máximo **desvío/corriente** = la
+  **DERECHA**, no "máximo de GR = izquierda". All-in "cambia los bias de todo
+  el circuito" [PLUGIN All Button] ⇒ voltaje extra en el medidor.
+- **Vídeos de la unidad aportados por el usuario (15-dic)**: reposo + all-in ⇒
+  aguja clavada en el máximo del recorrido (derecha); con audio ⇒ funciona pero
+  marca varios dB más a la derecha.
+
+**Implementación (paso 21)**: `DML_ALLINMTR` (default **8 dB**) ahora **RESTA**
+a la GR leída = desplazamiento a la derecha. En reposo la lectura es −8 y
+`needleAngle` la clampa en el **+3** (fin de la banda roja) = clavada; con
+audio la lectura va 8 dB a la derecha de la GR real. `P_GR` ampliado a
+**−8..20** (negativo = aguja a la derecha del 0 VU). `dsp_test` 20 reescrito.
+Errores históricos que esta sección deja sin efecto: el +8 de v0.2.0 (signo
+al revés: aguja media escala abajo) y el +20 del 15-dic por la mañana (clavada
+en el final de escala IZQUIERDO).

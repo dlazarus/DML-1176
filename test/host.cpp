@@ -228,6 +228,14 @@ int main(int argc, char **argv) {
   CHECK(params->text_to_value(pl, P_METER, "+8", &tv) && tv == 1, "text: '+8' -> 1");
   CHECK(params->text_to_value(pl, P_INPUT, "7.3", &tv) && tv == 7.3, "text: '7.3' -> 7.3");
   CHECK(!params->text_to_value(pl, P_INPUT, "99", &tv), "text: fuera de rango rechazado");
+  // Paso 20 (post-v0.2.0): ATTACK/RELEASE continuos: texto con decimal entre
+  // cifras; en cifra del aparato (o casi) se muestra el entero impreso.
+  CHECK(params->value_to_text(pl, P_ATTACK, 3.5, txt, sizeof txt) && !strcmp(txt, "3.5"),
+        "text: ATTACK 3.5 -> '3.5' (dial continuo)");
+  CHECK(params->value_to_text(pl, P_RELEASE, 4.02, txt, sizeof txt) && !strcmp(txt, "4"),
+        "text: RELEASE 4.02 -> '4' (cifra del aparato)");
+  CHECK(params->text_to_value(pl, P_ATTACK, "4.5", &tv) && tv == 4.5,
+        "text: ATTACK '4.5' -> 4.5 (acepta fraccionario)");
 
   // --- audio: senal floja casi transparente (INPUT al unity) -----------------
   Runner R; R.pl = pl;

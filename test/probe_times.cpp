@@ -75,7 +75,7 @@ static double releaseTauMs(const double p[P_N], bool sustained) {
 int main() {
   printf("== probe_times (sr=%.0f) ==\n", FS);
   double p[P_N];
-  auto base = [&](int dial) {
+  auto base = [&](double dial) {   // paso 20: acepta dial fraccionario
     for (int i = 0; i < P_N; ++i) p[i] = dml_default(i);
     // PUNTO DE OPERACION FIJO (15-dic, calibracion de niveles). Antes: dial 8
     // con 2,0 dB/dial = +6 dB de DRIVE y umbral -20, lo que dava GR0 ~23,2 dB y
@@ -125,6 +125,32 @@ int main() {
   printf("  dep. frecuencia (dial 3): 50Hz=%.1f ms vs 1kHz=%.1f ms (%.1fx)\n",
          t3[0], t3[2], t3[0] / t3[2]);
 
+  // --- Paso 20 (post-v0.2.0): ATTACK CONTINUO entre cifras -------------------
+  // Antes escalonaba: (int)(p+0.5) + tabla de 7 puntos sin interpolar, o sea
+  // dial 6.5 == dial 7. Ahora tau se interpola en log (dialTauLog). OJO: la
+  // resolucion de grRiseMs es de bloque (~1.45 ms), asi que en dials rapidos
+  // dos medios pasos pueden leer igual sin ser escalon: aqui se exige NO
+  // ACELERAR al enlentecer (t90 no baja); el check estricto de continuidad
+  // (tau 3.5 estrictamente entre 3 y 4, muestra a muestra) esta en dsp_test.
+  printf("\nAtaque continuo (paso 20): t90 1kHz, dial fraccionario 7->1:\n  dial");
+  double prevT = -1.0, midT = 0.0;
+  for (double d = 7.0; d >= 1.0 - 1e-9; d -= 0.5) {
+    base(d);
+    double t = grRiseMs(p, 0.6, 1000.0, 0.05);
+    printf("  %.1f=%.2f", d, t);
+    if (std::fabs(d - 1.5) < 1e-9) midT = t;
+    if (prevT > 0 && t < prevT * 0.98) {
+      printf("\nFALLO: el ataque ACELERA al enlentecer el dial %.1f (%.2f tras %.2f ms)\n", d, t, prevT);
+      ++fails;
+    }
+    prevT = t;
+  }
+  printf("\n");
+  printf("  (el plateau 7.0..2.0 es RESOLUCION del probe: grRiseMs mira al fin\n"
+         "   de bloque (N=64 = 1.45 ms) y esos t90 caen dentro del 1er bloque;\n"
+         "   dial 1.5=%.2f ya es intermedio entre 2.0 y 1.0 -> continuo. El\n"
+         "   check estricto muestra a muestra esta en dsp_test 8b)\n", midT);
+
   // --- "lower ratios maintain the fastest attack times" [PLUGIN Attack] ----
   printf("\nt90 (ms) ataque dial 3 x ratio (1 kHz):\n");
   double tr[4];
@@ -166,6 +192,26 @@ int main() {
          bur[7], bur[1]);
   if (!(bur[7] > 20 && bur[7] < 400)) { printf("FALLO: burst dial 7 fuera de 20..400 ms\n"); ++fails; }
   if (!(bur[1] > 500 && bur[1] < 4000)) { printf("FALLO: burst dial 1 fuera de 0.5..4 s\n"); ++fails; }
+
+  // --- Paso 20 (post-v0.2.0): RELEASE CONTINUA entre cifras ------------------
+  // Barrido de burst en medios (aqui la resolucion de bloque si resuelve: los
+  // t50 son de decenas de ms). Subiendo el dial (mas rapido) el burst debe
+  // BAJAR en cada medio paso: un plateau o un salto hacia atras delata un
+  // escalon (antes dial X.5 == X por el (int)(p+0.5)).
+  printf("  continuo (paso 20): burst, dial fraccionario 1->7:\n  dial");
+  prevT = -1.0;
+  for (double d = 1.0; d <= 7.0 + 1e-9; d += 0.5) {
+    base(7);
+    p[P_RELEASE] = d;
+    double b = releaseTauMs(p, false);
+    printf("  %.1f=%.0f", d, b);
+    if (prevT > 0 && b > prevT * 0.98) {
+      printf("\nFALLO: el release NO acelera en dial %.1f (%.0f tras %.0f ms): escalon\n", d, b, prevT);
+      ++fails;
+    }
+    prevT = b;
+  }
+  printf("\n");
 
   printf("\n%s\n", fails ? "RESULTADO: FALLOS" : "RESULTADO: TODO OK");
   return fails ? 1 : 0;

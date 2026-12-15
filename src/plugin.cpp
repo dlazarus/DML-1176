@@ -264,7 +264,15 @@ static bool PR_valueToText(const clap_plugin_t *, clap_id id, double v, char *bu
       // los numeros del dial "son algo arbitrarios; no estan calibrados en
       // dB" [PLUGIN "Input"]: se muestra el indice del dial
       snprintf(buf, cap, "%.1f", v); break;
-    case P_ATTACK: case P_RELEASE: snprintf(buf, cap, "%d", (int)(v + 0.5)); break;
+    case P_ATTACK: case P_RELEASE: {
+      // Paso 20 (post-v0.2.0): el dial es CONTINUO (el aparato real es un
+      // potenciómetro; 1..7 es la escala impresa). Se muestra la cifra del
+      // aparato (entero) y un decimal cuando cae entre dos cifras.
+      int iv = (int)(v + 0.5);
+      if (std::fabs(v - (double)iv) < 0.05) snprintf(buf, cap, "%d", iv);
+      else snprintf(buf, cap, "%.1f", v);
+      break;
+    }
     case P_RATIO4: case P_RATIO8: case P_RATIO12: case P_RATIO20:
       snprintf(buf, cap, "%s", v > 0.5 ? "in" : "out"); break;
     case P_METER: snprintf(buf, cap, "%s",

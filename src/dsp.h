@@ -86,6 +86,23 @@ namespace dml {
 static inline double db2lin(double db) { return std::pow(10.0, db / 20.0); }
 static inline double lin2db(double v) { return 20.0 * std::log10(v > 1e-9 ? v : 1e-9); }
 
+// Paso 20 (post-v0.2.0): tau por dial CONTINUA, por interpolacion LOGARITMICA
+// entre las 7 anclas calibradas de la tabla (orden dial 1..7). Fallo detection
+// con DML-Chirimbolo: la GUI movia ATTACK/RELEASE continuo pero el DSP
+// redondeaba a entero ((int)(p+0.5)) e indexaba la tabla de 7 puntos sin
+// interpolar -> respuesta escalonada en 7 saltos. El aparato real es un
+// potenciómetro continuo (las cifras 1..7 son solo la escala impresa).
+// En dial entero devuelve EXACTAMENTE el ancla (probe_times y dsp_test 8b/9b
+// no se mueven); entre anclas tau varia exponencialmente (dial 3.5 = media
+// geometrica de 3 y 4). NaN cae a tab[0] (comportamiento direccion seguro).
+static inline double dialTauLog(double v, const double *tab) {
+  if (!(v > 1.0)) return tab[0];
+  if (v >= 7.0)   return tab[6];
+  int i = (int)v;                        // segmento [i, i+1], i = 1..6
+  double f = v - (double)i;              // 0..1 dentro del segmento
+  return std::exp((1.0 - f) * std::log(tab[i - 1]) + f * std::log(tab[i]));
+}
+
 // Taper "audio" (LOGARITMICO) de los potenciotmetros originales del 1176.
 // Fuentes (14-dic, web):
 //  * [2-1176 Manual, media.uaudio.com/assetlibrary/2] "the 1176 input section
@@ -406,10 +423,11 @@ public:
     const double goutTgt = audioTaperDb(p[P_OUTPUT], outDbPerDial_, outK_);
 
     // --- tiempos por muestra (dependen solo del dial y de fs) --------------
-    int atDial = (int)(p[P_ATTACK] + 0.5); if (atDial < 1) atDial = 1;
-    if (atDial > 7) atDial = 7;
-    int reDial = (int)(p[P_RELEASE] + 0.5); if (reDial < 1) reDial = 1;
-    if (reDial > 7) reDial = 7;
+    // Paso 20 (post-v0.2.0): dial CONTINUO 1..7 incluidas las posiciones
+    // fraccionarias (antes: (int)(p+0.5) -> escalones de 7 en la respuesta;
+    // ver dialTauLog arriba y el commit de este paso).
+    const double atDial = dml_clamp(p[P_ATTACK], 1.0, 7.0);
+    const double reDial = dml_clamp(p[P_RELEASE], 1.0, 7.0);
     // tau del detector: TABLA calibrada por dial (ver init). Release: TABLA
     // DML_RELTAB por dial (16-dic): la relacion entre la CONSTANTE tauR (RC
     // de descarga de la envolvente, dominio lineal) y el tau63 MEDIDO sobre la
@@ -420,8 +438,8 @@ public:
     // sonda relcalib.cpp) = spec [MANUAL 50..1100 ms] dial a dial.
     double atkMs;
     {
-      atkMs = atkTabUs_[atDial - 1] * 1e-3;               // ms
-      relTauMs_ = relTabMs_[reDial - 1];                  // ms (tabla calibrada)
+      atkMs = dialTauLog(atDial, atkTabUs_) * 1e-3;       // ms (continua)
+      relTauMs_ = dialTauLog(reDial, relTabMs_);          // ms (continua)
     }
     if (allin) atkMs *= allinAtkX_;
     const double k = eff > 0.0 ? eff - 1.0 : 0.0;          // lazo: slope=1/(1+k)

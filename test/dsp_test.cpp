@@ -335,7 +335,7 @@ int main() {
   // lo que se quiere medir aparte, check 11 abajo).
   const double IN6DB = 6.09;
   {
-    auto tau63Us = [&](int dial) {
+    auto tau63Us = [&](double dial) {   // paso 20: acepta dial fraccionario
       dml::Dsp d; d.init(FS);
       double q[P_N]; setDefaults(q);
       q[P_INPUT] = IN6DB; q[P_ATTACK] = dial; q[P_RELEASE] = 7;
@@ -383,6 +383,15 @@ int main() {
     CHECK(t7 < 12.0, "at=7: tau63 < 12 us (superrapido, captura de transitorios intacta)");
     CHECK(t1 > 900.0 && t1 < 2200.0, "at=1: tau63 @1kHz en 0.9..2.2 ms (calibrado a 816 us con criterio 100Hz; queja 15-dic: era demasiado rapido)");
     CHECK(t4 > t7 && t1 > t4, "tau63 monotono con el dial (7<4<1)");
+    // Paso 20 (post-v0.2.0): CONTINUIDAD entre cifras. Antes escalonaba: el
+    // DSP redondeaba a entero y la tabla de 7 puntos se indexaba sin
+    // interpolar (dial 3.5 == dial 3). tau(3.5) tiene que caer ESTRICTAMENTE
+    // entre tau(3) y tau(4), separada >8% de cada ancla (fallo detectado por
+    // analisis con Chirimbolo: GUI continua vs respuesta escalonada).
+    double a3 = tau63Us(3), a35 = tau63Us(3.5), a4 = tau63Us(4);
+    printf("    (attack continuo: tau63 at3=%.0f at3.5=%.0f at4=%.0f us)\n", a3, a35, a4);
+    CHECK(a35 < a3 * 0.92 && a35 > a4 * 1.08,
+          "attack dial 3.5: tau estrictamente entre 3 y 4 (continuo, no escalonado)");
   }
 
   // 9) release re=5: decaimiento del orden del dial (50ms..1.1s x4 slow)
@@ -415,7 +424,7 @@ int main() {
   //     tras el corte hasta GR <= 36.8% de la de partida. Ata los extremos:
   //     si alguien mueve la tabla o la congelacion, salta.
   {
-    auto relT63 = [&](int dial) {
+    auto relT63 = [&](double dial) {   // paso 20: acepta dial fraccionario
       dml::Dsp d; d.init(FS);
       double q[P_N]; setDefaults(q);
       q[P_INPUT] = IN6DB; q[P_ATTACK] = 7; q[P_RELEASE] = dial;
@@ -445,6 +454,13 @@ int main() {
     CHECK(r7 > 35.0 && r7 < 65.0, "release dial 7: tau63 rapido en 35..65 ms (spec 50)");
     CHECK(r1 > 850.0 && r1 < 1350.0, "release dial 1: tau63 rapido en 0.85..1.35 s (spec 1100)");
     CHECK(r1 > 4.0 * r7, "release: dial1 > 4x dial7 (escalera real)");
+    // Paso 20 (post-v0.2.0): CONTINUIDAD entre cifras (tabla DML_RELTAB
+    // interpolada en log). t63(4.5) estrictamente entre t63(4) y t63(5).
+    double r4 = relT63(4), r45 = relT63(4.5), r5 = relT63(5);
+    printf("    (release continuo: t63 re4=%.0f re4.5=%.0f re5=%.0f ms)\n", r4, r45, r5);
+    CHECK(r45 < r4 * 0.92 && r45 > r5 * 1.08,
+          "release dial 4.5: tau estrictamente entre 4 y 5 (continuo, no escalonado)");
+    CHECK(r4 > r5, "release: t63(4) > t63(5) (monotono)");
   }
 
   // 10) program-dependent: transitorio corto suelta MAS rapido que sostenido

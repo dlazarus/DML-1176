@@ -5,6 +5,26 @@ mezclas esté cerrado. Cada entrada resume lo que **se oye** y lo que **se ve**;
 las fuentes y las mediciones están en `docs/RESEARCH.md`, `docs/VU-BALLISTICS.md`
 y `docs/PLAN.md`.
 
+## Sin publicar — v0.2.1 (pendiente de oído en REAPER)
+
+### ATTACK y RELEASE ahora son continuos (fallo detectado analizando con DML-Chirimbolo)
+
+**Qué se oye**: girando ATTACK o RELEASE **entre dos cifras** (p. ej. entre 3 y
+4) la respuesta ya cambia de forma continua, como el potenciómetro del aparato
+real. Antes la perilla giraba suave pero el sonido saltaba de 7 en 7 (el DSP
+redondeaba a dial entero y usaba una tabla de 7 puntos sin interpolar); en las
+cifras enteras no cambia **nada**: mismas tau calibradas y mismos anclajes de
+spec (at7≈20 µs, at1≈800 µs, re7=50 ms, re1≈1,1 s).
+
+**Qué se ve**: el texto del parámetro muestra la cifra del aparato cuando cae en
+ella («4») y un decimal entre cifras («3.5»).
+
+**Medido** (`dsp_test` 8b/9b, muestra a muestra): ataque 3,0→3,5→4,0 =
+51→38→22 µs; release 4,0→4,5→5,0 = 226→177→138 ms ( interpolación log entre las
+anclas `DML_ATKTAB`/`DML_RELTAB`). `probe_times` barre los medios: el burst de
+release baja monótono sin plateaus. `./build.sh` → 8× `RESULTADO: TODO OK`;
+Chirimbolo `RESULTADO: OK`.
+
 ## v0.2.0 — 16-dic-2026
 
 Medidor, niveles y botones de ratio. **El lazo de compresión no se ha tocado**:

@@ -5,7 +5,13 @@ mezclas esté cerrado. Cada entrada resume lo que **se oye** y lo que **se ve**;
 las fuentes y las mediciones están en `docs/RESEARCH.md`, `docs/VU-BALLISTICS.md`
 y `docs/PLAN.md`.
 
-## Sin publicar — v0.2.2 (pendiente de visto en REAPER)
+## v0.2.2 — 15-dic-2026
+
+Ajuste del medidor all-in, detectado por el usuario en REAPER y corregido tras
+**investigar con fuentes y vídeos de la unidad real** (`docs/RESEARCH.md`
+§5-quater). El lazo de compresión y el sonido no se han tocado: solo la lectura
+del medidor en all-in. Visto en REAPER por el usuario: OK.
+
 
 ### All buttons in: el medidor se desvía a la DERECHA (en reposo se clava por encima del 0 VU)
 
@@ -21,7 +27,8 @@ y `docs/PLAN.md`.
 - Sin los 4 botones dentro, la aguja se comporta como siempre (reposo en 0 VU;
   el GR cae 1 dB por dB hacia la izquierda, como en v0.2.0/v0.2.1).
 
-**Investigación** (nueva sección `docs/RESEARCH.md` §5-quater): la frase
+**Investigación** (nueva sección `docs/RESEARCH.md` §5-quater; también
+README y `docs/VU-BALLISTICS.md` ítem 5 corregidos): la frase
 «resting at maximum» es máximo de **desvío/corriente** = la derecha (en GR la
 corriente es máxima con 0 dB de reducción [UREI §4.6]), no «máximo de GR»
 abajo. Dos interpretaciones previas quedan corregidas: el sesgo +8 de v0.2.0

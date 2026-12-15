@@ -14,7 +14,12 @@ para **Linux (x86‑64)**: un compresor/limitador inspirado en el clásico
 **Universal Audio 1176LN** (el negro, *Limiting Amplifier*), escrito en C++17
 con Cairo y X11 sin ningún framework.
 
-> **Estado: v0.2.1.** Cerrado en esta versión: **ATAQUE y RELEASE son ya
+> **Estado: v0.2.2.** Cerrado en esta versión: el **medidor all-in** replica
+> al aparato —un «voltaje extra» clava la aguja **a la derecha** en reposo
+> (por encima del 0 VU) y desplaza la lectura ~8 dB a la derecha con audio
+> («swing wildly and often rest at maximum»; investigado con fuentes en
+> `docs/RESEARCH.md` §5-quater—, sin tocar el lazo de compresión. Cerrado en
+> **v0.2.1**: **ATAQUE y RELEASE son ya
 > continuos entre las cifras del dial** —la perilla giraba suave pero la
 > respuesta saltaba de 7 en 7 (el DSP redondeaba a dial entero); detectado
 > analizando con DML-Chirimbolo—. En las cifras enteras suena idéntico a la

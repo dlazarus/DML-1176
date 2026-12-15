@@ -1,5 +1,8 @@
 # PLAN / ESTADO — DML 1176 (1176LN Limiting Amplifier, CLAP)
 
+> **post-v0.2.0: PLAN REABIERTO** — queda **un punto pendiente** (paso 20):
+> escalonado de ATTACK/RELEASE — ver «🔴 Fase post-v0.2.0» más abajo.
+>
 > **17-dic-2026: interfaz CONGELADA** — OK del usuario a `mockup/index.html` (v47).
 >
 > **18-dic-2026: fases 1–4 COMPLETAS** — plugin CLAP funcional con DSP v3
@@ -20,6 +23,10 @@ Decisión del usuario: *«de momento podemos dar el plan por concluido y el plug
 como totalmente operativo, ahora solo será ir usándolo y valorar si en algún
 momento hay que modificar algo»*. No queda **ninguna** tarea de ingeniería
 abierta; el único trabajo por delante es el uso real.
+
+> **ACTUALIZACIÓN (post-v0.2.0)**: el uso con DML-Chirimbolo detectó un fallo de
+> fidelidad en ATTACK/RELEASE y el plan **se reabre** con el paso 20 (sección
+> «🔴 Fase post-v0.2.0» al final de este documento; ledger `.autopilot/` al día).
 
 - **Publicado**: release **v0.2.0** (completa, ya no prerelease)
   <https://github.com/dlazarus/dml-1176/releases/tag/v0.2.0> — tag anotado
@@ -42,6 +49,38 @@ abierta; el único trabajo por delante es el uso real.
   `DML_ALLIN_EFF`, `DML_VUREF`, `DML_VUF0`, `DML_VUZ`, `DML_VUTH`, `DML_SNAPALL`,
   `DML_INGAIN`, `DML_OUTGAIN`, `DML_INFLOOR`, `DML_OUTSAT`/`DML_OUTSATN`) y las
   anclas con fuente en `docs/RESEARCH.md` y `docs/VU-BALLISTICS.md`.
+
+## 🔴 Fase post-v0.2.0 (REABIERTA) — paso 20 pendiente
+
+- [ ] **20. ATTACK/RELEASE continuos** (fallo de fidelidad detectado por análisis
+      con DML-Chirimbolo, criterio del usuario): la interfaz mueve estos dos
+      mandos de forma **continua**, pero la **respuesta DSP es escalonada** (7
+      saltos), lo que no se corresponde con el aparato real (potenciómetro
+      continuo; las cifras 1..7 son solo la escala impresa).
+      **Evidencia en el código**:
+      - El parámetro es continuo: `PARAM_DEFS` `stepped=0`, rango 1..7
+        (`src/params.h:68-69`); el drag de la GUI produce valores fraccionarios
+        (`src/gui.cpp:418`) y el puntero gira continuo (`knobAngle`).
+      - El DSP **cuantiza a dial entero**: `int atDial = (int)(p[P_ATTACK]+0.5)` y
+        lo mismo para release (`src/dsp.h:409-411`), y luego indexa **tablas de 7
+        puntos** sin interpolar: `atkMs = atkTabUs_[atDial-1]`,
+        `relTauMs_ = relTabMs_[reDial-1]` (`src/dsp.h:423-424`; tablas
+        `src/dsp.h:701,706`). Cualquier valor entre dos enteros cae al mismo dial
+        ⇒ la respuesta cambia de 7 en 7 saltos aunque la perilla se mueva suave.
+      - Cosmética relacionada: el texto del valor pinta entero (`"%d"`,
+        `src/plugin.cpp:267`).
+      **Arreglo propuesto** (a confirmar con el usuario al ejecutar):
+      1. Interpolar la tau **en dominio log** entre los puntos vecinos de la
+         tabla con el dial fraccionario (anchos: los 7 valores calibrados de
+         `DML_ATKTAB`/`DML_RELTAB` quedan clavados ⇒ `probe_times` y los anclas
+         de dial entero NO se mueven; solo cambia el comportamiento entre medias).
+      2. Mantener los hooks como anclas de la interpolación.
+      3. Verificación: `probe_times` igual en dials enteros + **nuevo check de
+         continuidad/monotonía** (barrido ATTACK/RELEASE 1→7 en pasos de 0,1: la
+         tau medida debe variar de forma monótona sin saltos por encima de la
+         tolerancia), y A/B con Chirimbolo barriendo el parámetro.
+      4. Decidir con el usuario la lectura del texto (entero más próximo vs
+         decimal) — cosmetic, no afecta al sonido.
 
 ## Decisiones de proyecto (aprobadas al arrancar)
 

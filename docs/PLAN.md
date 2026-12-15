@@ -3,10 +3,9 @@
 > **post-v0.2.0: paso 20 CERRADO — publicado v0.2.1 (15-dic)**: ATTACK/RELEASE
 > continuos, oído OK del usuario — ver «Fase post-v0.2.0» más abajo.
 >
-> **post-v0.2.1: paso 21** — medidor all-in: voltaje extra que clava la aguja
-> a la DERECHA en reposo y desplaza la lectura ~8 dB a la derecha (investigado
-> con vídeos del usuario + fuentes, RESEARCH §5-quater); queda visto en REAPER
-> + v0.2.2 — ver «Fase post-v0.2.1».
+> **post-v0.2.1: paso 21 CERRADO — publicado v0.2.2 (15-dic)**: medidor
+> all-in = voltaje extra a la DERECHA (reposo clavado sobre el 0 VU, lectura
+> ~8 dB a la derecha); visto OK del usuario — ver «Fase post-v0.2.1».
 >
 > **17-dic-2026: interfaz CONGELADA** — OK del usuario a `mockup/index.html` (v47).
 >
@@ -107,7 +106,7 @@ abierta; el único trabajo por delante es el uso real.
       anotado `v0.2.1` sobre `d6ebb4e`; `DML_VERSION` 0.2.1 verificada en el
       .clap con `strings`; `main` = `origin/main`).
 
-## Fase post-v0.2.1 — paso 21: medidor all-in desviado a la derecha (investigado con fuentes)
+## Fase post-v0.2.1 — paso 21 CERRADO: publicado en **v0.2.2**
 
 - [x] **21. Medidor all-in** (detectado por el usuario usando el plugin en
       REAPER y **contrastado con vídeos de la unidad real**, 15-dic). Compor-
@@ -131,9 +130,10 @@ abierta; el único trabajo por delante es el uso real.
       lectura 1,0; reposo all-in → −8 (clavada derecha); fuera del all-in → 0.
       `./build.sh` → 8× `RESULTADO: TODO OK`; Chirimbolo `RESULTADO: OK` sobre
       `~/.clap/dml1176.clap` instalado.
-      **Pendiente**: visto en REAPER (reposo all-in = aguja clavada a la
-      derecha; audio = lectura ~8 dB a la derecha; sin all-in = normal) y, si
-      convence, **v0.2.2**.
+      **CERRADO**: visto en REAPER por el usuario («ahora va bien») y publi-
+      cado: release **v0.2.2** <https://github.com/dlazarus/dml-1176/releases/tag/v0.2.2>
+      (completa, asset `dml1176.clap`, tag anotado sobre `aab7adb`,
+      `DML_VERSION` 0.2.2 verificada con `strings`, `main` = `origin/main`).
 
 ## Decisiones de proyecto (aprobadas al arrancar)
 
